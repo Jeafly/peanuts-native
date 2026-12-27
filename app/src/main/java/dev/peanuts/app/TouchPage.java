@@ -48,8 +48,11 @@ public final class TouchPage extends Activity {
     private static final int SLIDER_STEP = 5;
     private static final int EXPORT = 1, IMPORT = 2, BACKDROP = 3;
     private PUi.Setting backdropRow;
-    private static final String[][] SHIFT_WORDS = {{"Spacing across", "Closer", "Wider"}, {"Spacing up and down", "Closer", "Wider"},
-            {"Offset across", "Left", "Right"}, {"Offset up and down", "Up", "Down"}};
+    private static final int[][] SHIFT_WORDS = {
+            {R.string.touch_page_shift_across, R.string.touch_page_shift_closer, R.string.touch_page_shift_wider},
+            {R.string.touch_page_shift_vertical, R.string.touch_page_shift_closer, R.string.touch_page_shift_wider},
+            {R.string.touch_page_offset_across, R.string.touch_page_shift_left, R.string.touch_page_shift_right},
+            {R.string.touch_page_offset_vertical, R.string.touch_page_shift_up, R.string.touch_page_shift_down}};
 
     private TouchControls preview;
     private PUi.Setting shownRow, gamesRow, colorsRow, skinRow, feelRow;
@@ -82,15 +85,16 @@ public final class TouchPage extends Activity {
         LinearLayout content = PUi.page(this, frame, 900);
         titleId = getIntent().getStringExtra("title_id");
         String name = getIntent().getStringExtra("name");
-        content.addView(titleId == null ? PUi.header(this, PUi.back(this, v -> finish()), "On-screen controller", "For all games", null)
-                : PUi.header(this, PUi.back(this, v -> finish()), "On-screen controller", name != null ? name + ": its own settings" : "This game's own settings", null));
+        content.addView(titleId == null ? PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.touch_page_header), getString(R.string.touch_layout_for_all), null)
+                : PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.touch_page_header),
+                        name != null ? getString(R.string.touch_page_game_named, name) : getString(R.string.touch_page_game_own), null));
         preview = TouchControls.withoutHost(this);
         if (titleId != null) preview.setGame(titleId);
         preview.onLaidOut = () -> preview.post(() -> shownRow.value(ControllerSettings.shownLabel(preview.laidOut())));   // after the layout pass it runs in
         preview.onTap = () -> { if (!oldLayoutWaits()) TouchEditor.open(this, titleId); };   // full screen: edit, or Try the controls there
         View box = previewBox(this, preview);
         PUi.add(content, box, 8, (LinearLayout.LayoutParams) box.getLayoutParams());   // its own params: centred
-        PUi.add(content, PUi.small(this, "Tap the preview to edit and try the controls full screen."), 6);
+        PUi.add(content, PUi.small(this, getString(R.string.touch_page_preview_hint)), 6);
 
         LinearLayout layout = card(content, "Layout");
         layout.addView(row("touch-controls", "Edit layout", titleId == null ? "For all games. A game's own layout is edited on its game page or in the game." : "This game's own layout. Its first change starts from the layout for all games.",
@@ -103,17 +107,17 @@ public final class TouchPage extends Activity {
         layout.addView(shownRow.view);
         if (titleId == null) {   // the editor's grid, for every game
             layout.addView(toggle("view-covers", "Snap to grid", "A moved control lands on the grid", "grid", ControllerSettings.GRID).view);
-            PUi.Setting grid = row("display", "Grid size", prefs().getInt("grid_size", ControllerSettings.GRID_DP) + " dp", null).chevron(this);
+            PUi.Setting grid = row("display", "Grid size", getString(R.string.touch_page_grid_dp, prefs().getInt("grid_size", ControllerSettings.GRID_DP)), null).chevron(this);
             grid.view.setOnClickListener(v -> {
                 int[] sizes = ControllerSettings.GRID_SIZES;
                 String[] names = new String[sizes.length];
                 int at = 0, now = prefs().getInt("grid_size", ControllerSettings.GRID_DP);
-                for (int k = 0; k < sizes.length; k++) { names[k] = sizes[k] + " dp"; if (sizes[k] == now) at = k; }
-                new dev.peanuts.ui.Sheet(this).setTitle("Grid size").setSingleChoiceItems(names, at, (d, w) -> {
+                for (int k = 0; k < sizes.length; k++) { names[k] = getString(R.string.touch_page_grid_dp, sizes[k]); if (sizes[k] == now) at = k; }
+                new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_grid_size).setSingleChoiceItems(names, at, (d, w) -> {
                     prefs().edit().putInt("grid_size", sizes[w]).commit();
                     grid.value(names[w]);
                     d.dismiss();
-                }).setNegativeButton("Cancel", null).show();
+                }).setNegativeButton(R.string.common_cancel, null).show();
             });
             layout.addView(grid.view);
             backdropRow = row("picture", "Editor background", backdropLabel(), v -> backdrop()).chevron(this);   // under the editor and the preview
@@ -128,22 +132,22 @@ public final class TouchPage extends Activity {
         }
 
         LinearLayout show = card(content, "Show");
-        PUi.Setting mode = row("eye", "Show", modeLabel(TouchControls.mode(this, titleId)), null).chevron(this);
-        mode.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle("Show")
+        PUi.Setting mode = row("eye", "Show", modeLabel(this, TouchControls.mode(this, titleId)), null).chevron(this);
+        mode.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_section_show)
                 .setSingleChoiceItems(TouchControls.MODE_NAMES, TouchControls.mode(this, titleId), (d, w) -> { prefs().edit().putInt(k("mode"), w).commit(); mode.value(modeLabel(w)); d.dismiss(); })
-                .setNegativeButton("Cancel", null).show());
+                .setNegativeButton(R.string.common_cancel, null).show());
         show.addView(mode.view);
-        PUi.Setting after = row("clock", "Hide after no touch", afterLabel(prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER)), null).chevron(this);
+        PUi.Setting after = row("clock", "Hide after no touch", afterLabel(this, prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER)), null).chevron(this);
         after.view.setOnClickListener(v -> {
             int[] secs = dev.peanuts.touch.AutoHide.AFTER;
             String[] names = new String[secs.length];
             int at = 0, now = prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER);
-            for (int k = 0; k < secs.length; k++) { names[k] = secs[k] == 0 ? "Off" : secs[k] + " s"; if (secs[k] == now) at = k; }
-            new dev.peanuts.ui.Sheet(this).setTitle("Hide after no touch").setSingleChoiceItems(names, at, (d, w) -> {
+            for (int k = 0; k < secs.length; k++) { names[k] = secs[k] == 0 ? getString(R.string.touch_page_hide_off) : getString(R.string.touch_page_hide_seconds, secs[k]); if (secs[k] == now) at = k; }
+            new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_hide_after).setSingleChoiceItems(names, at, (d, w) -> {
                 prefs().edit().putInt(k("hide_after"), secs[w]).commit();
-                after.value(afterLabel(secs[w]));
+                after.value(afterLabel(this, secs[w]));
                 d.dismiss();
-            }).setNegativeButton("Cancel", null).show();
+            }).setNegativeButton(R.string.common_cancel, null).show();
         });
         show.addView(after.view);
         PUi.Setting button = toggle("eye", "Show / hide button", "The small button at the top centre that hides the controls", "button", ControllerSettings.BUTTON);
@@ -177,8 +181,8 @@ public final class TouchPage extends Activity {
 
         if (titleId != null) {   // a game's page: its own settings go, every game's stay
             LinearLayout reset = card(content, "This game");
-            reset.addView(row("undo", "Use the settings for all games", "Removes what is set here for this game; its own layout stays", v -> PUi.confirmDanger(this, "Use the settings for all games?",
-                    "Everything set on this page for this game goes, and it uses the settings for all games again. Its own layout stays (Edit layout, Reset).", "Use them", () -> {
+            reset.addView(row("undo", "Use the settings for all games", "Removes what is set here for this game; its own layout stays", v -> PUi.confirmDanger(this, getString(R.string.touch_page_use_all_title),
+                    getString(R.string.touch_page_use_all_desc), getString(R.string.touch_page_use_all_button), () -> {
                         SharedPreferences.Editor e = prefs().edit();
                         for (String own : ControllerSettings.owned(prefs().getAll().keySet(), titleId)) e.remove(own);
                         e.commit();
@@ -189,8 +193,8 @@ public final class TouchPage extends Activity {
         }
 
         LinearLayout reset = card(content, "Reset");
-        reset.addView(row("undo", "Reset the controls", "Size, Opacity, Fit, Vibrate and Spacing back to the defaults; the layout stays", v -> PUi.confirmDanger(this, "Reset the controls?",
-                "Size, Opacity, Fit to screen, Vibrate on press and Spacing and offset go back to their defaults, for every game. The layout, Show and the grid stay.", "Reset", this::resetSettings)).chevron(this).view);
+        reset.addView(row("undo", "Reset the controls", "Size, Opacity, Fit, Vibrate and Spacing back to the defaults; the layout stays", v -> PUi.confirmDanger(this, getString(R.string.touch_page_reset_controls_title),
+                getString(R.string.touch_page_reset_controls_message), getString(R.string.touch_tool_reset), this::resetSettings)).chevron(this).view);
         PadFocus.watch(getWindow());
     }
 
@@ -225,13 +229,13 @@ public final class TouchPage extends Activity {
         PUi.Setting row = row("controller", right ? "Right stick" : "Left stick", null, null).chevron(this);
         Runnable value = () -> row.value(stickLabel(StickFloat.mode(stickNow(right))));
         value.run();
-        row.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(right ? "Right stick" : "Left stick")
+        row.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(right ? R.string.touch_name_right_stick : R.string.touch_name_left_stick)
                 .setSingleChoiceItems(names, StickFloat.mode(stickNow(right)), (d, w) -> {
                     if (titleId == null) TouchControls.stickMode(this, right, StickFloat.MODES[w]);
                     else prefs().edit().putString(k(right ? "stick_r" : "stick_l"), StickFloat.MODES[w]).commit();   // a game's own: over any layout's mode
                     value.run(); preview.reload(); d.dismiss();
                 })
-                .setNegativeButton("Cancel", null).show());
+                .setNegativeButton(R.string.common_cancel, null).show());
         return row.view;
     }
 
@@ -254,18 +258,18 @@ public final class TouchPage extends Activity {
     private void games() {
         java.util.List<String> ids = new java.util.ArrayList<>(GameLayouts.games(prefs().getAll()));
         if (ids.isEmpty()) {
-            new dev.peanuts.ui.Sheet(this).setTitle("Games with their own layout")
-                    .setMessage("None yet. In a game, Edit layout changes that game's own layout first.").setPositiveButton("OK", null).show();
+            new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_games_with_layout)
+                    .setMessage(R.string.touch_page_games_none_yet).setPositiveButton(R.string.common_ok, null).show();
             return;
         }
         String[] names = new String[ids.size()];
         for (int k = 0; k < names.length; k++) names[k] = dev.peanuts.build.BuildLogShare.gameName(this, ids.get(k));
-        new dev.peanuts.ui.Sheet(this).setTitle("Games with their own layout")
-                .setItems(names, (d, k) -> Ui.confirmDanger(this, "Reset " + names[k] + "'s layout?", "It uses the layout for all games again.", "Reset", () -> {
+        new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_games_with_layout)
+                .setItems(names, (d, k) -> Ui.confirmDanger(this, getString(R.string.touch_page_reset_game_layout, names[k]), getString(R.string.touch_page_reset_game_desc), getString(R.string.touch_tool_reset), () -> {
                     prefs().edit().remove(GameLayouts.key(ids.get(k))).commit();   // only that game's own layout
                     gamesRow.value(gamesLabel(GameLayouts.games(prefs().getAll()).size()));
                 }))
-                .setNegativeButton("Close", null).show();
+                .setNegativeButton(R.string.settings_close, null).show();
     }
 
     /** Reset the controls: the Look and Feel rows back to ControllerSettings' defaults (their prefs removed), the layout untouched; the page is built again to show them */
@@ -279,19 +283,21 @@ public final class TouchPage extends Activity {
     /** A layout moved in groups by an earlier version moves over in the first game, where the picture's place is known: editing here would keep it for a guessed picture */
     private boolean oldLayoutWaits() {
         if (!preview.legacyPending()) return false;
-        new dev.peanuts.ui.Sheet(this).setTitle("Start a game first")
-                .setMessage("The controls you moved in an earlier version move over to the new layout the first time a game runs, because the picture's place is known only there. Edit the layout after that.")
-                .setPositiveButton("OK", null).show();
+        new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_start_game_first)
+                .setMessage(R.string.touch_page_start_game_desc)
+                .setPositiveButton(R.string.common_ok, null).show();
         return true;
     }
 
     /** Hide after no touch's value */
-    private static String afterLabel(int s) { return s <= 0 ? "Off" : "After " + s + " s. Tap the screen to bring it back"; }
+    private static String afterLabel(android.content.Context c, int s) {
+        return s <= 0 ? c.getString(R.string.touch_page_hide_off) : c.getString(R.string.touch_page_hide_after_value, s);
+    }
 
     /** Show's value: what each choice does */
-    private static String modeLabel(int m) {
-        return m == TouchControls.MODE_AUTO ? "Auto: hides when you use a controller, back when it disconnects"
-                : m == TouchControls.MODE_ON ? "On: also while you use a controller" : "Off: never shown";
+    private static String modeLabel(android.content.Context c, int m) {
+        return m == TouchControls.MODE_AUTO ? c.getString(R.string.touch_page_show_auto)
+                : m == TouchControls.MODE_ON ? c.getString(R.string.touch_page_show_on) : c.getString(R.string.touch_page_show_off);
     }
 
     /** The preview: the controls laid out for the game's window in landscape (so for the layout a game gets), drawn smaller, at most 480 dp wide */
@@ -309,7 +315,7 @@ public final class TouchPage extends Activity {
                 super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.round(gameH * s), MeasureSpec.EXACTLY));
             }
         };
-        box.setContentDescription("Preview of the on-screen controller");
+        box.setContentDescription(getString(R.string.touch_page_preview_desc));
         box.setBackground(PUi.round(Color.BLACK, PUi.dp(a, 12), 0, 0));
         box.setClipToOutline(true);
         box.addView(preview, new FrameLayout.LayoutParams(gameW, gameH));
@@ -355,7 +361,7 @@ public final class TouchPage extends Activity {
         sb.setMax((hi - lo) / SLIDER_STEP);
         sb.setProgress(Math.round((prefs().getFloat(r(key), dflt) * 100 - lo) / SLIDER_STEP));
         sb.setContentDescription(title);
-        Runnable value = () -> s.value((lo + sb.getProgress() * SLIDER_STEP) + " %");
+        Runnable value = () -> s.value(getString(R.string.touch_page_slider_percent, lo + sb.getProgress() * SLIDER_STEP));
         value.run();
         sliders.add(() -> sb.setProgress(Math.round((prefs().getFloat(r(key), dflt) * 100 - lo) / SLIDER_STEP)));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -395,14 +401,14 @@ public final class TouchPage extends Activity {
     }
 
     private void pressFeel() {
-        new dev.peanuts.ui.Sheet(this).setTitle("Vibration")   // no message: a message hides the list
+        new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_vibration)   // no message: a message hides the list
                 .setSingleChoiceItems(PressFeel.PRESET_NAMES, PressFeel.index(prefs().getString(r(PressFeel.FEEL), PressFeel.SYSTEM)), (d, k) -> {
                     if (PressFeel.CUSTOM.equals(PressFeel.PRESETS[k])) { d.dismiss(); ownFeel(); return; }
                     prefs().edit().putString(k(PressFeel.FEEL), PressFeel.PRESETS[k]).commit();
                     tryFeel(PressFeel.steps(PressFeel.PRESETS[k], null));
                     feelRow.value(feelLabel());
                     preview.reload();
-                }).setPositiveButton("Done", null).show();
+                }).setPositiveButton(R.string.touch_tool_done, null).show();
     }
 
     /** Your own: up to PressFeel.MAX_STEPS steps, each a kind, its strength and (after the first) the wait before it; Try it plays them, Save keeps them */
@@ -421,15 +427,15 @@ public final class TouchPage extends Activity {
         Runnable[] build = new Runnable[1];
         build[0] = () -> {
             box.removeAllViews();
-            box.text("Up to " + PressFeel.MAX_STEPS + " steps, played one after the other on each press. Your phone's motor decides how each kind feels.");
+            box.text(getString(R.string.touch_page_vib_up_to, PressFeel.MAX_STEPS));
             for (int i = 0; i < steps.size(); i++) {
                 int[] s = steps.get(i);
                 int at = i;
-                box.group(dev.peanuts.ui.Sheet.heading(this, "Step " + (i + 1)));
+                box.group(dev.peanuts.ui.Sheet.heading(this, getString(R.string.touch_page_vib_step, i + 1)));
                 PUi.Setting kind = row("haptics", "Kind", PressFeel.KIND_NAMES[s[0]], null);
-                kind.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle("Step " + (at + 1)).setSingleChoiceItems(PressFeel.KIND_NAMES, s[0], (d, w) -> {
+                kind.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.touch_page_vib_step, at + 1)).setSingleChoiceItems(PressFeel.KIND_NAMES, s[0], (d, w) -> {
                     s[0] = w; kind.value(PressFeel.KIND_NAMES[w]); d.dismiss(); tryFeel(made.get());
-                }).setNegativeButton("Cancel", null).show());
+                }).setNegativeButton(R.string.common_cancel, null).show());
                 box.row(kind.view);
                 box.under(dev.peanuts.ui.Sheet.slider(this, "Strength", strengths, Math.max(0, Math.min(9, Math.round(s[1] / 10f) - 1)), null, null, w -> s[1] = (w + 1) * 10));
                 if (i > 0) box.under(dev.peanuts.ui.Sheet.slider(this, "Wait before it", waits, Math.min(waits.length - 1, s[2] / 20), null, null, w -> s[2] = w * 20));
@@ -441,11 +447,11 @@ public final class TouchPage extends Activity {
         build[0].run();
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(box);
-        new dev.peanuts.ui.Sheet(this).setTitle("Your own vibration").setView(scroll).setPositiveButton("Save", (d, w) -> {
+        new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_vib_own_title).setView(scroll).setPositiveButton(R.string.settings_mods_save, (d, w) -> {
             prefs().edit().putString(k(PressFeel.OWN), PressFeel.write(made.get())).putString(k(PressFeel.FEEL), PressFeel.CUSTOM).commit();
             feelRow.value(feelLabel());
             preview.reload();
-        }).setNegativeButton("Cancel", null).show();
+        }).setNegativeButton(R.string.common_cancel, null).show();
     }
 
     // ---- Editor background (EditorBackdrop): the last game played, a picture of your own, or none ----
@@ -453,14 +459,14 @@ public final class TouchPage extends Activity {
 
     private void backdrop() {
         int at = java.util.Arrays.asList(EditorBackdrop.MODES).indexOf(EditorBackdrop.mode(this));
-        new dev.peanuts.ui.Sheet(this).setTitle("Editor background")
-                .setMessage("What the layout editor and the preview show where the game's picture goes. A game's last picture is kept on your phone when you leave the game.")
+        new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_editor_background)
+                .setMessage(R.string.touch_page_editor_background_desc)
                 .setSingleChoiceItems(EditorBackdrop.NAMES, at, (d, k) -> {
                     d.dismiss();
                     if (EditorBackdrop.OWN.equals(EditorBackdrop.MODES[k]))
                         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), BACKDROP);
                     else { prefs().edit().putString(EditorBackdrop.PREF, EditorBackdrop.MODES[k]).commit(); refresh(); }
-                }).setNegativeButton("Cancel", null).show();
+                }).setNegativeButton(R.string.common_cancel, null).show();
     }
 
     private void ownBackdrop(Uri uri) {
@@ -469,7 +475,7 @@ public final class TouchPage extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (ok) { prefs().edit().putString(EditorBackdrop.PREF, EditorBackdrop.OWN).commit(); refresh(); }
-                else new dev.peanuts.ui.Sheet(this).setTitle("Not a picture").setMessage("Nothing was changed. Pick a picture, for example a screenshot.").setPositiveButton("OK", null).show();
+                else new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_not_picture).setMessage(R.string.touch_page_not_picture_desc).setPositiveButton(R.string.common_ok, null).show();
             });
         }, "backdrop").start();
     }
@@ -503,7 +509,7 @@ public final class TouchPage extends Activity {
             boolean done = ok;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                if (done) dev.peanuts.ui.Toasts.makeText(this, "Layout, colors and skins exported", android.widget.Toast.LENGTH_SHORT).show();   // the theme's note, as every screen
+                if (done) dev.peanuts.ui.Toasts.makeText(this, getString(R.string.touch_page_exported), android.widget.Toast.LENGTH_SHORT).show();   // the theme's note, as every screen
                 else failed("The file was not written", "Your controller is as it was. Pick another place and try again.");
             });
         }, "controls-export").start();
@@ -769,7 +775,7 @@ public final class TouchPage extends Activity {
         return "";
     }
 
-    private void failed(String title, String what) { new dev.peanuts.ui.Sheet(this).setTitle(title).setMessage(what).setPositiveButton("OK", null).show(); }
+    private void failed(String title, String what) { new dev.peanuts.ui.Sheet(this).setTitle(title).setMessage(what).setPositiveButton(R.string.common_ok, null).show(); }
 
     /** Spacing and offset, for landscape and portrait apart: four sliders of -20 to 20 % of the screen each, kept at once */
     private void spacing() {
@@ -782,13 +788,13 @@ public final class TouchPage extends Activity {
             sliders.removeAllViews();
             for (int k = 0; k < ControllerSettings.SHIFTS.length; k++) {
                 String key = ControllerSettings.shiftKey(ControllerSettings.SHIFTS[k], land[0]);
-                sliders.group(dev.peanuts.ui.Sheet.slider(this, SHIFT_WORDS[k][0], steps, Math.round(prefs().getFloat(key, 0) * 100) + max,
-                        SHIFT_WORDS[k][1], SHIFT_WORDS[k][2], i -> { prefs().edit().putFloat(key, (i - max) / 100f).commit(); preview.reload(); }));
+                sliders.group(dev.peanuts.ui.Sheet.slider(this, getString(SHIFT_WORDS[k][0]), steps, Math.round(prefs().getFloat(key, 0) * 100) + max,
+                        getString(SHIFT_WORDS[k][1]), getString(SHIFT_WORDS[k][2]), i -> { prefs().edit().putFloat(key, (i - max) / 100f).commit(); preview.reload(); }));
             }
         };
         box.group(dev.peanuts.ui.Sheet.tabs(this, new String[] {"Landscape", "Portrait"}, 0, i -> { land[0] = i == 0; fill.run(); }));
         box.group(sliders);
         fill.run();
-        PUi.sheet(this, "Spacing and offset", box).setPositiveButton("Done", null).show();
+        PUi.sheet(this, getString(R.string.touch_page_spacing_offset), box).setPositiveButton(R.string.touch_tool_done, null).show();
     }
 }

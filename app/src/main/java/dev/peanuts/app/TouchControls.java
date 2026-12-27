@@ -152,7 +152,8 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     private int toolHeld = -1;   // the finger came down on this button of the top bar with a control under it: a tap is the button's, a drag the control's
     private float downX, downY, startX, startY, lastX, lastY, pinchD0, pinchS0;
     private final RectF[] tool = new RectF[7];   // the editor's buttons along the top (This game / All games only in a game)
-    private static final String[] TOOL = {"This game", "Undo", "Grid", "Buttons", "Colors", "Reset", "Done"};
+    private String[] toolNames() { return new String[] {getResources().getString(R.string.touch_tool_this_game), getResources().getString(R.string.touch_tool_undo), getResources().getString(R.string.touch_tool_grid), getResources().getString(R.string.touch_tool_buttons), getResources().getString(R.string.touch_tool_colors), getResources().getString(R.string.touch_tool_reset), getResources().getString(R.string.touch_tool_done)}; }
+    private static final int TOOL_NAMES = 7;
     private static final int T_SCOPE = 0, T_UNDO = 1, T_GRID = 2, T_BUTTONS = 3, T_COLORS = 4, T_RESET = 5;
     // Settings' full-screen editor (no game): Try, the top bar's first button there, lets the controls be pressed as in a game instead of moved
     private boolean trying;
@@ -160,7 +161,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     Runnable onTap;
     private final RectF bar = new RectF(), slider = new RectF();   // the control bar of the control tapped (editor.selected)
     private final RectF[] barBtn = new RectF[10];
-    private static final String[] BAR = {"−", "+", "Hide", "Reset", "Cancel", "OK", "Mode", "Look", "Shape", "Mode"};   // the first Mode: a stick's, named by the mode it has; the D-pad's style. Shape: a cross's. The last: a button's
+    private String[] barNames() { return new String[] {"−", "+", getResources().getString(R.string.touch_bar_hide), getResources().getString(R.string.touch_tool_reset), getResources().getString(R.string.common_cancel), getResources().getString(R.string.common_ok), getResources().getString(R.string.touch_bar_mode), getResources().getString(R.string.touch_bar_look), getResources().getString(R.string.touch_bar_shape), getResources().getString(R.string.touch_bar_mode)}; }   // the first Mode: a stick's, named by the mode it has; the D-pad's style. Shape: a cross's. The last: a button's
     private final DashPathEffect dash = new DashPathEffect(new float[] {6 * getResources().getDisplayMetrics().density, 4 * getResources().getDisplayMetrics().density}, 0);
 
     private final long[] pressed = new long[ALL], prev = new long[ALL];
@@ -296,6 +297,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
 
     static final int MODE_AUTO = 0, MODE_ON = 1, MODE_OFF = 2;
     static final String[] MODE_NAMES = {"Auto", "On", "Off"};
+    static String[] displayModes(Context c) { return new String[] {c.getString(R.string.touch_bar_auto), c.getString(R.string.touch_mode_on), c.getString(R.string.touch_mode_off)}; }
     /** Show: Auto (hidden once a controller is used, until it disconnects), On or Off; a game's own when it has one (titleId null: every game's) */
     static int mode(Context c, String titleId) {
         SharedPreferences p = Prefs.open(c, "touch_controls");
@@ -304,6 +306,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     }
     /** Each stick's mode as the player reads it, at StickFloat's index (Swipe: the right stick only) */
     static final String[] STICK_NAMES = {"Fixed", "Floating", "Hidden", "Swipe"};
+    static String[] displayStickNames(Context c) { return new String[] {c.getString(R.string.touch_stick_fixed), c.getString(R.string.touch_stick_floating), c.getString(R.string.touch_stick_hidden), c.getString(R.string.touch_stick_swipe)}; }
     /** Settings' Left stick / Right stick: a stick's mode on a screen without a layout (pref stick_l / stick_r, the layout's names; fixed by default) */
     static String stickMode(Context c, boolean right) {
         String m = StickFloat.MODES[StickFloat.mode(Prefs.open(c, "touch_controls").getString(right ? "stick_r" : "stick_l", "fixed"))];
@@ -576,13 +579,13 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     }
 
     /** A control's name in the editor's lists: a button's label ("A", "A+B"), the sticks, the D-pad, Home and Capture by name */
-    private static String name(ControlsDoc.Control c) {
+    private String name(ControlsDoc.Control c) {
         switch (c.id) {
-            case "stick_l": return "Left stick";
-            case "stick_r": return "Right stick";
-            case "dpad": return "D-pad";
-            case "home": return "Home";
-            case "capture": return "Capture";
+            case "stick_l": return getResources().getString(R.string.touch_name_left_stick);
+            case "stick_r": return getResources().getString(R.string.touch_name_right_stick);
+            case "dpad": return getResources().getString(R.string.touch_name_dpad);
+            case "home": return getResources().getString(R.string.touch_name_home);
+            case "capture": return getResources().getString(R.string.touch_name_capture);
             default: return ControlsDoc.label(c);
         }
     }
@@ -600,13 +603,13 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         for (int k = 0; k < on.length; k++) on[k] = now != null && now.contains(ControlsDoc.PRESS[k]);
         new dev.peanuts.ui.Sheet(getContext()).setTitle(title)
                 .setMultiChoiceItems(PRESS_NAMES, on, (d, k, v) -> on[k] = v)
-                .setPositiveButton("OK", (d, b) -> {
+                .setPositiveButton(R.string.common_ok, (d, b) -> {
                     List<String> got = new ArrayList<>();
                     for (int k = 0; k < on.length; k++) if (on[k]) got.add(ControlsDoc.PRESS[k]);
                     if (!got.isEmpty()) done.accept(got);
                     else if (cancelled != null) cancelled.run();
                 })
-                .setNegativeButton("Cancel", (d, b) -> { if (cancelled != null) cancelled.run(); })
+                .setNegativeButton(R.string.common_cancel, (d, b) -> { if (cancelled != null) cancelled.run(); })
                 .setOnCancelListener(d -> { if (cancelled != null) cancelled.run(); }).show();
     }
 
@@ -617,11 +620,11 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         if (!(getContext() instanceof Activity)) return;
         ControlsDoc.Control c = editor.get(s);
         boolean tap = c.toggle, turbo = c.turbo > 0;
-        String[] items = {"Pressed while you hold it (default)",
-                "Stays pressed until you tap it again",
-                "Turbo: " + (turbo ? rate(c.turbo, c.turboSeconds) + (tap ? " until you tap it again" : " while you hold it") : "presses again and again"),
-                "Macro: " + (c.macro == null ? "one tap presses several buttons in turn" : c.macro.size() + (c.macro.size() == 1 ? " step" : " steps") + " played by one tap")};
-        new dev.peanuts.ui.Sheet(getContext()).setTitle(name(c) + ": how it presses").setSingleChoiceItems(items, c.macro != null ? 3 : turbo ? 2 : tap ? 1 : 0, (d, k) -> {
+        String[] items = {getResources().getString(R.string.touch_mode_pressed_default),
+                getResources().getString(R.string.touch_mode_stays_tapped),
+                getResources().getString(R.string.touch_turbo_prefix) + (turbo ? rate(c.turbo, c.turboSeconds) + getResources().getString(tap ? R.string.touch_mode_until_tap : R.string.touch_mode_while_held) : getResources().getString(R.string.touch_turbo_repeating)),
+                getResources().getString(R.string.touch_macro_prefix) + (c.macro == null ? getResources().getString(R.string.touch_macro_one_tap) : getResources().getString(R.string.touch_macro_steps, c.macro.size()))};
+        new dev.peanuts.ui.Sheet(getContext()).setTitle(getResources().getString(R.string.touch_how_it_presses, name(c))).setSingleChoiceItems(items, c.macro != null ? 3 : turbo ? 2 : tap ? 1 : 0, (d, k) -> {
             d.dismiss();
             if (k < 2) { timing(() -> editor.setTurbo(s, 0, 1, k == 1)); return; }
             if (k == 2) { turboDialog(s, turbo ? c.turbo : TURBO, c.turboSeconds, turbo && tap); return; }
@@ -631,15 +634,15 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     }
 
     /** "12 times a second", "once in 2 seconds" */
-    private static String rate(int times, int seconds) {
-        return (times == 1 ? "once" : times + " times") + (seconds == 1 ? " a second" : " in " + seconds + " seconds");
+    private String rate(int times, int seconds) {
+        return (times == 1 ? getResources().getString(R.string.touch_rate_once) : getResources().getString(R.string.touch_rate_times, times)) + (seconds == 1 ? getResources().getString(R.string.touch_rate_second) : getResources().getString(R.string.touch_rate_seconds, seconds));
     }
 
     /** Turbo's presses and the seconds they are spread over, typed (a number outside its range is the nearest one inside, an empty field changes nothing), and whether it runs from one tap to the next rather than while held */
     private void turboDialog(int s, int times, int seconds, boolean toggle) {
         android.widget.EditText n = number(times, 4, EditorInfo.IME_ACTION_NEXT), sec = number(seconds, 2, EditorInfo.IME_ACTION_DONE);
         android.widget.CheckBox tap = new android.widget.CheckBox(getContext());
-        tap.setText("Tap to start, tap again to stop (no need to hold)");
+        tap.setText(R.string.touch_turbo_tap);
         tap.setTextSize(16);
         tap.setChecked(toggle);
         Runnable set = () -> {
@@ -647,17 +650,17 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
             if (a >= 0 && b >= 0) timing(() -> editor.setTurbo(s, Math.max(1, a), b, tap.isChecked()));
         };
         android.widget.Button ok = new android.widget.Button(getContext(), null, android.R.attr.buttonBarButtonStyle);
-        ok.setText("OK");
+        ok.setText(R.string.common_ok);
         LinearLayout row = new LinearLayout(getContext());   // one row and the box under it, no title and no buttons below: in landscape the keyboard leaves room for no more
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         float dp = getResources().getDisplayMetrics().density;
         boolean wide = getWidth() >= 480 * dp;
         int wrap = LinearLayout.LayoutParams.WRAP_CONTENT, field = Math.round((wide ? 60 : 48) * dp);
-        if (wide) row.addView(words("Turbo: press", n), new LinearLayout.LayoutParams(wrap, wrap));
+        if (wide) row.addView(words(getResources().getString(R.string.touch_turbo_press), n), new LinearLayout.LayoutParams(wrap, wrap));
         row.addView(n, new LinearLayout.LayoutParams(field, wrap));
-        row.addView(words("times in", sec), new LinearLayout.LayoutParams(wrap, wrap));
+        row.addView(words(getResources().getString(R.string.touch_turbo_times_in), sec), new LinearLayout.LayoutParams(wrap, wrap));
         row.addView(sec, new LinearLayout.LayoutParams(field, wrap));
-        row.addView(words(wide ? "second(s)" : "s", null), new LinearLayout.LayoutParams(0, wrap, 1));
+        row.addView(words(getResources().getString(wide ? R.string.touch_turbo_seconds : R.string.touch_turbo_s), null), new LinearLayout.LayoutParams(0, wrap, 1));
         row.addView(ok, new LinearLayout.LayoutParams(wrap, Math.round(48 * dp)));
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);
@@ -714,7 +717,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         relayout(); saveEdits();
     }
 
-    private void full() { android.widget.Toast.makeText(getContext(), "No room for this: a screen takes at most " + ControlsDoc.HOST_MAX + " buttons, sticks and D-pads, and each button that a turbo or macro presses counts too", android.widget.Toast.LENGTH_LONG).show(); }
+    private void full() { android.widget.Toast.makeText(getContext(), getResources().getString(R.string.touch_no_room, ControlsDoc.HOST_MAX), android.widget.Toast.LENGTH_LONG).show(); }
 
     /** A macro's steps: tap one to change it, add one at the end; OK runs done. Without any the first step is asked for at once */
     private void macroDialog(List<ControlsDoc.Step> steps, Runnable done) {
@@ -722,18 +725,18 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         String[] items = new String[steps.size()];
         for (int k = 0; k < items.length; k++) {
             ControlsDoc.Step p = steps.get(k);
-            items[k] = (k + 1) + ".  " + ControlsDoc.pressNames(p.presses) + ":  hold " + p.hold + " ms" + (k == items.length - 1 ? "" : p.pause == 0 ? ", then the next at once" : ", then wait " + p.pause + " ms");
+            items[k] = getResources().getString(R.string.touch_macro_step_line, k + 1, ControlsDoc.pressNames(p.presses), p.hold, k == items.length - 1 ? "" : p.pause == 0 ? getResources().getString(R.string.touch_macro_next_at_once) : getResources().getString(R.string.touch_macro_then_wait, p.pause));
         }
         dev.peanuts.ui.Sheet b = new dev.peanuts.ui.Sheet(getContext());
-        b.setTitle("Macro: tap a step to change it").setItems(items, (d, k) -> stepDialog(steps, k, done))
-                .setPositiveButton("OK", (d, w) -> done.run()).setNegativeButton("Cancel", null);
-        if (steps.size() < ControlsDoc.STEPS_MAX) b.setNeutralButton("Add a step", (d, w) -> addStep(steps, done));
+        b.setTitle(R.string.touch_macro_title).setItems(items, (d, k) -> stepDialog(steps, k, done))
+                .setPositiveButton(R.string.common_ok, (d, w) -> done.run()).setNegativeButton(R.string.common_cancel, null);
+        if (steps.size() < ControlsDoc.STEPS_MAX) b.setNeutralButton(R.string.touch_macro_add_step, (d, w) -> addStep(steps, done));
         b.show();
     }
 
     private void addStep(List<ControlsDoc.Step> steps, Runnable done) {
         Runnable back = () -> { if (!steps.isEmpty()) macroDialog(steps, done); };
-        pressesDialog("Step " + (steps.size() + 1) + " presses", null, got -> { steps.add(new ControlsDoc.Step(got)); stepDialog(steps, steps.size() - 1, done); }, back);
+        pressesDialog(getResources().getString(R.string.touch_macro_step_presses, steps.size() + 1), null, got -> { steps.add(new ControlsDoc.Step(got)); stepDialog(steps, steps.size() - 1, done); }, back);
     }
 
     private static final int[] HOLDS = {30, 50, 80, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000}, PAUSES = {0, 30, 50, 80, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000};
@@ -743,18 +746,18 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         ControlsDoc.Step p = steps.get(k);
         Context c = getContext();
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(c);
-        box.group(dev.peanuts.ui.Sheet.slider(c, "Hold the button for", ms(HOLDS), nearest(HOLDS, p.hold), null, null, v -> p.hold = HOLDS[v]));
-        box.group(dev.peanuts.ui.Sheet.slider(c, "Wait before the next step", ms(PAUSES), nearest(PAUSES, p.pause), null, null, v -> p.pause = PAUSES[v]));
-        box.note("1000 ms is 1 second. If the game misses a press, make the hold or the wait longer.");
+        box.group(dev.peanuts.ui.Sheet.slider(c, getResources().getString(R.string.touch_step_hold), ms(HOLDS), nearest(HOLDS, p.hold), null, null, v -> p.hold = HOLDS[v]));
+        box.group(dev.peanuts.ui.Sheet.slider(c, getResources().getString(R.string.touch_step_wait), ms(PAUSES), nearest(PAUSES, p.pause), null, null, v -> p.pause = PAUSES[v]));
+        box.note(R.string.touch_step_note);
         Runnable list = () -> macroDialog(steps, done);
-        new dev.peanuts.ui.Sheet(c).setTitle("Step " + (k + 1) + ": " + ControlsDoc.pressNames(p.presses)).setView(box)
-                .setPositiveButton("OK", (d, w) -> list.run())
-                .setNeutralButton("Presses", (d, w) -> pressesDialog("Step " + (k + 1) + " presses", p.presses, got -> { p.presses = got; stepDialog(steps, k, done); }, () -> stepDialog(steps, k, done)))
-                .setNegativeButton("Remove", (d, w) -> { steps.remove(k); if (!steps.isEmpty()) list.run(); })
+        new dev.peanuts.ui.Sheet(c).setTitle(getResources().getString(R.string.touch_step_title, k + 1, ControlsDoc.pressNames(p.presses))).setView(box)
+                .setPositiveButton(R.string.common_ok, (d, w) -> list.run())
+                .setNeutralButton(R.string.touch_step_presses, (d, w) -> pressesDialog(getResources().getString(R.string.touch_macro_step_presses, k + 1), p.presses, got -> { p.presses = got; stepDialog(steps, k, done); }, () -> stepDialog(steps, k, done)))
+                .setNegativeButton(R.string.touch_step_remove, (d, w) -> { steps.remove(k); if (!steps.isEmpty()) list.run(); })
                 .setOnCancelListener(d -> list.run()).show();
     }
 
-    private static String[] ms(int[] t) { String[] s = new String[t.length]; for (int k = 0; k < t.length; k++) s[k] = t[k] == 0 ? "None" : t[k] + " ms"; return s; }
+    private String[] ms(int[] t) { String[] s = new String[t.length]; for (int k = 0; k < t.length; k++) s[k] = t[k] == 0 ? getResources().getString(R.string.touch_step_ms_none) : getResources().getString(R.string.touch_step_ms, t[k]); return s; }
     private static int nearest(int[] t, int v) { int b = 0; for (int k = 1; k < t.length; k++) if (Math.abs(t[k] - v) < Math.abs(t[b] - v)) b = k; return b; }
 
     // ---- The player's layout, kept per screen shape ----
@@ -953,18 +956,18 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         Presets.Set s = presets();
         List<String> names = Presets.names(s);
         String[] items = new String[names.size() + 1];
-        items[0] = "For all games";
+        items[0] = getResources().getString(R.string.touch_layout_for_all);
         for (int k = 0; k < names.size(); k++) items[k + 1] = names.get(k);
         int at = !forGame || s.active == null ? 0 : kitChoice != null ? -1 : names.indexOf(s.active.name) + 1;   // a kit layout drawn: none of these
         dev.peanuts.ui.Sheet sh = new dev.peanuts.ui.Sheet(getContext());
-        sh.setTitle("Layout to edit").setSingleChoiceItems(items, at, (d, k) -> {
+        sh.setTitle(R.string.touch_layout_to_edit).setSingleChoiceItems(items, at, (d, k) -> {
             d.dismiss();
             if (k == 0) { if (forGame) switchScope(); return; }
             usePresets(Presets.use(s, names.get(k - 1)));
-        }).setNeutralButton("Save as…", (d, w) -> saveAsDialog()).setNegativeButton("Close", null);
+        }).setNeutralButton(R.string.touch_layout_save_as, (d, w) -> saveAsDialog()).setNegativeButton(R.string.settings_close, null);
         if (forGame && s.active != null && !s.others.isEmpty())
-            sh.setPositiveButton("Remove", (d, w) -> Ui.confirmDanger((Activity) getContext(), "Remove the layout " + s.active.name + "?",
-                    "This game uses its layout " + Presets.remove(s).active.name + " instead.", "Remove", () -> usePresets(Presets.remove(s))));
+            sh.setPositiveButton(R.string.touch_layout_remove, (d, w) -> Ui.confirmDanger((Activity) getContext(), getResources().getString(R.string.touch_layout_remove_ask, s.active.name),
+                    getResources().getString(R.string.touch_layout_remove_next, Presets.remove(s).active.name), getResources().getString(R.string.touch_layout_remove), () -> usePresets(Presets.remove(s))));
         sh.show();
     }
 
@@ -975,13 +978,13 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     private void saveAsDialog() {
         android.widget.EditText name = new android.widget.EditText(getContext());
         name.setSingleLine();
-        name.setHint("For example Racing");
-        new dev.peanuts.ui.Sheet(getContext()).setTitle("Save this game's layout as").setView(name)
-                .setPositiveButton("Save", (d, w) -> {
+        name.setHint(R.string.touch_layout_example);
+        new dev.peanuts.ui.Sheet(getContext()).setTitle(R.string.touch_layout_save_title).setView(name)
+                .setPositiveButton(R.string.settings_mods_save, (d, w) -> {
                     Presets.Set s = presets();
                     ControlsDoc now = kitChoice != null && game != null ? game : s.active != null ? s.active : GameLayouts.with(null, prof, ControlsDoc.copy(editor.controls()));   // a kit layout drawn: a copy of it; none yet: this screen
                     usePresets(Presets.saveAs(s, now, name.getText().toString()));
-                }).setNegativeButton("Cancel", null).show();
+                }).setNegativeButton(R.string.common_cancel, null).show();
     }
 
     /** A game's layouts kept (the one in use as its own layout, the others in presets@), drawn and edited at once */
@@ -1069,9 +1072,9 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         for (String p : Colors.PRESETS) looks.add(Colors.preset(p));
         for (java.util.Map.Entry<String, ControlsDoc.Look> e : Colors.readDesigns(prefs().getString("designs", null)).entrySet()) { names.add(e.getKey()); looks.add(e.getValue()); }
         int at = Colors.CUSTOM.equals(doc.look.preset) ? -1 : Math.max(0, Arrays.asList(Colors.PRESETS).indexOf(doc.look.preset));
-        new dev.peanuts.ui.Sheet(getContext()).setTitle("Colors for all games")
+        new dev.peanuts.ui.Sheet(getContext()).setTitle(R.string.touch_colors_for_all)
                 .setSingleChoiceItems(names.toArray(new String[0]), at, (d, k) -> { setLook(looks.get(k)); d.dismiss(); })
-                .setNegativeButton("Close", null).show();
+                .setNegativeButton(R.string.settings_close, null).show();
     }
 
     /** The colours for every game: kept in the layout for all games (read again first, so its screens stay), drawn at once */
@@ -1188,7 +1191,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     }
 
     /** A control's own opacity in the Look sheet: As the others, then 10 to 100 % */
-    private static final String[] OPACITY_NAMES = {"As the others", "10 %", "20 %", "30 %", "40 %", "50 %", "60 %", "70 %", "80 %", "90 %", "100 %"};
+    private String[] opacityNames() { String[] s = new String[11]; s[0] = getResources().getString(R.string.touch_opacity_as_others); for (int i = 1; i <= 10; i++) s[i] = getResources().getString(R.string.touch_opacity_value, i * 10); return s; }
 
     /**
      * The bar's Look: the control's own opacity (a slider, drawn at once, so it can be blended into the game's picture) and its own colour (the swatches of
@@ -1199,13 +1202,13 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         ControlsDoc.Control c = editor.get(s);
         String title = name(c);
         dev.peanuts.ui.Sheet.Body body = new dev.peanuts.ui.Sheet.Body(getContext());
-        body.row(dev.peanuts.ui.Sheet.slider(getContext(), "Opacity", OPACITY_NAMES, Float.isNaN(c.opacity) ? 0 : Math.round(c.opacity * 10), "As the others", "100 %",
+        body.row(dev.peanuts.ui.Sheet.slider(getContext(), R.string.touch_look_opacity, opacityNames(), Float.isNaN(c.opacity) ? 0 : Math.round(c.opacity * 10), getResources().getString(R.string.touch_opacity_as_others), getResources().getString(R.string.touch_opacity_value, 100),
                 k -> { if (editor.barOpen()) { editor.setOpacity(s, k == 0 ? Float.NaN : k / 10f); invalidate(); } }));
-        body.note("Color: " + (c.color == null ? "as the others" : c.color));
-        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(title + ": look").setView(body)
-                .setNeutralButton("Color", (d, b) -> TouchColors.pick(getContext(), title + ": color", c.color, "As the others",
+        body.note(getResources().getString(R.string.touch_look_color, c.color == null ? getResources().getString(R.string.touch_look_color_as_others) : c.color));
+        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(getResources().getString(R.string.touch_look_title, title)).setView(body)
+                .setNeutralButton(R.string.touch_look_color_label, (d, b) -> TouchColors.pick(getContext(), getResources().getString(R.string.touch_look_color_title, title), c.color, getResources().getString(R.string.touch_opacity_as_others),
                         hex -> { if (editor.barOpen()) { editor.setColor(s, hex); invalidate(); saveEdits(); } }))
-                .setPositiveButton("Done", null)
+                .setPositiveButton(R.string.touch_tool_done, null)
                 .setOnDismissListener(d -> { if (editor != null && editor.barOpen()) saveEdits(); invalidate(); })
                 .show();
         keepClear(sheet, c);
@@ -1223,7 +1226,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     }
 
     /** The Shape sheet's sliders: 50 to 150 % of the default in steps of 10 */
-    private static final String[] SHAPE_NAMES = {"50 %", "60 %", "70 %", "80 %", "90 %", "100 %", "110 %", "120 %", "130 %", "140 %", "150 %"};
+    private String[] shapeNames() { String[] s = new String[11]; for (int i = 0; i < s.length; i++) s[i] = getResources().getString(R.string.touch_opacity_value, 50 + i * 10); return s; }
 
     /**
      * The bar's Shape for a cross D-pad: its arms' width, how far they reach across and up and down (each a slider, drawn and felt at once), and whether its
@@ -1236,19 +1239,19 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         boolean[] mid = {c.centre};
         Runnable apply = () -> { if (editor.barOpen()) { editor.setShape(s, v[0], v[1], v[2], mid[0]); relayout(); } };
         dev.peanuts.ui.Sheet.Body body = new dev.peanuts.ui.Sheet.Body(getContext());
-        String[] rows = {"Arm width", "Across", "Up and down"};
+        String[] rows = {getResources().getString(R.string.touch_shape_arm_width), getResources().getString(R.string.touch_shape_across), getResources().getString(R.string.touch_shape_vertical)};
         for (int k = 0; k < rows.length; k++) {
             int at = k;
-            body.row(dev.peanuts.ui.Sheet.slider(getContext(), rows[k], SHAPE_NAMES, Math.round((v[k] - ControlsDoc.SHAPE_MIN) * 10), "50 %", "150 %",
+            body.row(dev.peanuts.ui.Sheet.slider(getContext(), rows[k], shapeNames(), Math.round((v[k] - ControlsDoc.SHAPE_MIN) * 10), getResources().getString(R.string.touch_opacity_value, 50), getResources().getString(R.string.touch_opacity_value, 150),
                     i -> { v[at] = ControlsDoc.SHAPE_MIN + i / 10f; apply.run(); }));
         }
         android.widget.CheckBox centre = new android.widget.CheckBox(getContext());
-        centre.setText("The middle presses too (no dead spot: each direction reaches the centre)");
+        centre.setText(R.string.touch_shape_centre);
         centre.setChecked(c.centre);
         centre.setOnCheckedChangeListener((b, on) -> { mid[0] = on; apply.run(); });
         body.row(centre);
-        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(name(c) + ": shape").setView(body)
-                .setPositiveButton("Done", null)
+        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(getResources().getString(R.string.touch_shape_title, name(c))).setView(body)
+                .setPositiveButton(R.string.touch_tool_done, null)
                 .setOnDismissListener(d -> { if (editor != null && editor.barOpen()) saveEdits(); invalidate(); })
                 .show();
         keepClear(sheet, c);
@@ -1287,13 +1290,13 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         boolean[] begun = {false};
         Runnable step = () -> { if (!begun[0]) { begun[0] = true; editor.begin(); } };
         dev.peanuts.ui.Sheet b = new dev.peanuts.ui.Sheet(getContext());
-        b.setTitle("Buttons")
+        b.setTitle(R.string.touch_buttons_title)
                 .setMultiChoiceItems(names, on, (d, k, v) -> { step.run(); editor.setShown(at.get(k), v); relayout(); saveEdits(); })
-                .setNeutralButton("Show all", (d, w) -> { step.run(); editor.showAll(); relayout(); saveEdits(); })
-                .setPositiveButton("Done", null)
+                .setNeutralButton(R.string.touch_buttons_show_all, (d, w) -> { step.run(); editor.showAll(); relayout(); saveEdits(); })
+                .setPositiveButton(R.string.touch_tool_done, null)
                 .setOnDismissListener(d -> { if (closed != null) closed.run(); });
         if (closed == null)   // in the editor: a button of your own, in the middle, pressing what you pick
-            b.setNegativeButton("Add a button", (d, w) -> pressesDialog("Add a button", null, got -> {
+            b.setNegativeButton(R.string.touch_buttons_add, (d, w) -> pressesDialog(getResources().getString(R.string.touch_buttons_add), null, got -> {
                 editor.begin();
                 if (editor.add(got, 0.5f, 0.5f) < 0) { editor.undo(); full(); return; }
                 relayout(); saveEdits();
@@ -1314,12 +1317,12 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         else if (k == T_RESET) {
             if (!(getContext() instanceof Activity)) return;
             if (gameKey == null)
-                Ui.confirmDanger((Activity) getContext(), "Reset the layout?", "Every control on this screen goes back to its default place and size.", "Reset", this::resetLayout);
-            else new dev.peanuts.ui.Sheet(getContext()).setTitle("Reset the layout?")   // in a game: which layout
-                    .setMessage("This game: this screen goes back to the layout for all games.\n\nAll games: the layout for all games goes back to the default on this screen. Games with their own layout keep it.")
-                    .setNeutralButton("This game", (d, b) -> resetGame())
-                    .setPositiveButton("All games", (d, b) -> { if (forGame) switchScope(); resetLayout(); })
-                    .setNegativeButton("Cancel", null).show();
+                Ui.confirmDanger((Activity) getContext(), getResources().getString(R.string.touch_reset_title), getResources().getString(R.string.touch_reset_all_desc), getResources().getString(R.string.touch_tool_reset), this::resetLayout);
+            else new dev.peanuts.ui.Sheet(getContext()).setTitle(R.string.touch_reset_title)   // in a game: which layout
+                    .setMessage(R.string.touch_reset_game_desc)
+                    .setNeutralButton(R.string.touch_reset_this_game, (d, b) -> resetGame())
+                    .setPositiveButton(R.string.touch_reset_all_games, (d, b) -> { if (forGame) switchScope(); resetLayout(); })
+                    .setNegativeButton(R.string.common_cancel, null).show();
         } else endEditLayout();
         invalidate();
     }
@@ -1616,30 +1619,29 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         if (editor.barOpen()) hintY = drawBar(c, u);
         else {
             float m = 14 * u, gap = 8 * u, bh = 34 * u;
-            int first = gameKey != null || !host ? T_SCOPE : T_UNDO, count = TOOL.length - first, per = count;   // This game / All games in a game, Try in Settings' editor
+            int first = gameKey != null || !host ? T_SCOPE : T_UNDO, count = TOOL_NAMES.length - first, per = count;   // This game / All games in a game, Try in Settings' editor
             if (first > T_SCOPE) tool[T_SCOPE] = null;
             while (per > 1 && per * 64 * u + (per - 1) * gap > w - 2 * m) per = (per + 1) / 2;   // in rows on a narrow screen
             float bw = Math.min(74 * u, (w - 2 * m - (per - 1) * gap) / per), x0 = (w - (per * bw + (per - 1) * gap)) / 2;
-            for (int k = first; k < TOOL.length; k++) {
+            for (int k = first; k < TOOL_NAMES.length; k++) {
                 if (tool[k] == null) tool[k] = new RectF();
                 int at = k - first;
                 float x = x0 + (at % per) * (bw + gap), y = m + (at / per) * (bh + gap);
                 tool[k].set(x, y, x + bw, y + bh);
                 boolean cur = k == T_GRID && editor.grid || k == T_SCOPE && (host ? forGame : trying);
-                String label = k != T_SCOPE ? TOOL[k] : !host ? "Try" : forGame ? "This game" : "All games";
-                if (dragI < 0 || !moved) drawButton(c, tool[k], label, k == TOOL.length - 1 ? 2 : cur ? 1 : k == T_UNDO && !editor.canUndo() ? 3 : 0, u);
+                String label = k != T_SCOPE ? toolNames()[k] : !host ? getResources().getString(R.string.touch_try) : forGame ? getResources().getString(R.string.touch_tool_this_game) : getResources().getString(R.string.touch_layout_for_all);
+                if (dragI < 0 || !moved) drawButton(c, tool[k], label, k == TOOL_NAMES.length - 1 ? 2 : cur ? 1 : k == T_UNDO && !editor.canUndo() ? 3 : 0, u);
             }
-            hintY = tool[TOOL.length - 1].bottom + 22 * u;
+            hintY = tool[TOOL_NAMES.length - 1].bottom + 22 * u;
         }
         text.setTextSize(13 * u);
         text.setShadowLayer(3 * dp, 0, 0, Color.BLACK);   // read over a bright picture too
         text.setColor(Color.rgb(255, 210, 60));   // which layout a change goes to, always in sight
-        if (hintY < h) c.drawText(forGame ? "Editing this game's own layout" : "Editing the layout for all games", w / 2f, hintY, text);
+        if (hintY < h) c.drawText(getResources().getString(forGame ? R.string.touch_editing_this_game : R.string.touch_editing_all_games), w / 2f, hintY, text);
         hintY += 20 * u;
         text.setColor(Color.argb(230, 255, 255, 255));
-        String hint = dragI >= 0 ? name(editor.get(dragI)) + String.format(java.util.Locale.ROOT, ": %.1f×", editor.get(dragI).size)
-                : editor.barOpen() ? "" : trying ? "Press the controls to try them. Tap Try again to move them."
-                : "Drag a control to move it. Tap it for its size. Two fingers resize it.";
+        String hint = dragI >= 0 ? getResources().getString(R.string.touch_drag_size, name(editor.get(dragI)), editor.get(dragI).size)
+                : editor.barOpen() ? "" : trying ? getResources().getString(R.string.touch_trying_hint) : getResources().getString(R.string.touch_edit_hint);
         if (!hint.isEmpty() && hintY < h) c.drawText(hint, w / 2f, hintY, text);
         text.clearShadowLayer();
     }
@@ -1679,8 +1681,8 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         for (int b = 0; b < barBtn.length; b++) if (barBtn[b] == null) barBtn[b] = new RectF();
         barBtn[0].set(left + pad + nameW, y1, left + pad + nameW + btnW, y1 + rowH);
         barBtn[1].set(bar.right - pad - valW - btnW, y1, bar.right - pad - valW, y1 + rowH);
-        drawButton(c, barBtn[0], BAR[0], 0, u);
-        drawButton(c, barBtn[1], BAR[1], 0, u);
+        drawButton(c, barBtn[0], barNames()[0], 0, u);
+        drawButton(c, barBtn[1], barNames()[1], 0, u);
         slider.set(barBtn[0].right + 14 * u, y1 + rowH / 2 - 3 * u, barBtn[1].left - 14 * u, y1 + rowH / 2 + 3 * u);
         float t = (ctl.size - ControlsDoc.SIZE_MIN) / (ControlsDoc.SIZE_MAX - ControlsDoc.SIZE_MIN), tx0 = slider.left + t * slider.width();
         fill.setColor(Color.argb(120, 255, 255, 255)); c.drawRoundRect(slider, 3 * u, 3 * u, fill);
@@ -1697,7 +1699,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
             int b = row[k];
             float x = left + pad + k * (bwn + gap);
             barBtn[b].set(x, y2, x + bwn, y2 + rowH);
-            String lb = b == 6 ? (st ? STICK_NAMES[StickFloat.mode(ctl.mode)] : dp ? (ControlsDoc.CROSS.equals(ctl.style) ? "Cross" : "Round") : "Presses") : b == 2 && ctl.id.startsWith("extra") ? "Remove" : BAR[b];   // a button of your own goes
+            String lb = b == 6 ? (st ? displayStickNames(getContext())[StickFloat.mode(ctl.mode)] : dp ? getResources().getString(ControlsDoc.CROSS.equals(ctl.style) ? R.string.touch_shape_cross : R.string.touch_shape_round) : getResources().getString(R.string.touch_step_presses)) : b == 2 && ctl.id.startsWith("extra") ? getResources().getString(R.string.touch_step_remove) : barNames()[b];   // a button of your own goes
             drawButton(c, barBtn[b], lb, b == 5 ? 2 : 0, u);
         }
         return top > m ? m + 22 * u : bar.bottom + 22 * u;

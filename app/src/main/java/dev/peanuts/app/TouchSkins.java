@@ -68,12 +68,12 @@ public final class TouchSkins extends Activity {
         LinearLayout content = PUi.page(this, frame, 900);
         titleId = getIntent().getStringExtra("title_id");
         String game = getIntent().getStringExtra("name");
-        content.addView(PUi.header(this, PUi.back(this, v -> finish()), "Skin",
-                titleId == null ? "For all games" : game != null ? game + ": its own" : "This game's own", null));
+        content.addView(PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.touch_skin_title),
+                titleId == null ? getString(R.string.touch_skin_for_all) : game != null ? getString(R.string.touch_skin_own_named, game) : getString(R.string.touch_skin_this_game), null));
         preview = TouchControls.withoutHost(this);
         if (titleId != null) preview.setGame(titleId);
         PUi.add(content, TouchPage.previewBox(this, preview), 8);
-        PUi.add(content, PUi.small(this, "A skin changes how the controls look. Where they are, their size and what they press stay."), 6);
+        PUi.add(content, PUi.small(this, getString(R.string.touch_skin_desc)), 6);
         rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         content.addView(rows);
@@ -88,12 +88,12 @@ public final class TouchSkins extends Activity {
         String now = p.getString(key(), null);   // a game's page: null is as for all games
         LinearLayout list = TouchPage.card(this, rows, "Skins");
         if (titleId != null)
-            list.addView(TouchPage.row(this, "undo", "As for all games", null, v -> use(null)).value(PUi.joined(now == null ? "In use" : null, name(this, p.getString("skin", "")))).view);
+            list.addView(TouchPage.row(this, "undo", "As for all games", null, v -> use(null)).value(PUi.joined(now == null ? getString(R.string.touch_skin_in_use) : null, name(this, p.getString("skin", "")))).view);
         boolean plain = now != null ? now.isEmpty() : titleId == null;
-        list.addView(TouchPage.row(this, "touch_controls", "Default", null, v -> use("")).value(PUi.joined(plain ? "In use" : null, "Without a skin")).view);
+        list.addView(TouchPage.row(this, "touch_controls", "Default", null, v -> use("")).value(PUi.joined(plain ? getString(R.string.touch_skin_in_use) : null, getString(R.string.touch_skin_without))).view);
         for (SkinZip.Skin s : SkinZip.list(Skins.root(this))) {
             String[] about = s.parts();
-            PUi.Setting row = TouchPage.row(this, "picture", s.name, null, v -> sheet(s)).value(PUi.joined(s.folder.equals(now) ? "In use" : null, about[0], about[1], about[2])).chevron(this);
+            PUi.Setting row = TouchPage.row(this, "picture", s.name, null, v -> sheet(s)).value(PUi.joined(s.folder.equals(now) ? getString(R.string.touch_skin_in_use) : null, about[0], about[1], about[2])).chevron(this);
             thumb(row, s);
             list.addView(row.view);
         }
@@ -119,10 +119,10 @@ public final class TouchSkins extends Activity {
 
     private void sheet(SkinZip.Skin s) {
         new dev.peanuts.ui.Sheet(this).setTitle(s.name).setMessage(PUi.joined(s.parts()))
-                .setPositiveButton("Use", (d, b) -> use(s.folder))
-                .setNeutralButton("Delete", (d, b) -> Ui.confirmDanger(this, "Delete " + s.name + "?",
-                        "The skin goes from this device. Where it was in use, the controls get the default look again, and a game the skin for all games.", "Delete", () -> delete(s)))
-                .setNegativeButton("Cancel", null).show();
+                .setPositiveButton(R.string.touch_skin_use, (d, b) -> use(s.folder))
+                .setNeutralButton(R.string.touch_skin_delete, (d, b) -> Ui.confirmDanger(this, getString(R.string.touch_skin_delete_ask, s.name),
+                        getString(R.string.touch_skin_delete_desc), getString(R.string.touch_skin_delete), () -> delete(s)))
+                .setNegativeButton(R.string.common_cancel, null).show();
     }
 
     /** A skin's folder in use here ("" the default look; null on a game's page: as for all games) */
@@ -188,10 +188,11 @@ public final class TouchSkins extends Activity {
         File root = Skins.root(this);
         SkinZip.Skin old = SkinZip.installed(root, s.folder) ? SkinZip.load(root, s.folder) : null;
         if (old == null) { keep(s); return; }
-        new dev.peanuts.ui.Sheet(this).setTitle("Replace " + old.name + "?")
-                .setMessage("The skin " + old.name + (old.version != null ? " " + old.version : "") + " on this device becomes " + s.name + (s.version != null ? " " + s.version : "") + ".")
-                .setPositiveButton("Replace", (d, b) -> keep(s))
-                .setNegativeButton("Cancel", null)
+        new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.touch_skin_replace_ask, old.name))
+                .setMessage(getString(R.string.touch_skin_replace_desc, old.name, old.version != null ? getString(R.string.touch_skin_version, old.version) : "",
+                        s.name, s.version != null ? getString(R.string.touch_skin_version, s.version) : ""))
+                .setPositiveButton(R.string.touch_skin_replace, (d, b) -> keep(s))
+                .setNegativeButton(R.string.common_cancel, null)
                 .setOnDismissListener(d -> SkinZip.discard(root))   // kept: nothing is left to throw away
                 .show();
     }
@@ -206,10 +207,10 @@ public final class TouchSkins extends Activity {
             return;
         }
         use(s.folder);
-        dev.peanuts.ui.Toasts.makeText(this, s.name + " imported and in use", android.widget.Toast.LENGTH_SHORT).show();
+        dev.peanuts.ui.Toasts.makeText(this, getString(R.string.touch_skin_imported, s.name), android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void failed(String why) {
-        new dev.peanuts.ui.Sheet(this).setTitle("The skin was not imported").setMessage(why + " Nothing was changed.").setPositiveButton("OK", null).show();
+        new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_skin_not_imported).setMessage(getString(R.string.touch_skin_failed_reason, why)).setPositiveButton(R.string.common_ok, null).show();
     }
 }
