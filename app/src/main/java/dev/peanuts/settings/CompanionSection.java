@@ -8,6 +8,8 @@ import android.os.Looper;
 import android.view.View;
 import android.widget.LinearLayout;
 
+import dev.peanuts.app.R;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -81,7 +83,7 @@ public final class CompanionSection {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         SectionUi ui = new SectionUi(a);
-        box.addView(ui.section("Companion"), SectionUi.lp(0, 12));
+        box.addView(ui.section(a.getString(R.string.settings_companion)), SectionUi.lp(0, 12));
         dev.peanuts.ui.KitRows.companion(a, box, titleId, name);
         Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
