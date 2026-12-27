@@ -288,7 +288,7 @@ public final class LibrarySettings {
                 ? "On: no .nup copy for NSP and XCI"
                 : "Off: imports into a .nup copy");
         if (companionsRow != null) companionsRow.value(companionsValue(a));
-        if (homeViewRow != null) homeViewRow.value(HomeViews.NAMES[HomeViews.of(PeanutsPrefs.homeView(a))]);
+        if (homeViewRow != null) homeViewRow.value(Library.homeViewName(a, HomeViews.of(PeanutsPrefs.homeView(a))));
         if (themeRow != null) themeRow.value(Themes.name(Themes.current(a)));
         if (hapticsRow != null) hapticsRow.value(PeanutsPrefs.hapticsOff(a) ? "Off. Tap to follow the system's touch feedback setting again."
                 : "System: follows Android's touch feedback setting. Tap to turn the app's own haptics off.");

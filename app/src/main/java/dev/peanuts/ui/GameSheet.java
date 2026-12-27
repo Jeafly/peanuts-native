@@ -145,7 +145,7 @@ public final class GameSheet {
         if (title == null) return "Rebuild, import again";
         if (unknown()) {
             dev.peanuts.build.PnkFeedClient.FeedEntry fe = KitsUi.cachedEntry(titleId);
-            if (KitsUi.pnkCanDownload(fe)) return "Kit available";
+            if (KitsUi.pnkCanDownload(fe)) return a.getString(R.string.game_sheet_kit_available);
             if (fe != null && !fe.compatible) return KitsUi.pnkImpactBadge(fe);
             return a.getString(R.string.not_supported_yet);
         }
@@ -205,13 +205,13 @@ public final class GameSheet {
             dev.peanuts.build.PnkFeedClient.FeedEntry fe = KitsUi.cachedEntry(titleId);
             Primary p = new Primary();
             if (KitsUi.pnkCanDownload(fe)) {
-                p.label = "Get kit";
+                p.label = a.getString(R.string.game_sheet_get_kit);
                 p.line = KitsUi.pnkImpactDetail(fe);
                 p.icon = R.drawable.ic_build;
                 p.run = () -> KitsUi.downloadPnkUpdate(a, fe, this::afterPnkImported);
                 return p;
             }
-            p.label = "Import .pnk kit";
+            p.label = a.getString(R.string.game_sheet_import_pnk_kit);
             p.line = "Add support for this game from a .pnk kit file";
             p.icon = R.drawable.ic_build;
             p.run = () -> KitImportUi.pickPnk(a, titleId, this::afterPnkImported);
@@ -222,11 +222,11 @@ public final class GameSheet {
         if (lib == null || lib.building(titleId)) return null;
         Primary p = new Primary();
         boolean needKeys = !PeanutsPrefs.hasKeys(a), needFonts = !PeanutsPrefs.hasFonts(a);
-        if (needKeys) { p.label = "Add keys"; p.line = needFonts ? "Then the firmware, then Build" : "Needed once, before the first build"; p.run = () -> LibrarySettings.pickKeys(a); return p; }
-        if (needFonts) { p.label = "Choose firmware"; p.line = "Needed once, before the first build"; p.run = () -> LibrarySettings.pickFirmwareSource(a); return p; }
+        if (needKeys) { p.label = a.getString(R.string.game_sheet_add_keys); p.line = a.getString(needFonts ? R.string.game_sheet_then_firmware_then_build : R.string.game_sheet_needed_once_before_build); p.run = () -> LibrarySettings.pickKeys(a); return p; }
+        if (needFonts) { p.label = a.getString(R.string.game_sheet_choose_firmware); p.line = a.getString(R.string.game_sheet_needed_once_before_build); p.run = () -> LibrarySettings.pickFirmwareSource(a); return p; }
         BuildQueue.Item q = Library.queued(titleId);
         boolean toQueue = q != null || BuildPipeline.queueing();
-        p.label = toQueue ? "Add to queue" : "Build";
+        p.label = a.getString(toQueue ? R.string.game_sheet_add_to_queue : R.string.game_sheet_build);
         p.run = this::startBuild;
         String why = blocked();
         if (why != null) { p.enabled = false; p.line = why; return p; }
@@ -440,22 +440,21 @@ public final class GameSheet {
 
     private void rows() {
         if (title == null) {
-            PUi.add(box, info("These game files are not in your game folders, so the app cannot list them here. Add the folder they are in under "
-                    + "Settings › Library › Folders to build the game again from this page."), 4);   // a dump's Prepare again, when it has one, is upstream's row below
+            PUi.add(box, info(a.getString(R.string.game_sheet_files_not_in_game_folders)), 4);   // a dump's Prepare again, when it has one, is upstream's row below
             return;
         }
         if (unknown()) {
             PUi.add(box, info(Upstream.profileMissing(title.titleId, title.name)), 4);
             LinearLayout c = card();
-            c.addView(PUi.heading(a, "Import a .pnk kit"));
-            PUi.add(c, PUi.body(a, "Add support for this game from a .pnk kit file without updating or restarting the app."), 6);
-            Button importBtn = PUi.button(a, "Import .pnk kit", PUi.Kind.TONAL,
+            c.addView(PUi.heading(a, a.getString(R.string.game_sheet_import_pnk_kit)));
+            PUi.add(c, PUi.body(a, a.getString(R.string.game_sheet_import_pnk_kit_detail)), 6);
+            Button importBtn = PUi.button(a, a.getString(R.string.game_sheet_import_pnk_kit), PUi.Kind.TONAL,
                     Haptics.on(Haptics.Word.TICK, v -> KitImportUi.pickPnk(a, titleId, this::afterPnkImported)));
             PUi.add(c, importBtn, 12, PUi.wrap());
             PUi.add(box, c, 12);
-            explain(c, () -> show(start("pnk", "build", "Import a .pnk kit",
-                    "Add support for this game from a .pnk kit file without updating or restarting the app.", null),
-                    keys(new String[] {"A", "Import .pnk kit"}, new String[] {"B", "Back"})));
+            explain(c, () -> show(start("pnk", "build", a.getString(R.string.game_sheet_import_a_pnk_kit),
+                    a.getString(R.string.game_sheet_import_pnk_kit_detail), null),
+                    keys(new String[] {"A", a.getString(R.string.game_sheet_import_pnk_kit)}, new String[] {"B", a.getString(R.string.common_back)})));
             dev.peanuts.build.PnkFeedClient.FeedEntry before = KitsUi.cachedEntry(titleId);
             KitsUi.refreshFeedEntryAsync(a, titleId, entry -> {
                 if (box != null && box.isAttachedToWindow() && current == this && feedEntryChanged(before, entry)) {
@@ -522,7 +521,7 @@ public final class GameSheet {
         LinearLayout c = card();
         LinearLayout top = PUi.row(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        liveStep = PUi.text(a, "Starting", 16, R.color.pn_text, 700);
+        liveStep = PUi.text(a, a.getString(R.string.game_sheet_starting), 16, R.color.pn_text, 700);
         top.addView(liveStep, PUi.weight());
         livePct = PUi.text(a, "", 16, R.color.pn_accent, 700);
         top.addView(livePct, PUi.wrap());
@@ -536,9 +535,9 @@ public final class GameSheet {
         liveLeft = PUi.small(a, "");
         under.addView(liveLeft, PUi.wrap());
         PUi.add(c, under, 6);
-        PUi.add(c, PUi.small(a, "It goes on with the screens off and when you leave the app."), 6);
-        Button stop = PUi.button(a, "Stop", PUi.Kind.TONAL, v -> stopAsk());
-        Button open = PUi.button(a, "Open Builds", PUi.Kind.QUIET, Haptics.on(Haptics.Word.CLICK, v -> BuildsPage.open(a, titleId)));
+        PUi.add(c, PUi.small(a, a.getString(R.string.game_sheet_goes_on_background)), 6);
+        Button stop = PUi.button(a, a.getString(R.string.game_sheet_stop), PUi.Kind.TONAL, v -> stopAsk());
+        Button open = PUi.button(a, a.getString(R.string.game_sheet_open_builds), PUi.Kind.QUIET, Haptics.on(Haptics.Word.CLICK, v -> BuildsPage.open(a, titleId)));
         LinearLayout buttons = PUi.row(a);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         buttons.addView(stop, PUi.wrap());
@@ -546,7 +545,7 @@ public final class GameSheet {
         ol.setMarginStart(PUi.dp(a, 12));
         buttons.addView(open, ol);
         PUi.add(c, buttons, 12);
-        Button goOn = PUi.button(a, "Go on anyway", PUi.Kind.TONAL, v -> { Haptics.play(v, Haptics.Word.HEAVY); BuildPipeline.goOnAnyway(a); v.setVisibility(View.GONE); });
+        Button goOn = PUi.button(a, a.getString(R.string.game_sheet_go_on_anyway), PUi.Kind.TONAL, v -> { Haptics.play(v, Haptics.Word.HEAVY); BuildPipeline.goOnAnyway(a); v.setVisibility(View.GONE); });
         goOn.setVisibility(View.GONE);
         liveGoOn = goOn;
         PUi.add(c, goOn, 10, PUi.wrap());
@@ -559,21 +558,21 @@ public final class GameSheet {
         if (liveStep == null) return;
         BuildSteps.Now n = BuildSteps.now(a);
         if (n == null || n.mods || !titleId.equalsIgnoreCase(n.titleId)) return;
-        String step = n.stage >= 0 ? BuildSteps.NAMES[n.stage] : "Starting";
-        String wait = BuildPipeline.goOnOffered(titleId) ? "Paused: the phone is too hot" : null;
+        String step = n.stage >= 0 ? BuildSteps.NAMES[n.stage] : a.getString(R.string.game_sheet_starting);
+        String wait = BuildPipeline.goOnOffered(titleId) ? a.getString(R.string.game_sheet_paused_hot) : null;
         liveStep.setText(wait != null ? wait : step);
-        livePct.setText(n.percent + " %");
+        livePct.setText(a.getString(R.string.game_sheet_build_percent, n.percent));
         Motion.progress(liveBar, Math.max(0, Math.min(100, n.percent)), false);
         int total = 0, at = 0;
         for (int s = 0; s < BuildHistory.STEPS; s++) if (BuildSteps.runs(n, s)) { total++; if (s <= n.stage) at = total; }
-        liveOf.setText(n.stage < 0 ? "" : "Step " + Math.max(1, at) + " of " + total);
+        liveOf.setText(n.stage < 0 ? "" : a.getString(R.string.game_sheet_build_step, Math.max(1, at), total));
         liveLeft.setText(BuildTime.leftWords(n.left));
         if (liveGoOn != null) liveGoOn.setVisibility(wait != null ? View.VISIBLE : View.GONE);
     }
 
     private void stopAsk() {
-        PUi.confirmDanger(a, "Stop the build?", "The build of " + name + " stops. What it made so far is kept, and the next build goes on from there.",
-                "Stop", () -> { Haptics.play(a.getWindow().getDecorView(), Haptics.Word.CLICK); BuildPipeline.cancel(a); });
+        PUi.confirmDanger(a, a.getString(R.string.game_sheet_stop_build_question), a.getString(R.string.game_sheet_stop_build_message, name),
+                a.getString(R.string.game_sheet_stop), () -> { Haptics.play(a.getWindow().getDecorView(), Haptics.Word.CLICK); BuildPipeline.cancel(a); });
     }
 
     /** This game waits in the queue: its place, the game before it, Remove from queue and Open Builds */
@@ -581,23 +580,21 @@ public final class GameSheet {
         LinearLayout c = card();
         c.addView(PUi.text(a, queuedWords(queued), 16, R.color.pn_text, 700));
         String before = before(queued);
-        PUi.add(c, PUi.small(a, (before == null ? "It builds when the games before it are done." : "It builds after " + before + ".")
-                + " The files chosen here go into its build."), 4);
+        PUi.add(c, PUi.small(a, a.getString(R.string.game_sheet_queue_build_when, before == null ? a.getString(R.string.game_sheet_queue_when_before_done) : a.getString(R.string.game_sheet_queue_build_after, before), a.getString(R.string.game_sheet_queue_uses_files))), 4);
         String w = BuildPipeline.waitReason();
         if (w != null) PUi.add(c, PUi.small(a, BuildQueue.waitText(w)), 4);
         LinearLayout buttons = PUi.row(a);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
-        buttons.addView(PUi.button(a, "Remove from queue", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> PUi.confirmDanger(a, "Remove from the queue?",
-                name + " leaves the build queue and is not built. Its files do not change, and Build adds it again.", "Remove", () -> {
-                    if (!BuildPipeline.remove(a, queued.id)) Toasts.makeText(a, name + " is being built now.", Toast.LENGTH_LONG).show();
+        buttons.addView(PUi.button(a, a.getString(R.string.game_sheet_remove_from_queue), PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> PUi.confirmDanger(a, a.getString(R.string.library_remove_from_queue_question),
+                a.getString(R.string.library_remove_from_queue_message, name), a.getString(R.string.library_remove), () -> {
+                    if (!BuildPipeline.remove(a, queued.id)) Toasts.makeText(a, a.getString(R.string.library_being_built_now, name), Toast.LENGTH_LONG).show();
                 }))), PUi.wrap());
         LinearLayout.LayoutParams ol = PUi.wrap();
         ol.setMarginStart(PUi.dp(a, 12));
-        buttons.addView(PUi.button(a, "Open Builds", PUi.Kind.QUIET, Haptics.on(Haptics.Word.CLICK, v -> BuildsPage.open(a, titleId))), ol);
+        buttons.addView(PUi.button(a, a.getString(R.string.game_sheet_open_builds), PUi.Kind.QUIET, Haptics.on(Haptics.Word.CLICK, v -> BuildsPage.open(a, titleId))), ol);
         PUi.add(c, buttons, 12);
         PUi.add(box, c, gap());
-        explain(c, () -> show(start("queue", "hourglass", queuedWords(queued), (before == null ? "It builds when the games before it are done." : "It builds after " + before + ".")
-                + " Remove from queue takes it out; its files do not change.", null), keys(new String[] {"A", "Remove from queue"}, new String[] {"B", "Back"})));
+        explain(c, () -> show(start("queue", "hourglass", queuedWords(queued), a.getString(R.string.game_sheet_queue_explain, before == null ? a.getString(R.string.game_sheet_queue_when_before_done) : a.getString(R.string.game_sheet_queue_build_after, before), a.getString(R.string.game_sheet_queue_unchanged)), null), keys(new String[] {"A", a.getString(R.string.game_sheet_remove_from_queue)}, new String[] {"B", a.getString(R.string.common_back)})));
     }
 
     /** The game just before this one in the queue (the running one, else the waiting one before it), null when none */
@@ -614,35 +611,35 @@ public final class GameSheet {
     /** The game's last build stopped: why, in words, and what helps (the same buttons as Builds › History) */
     private void stopCard(BuildHistory.Record r) {
         LinearLayout c = card();
-        c.addView(PUi.text(a, r.companionOnly() ? "The companion did not install" : r.cancelled() ? "The last build was stopped" : "The last build stopped", 16, R.color.pn_text, 700));
+        c.addView(PUi.text(a, r.companionOnly() ? a.getString(R.string.game_sheet_companion_not_installed) : r.cancelled() ? a.getString(R.string.game_sheet_last_build_was_stopped) : a.getString(R.string.game_sheet_last_build_stopped), 16, R.color.pn_text, 700));
         PUi.add(c, PUi.body(a, BuildSteps.cause(r.code, r.message)), 6);
         LinearLayout acts = new LinearLayout(a);
         acts.setOrientation(LinearLayout.VERTICAL);
         BuildsPage.stopActions(a, acts, r, title, true);
         PUi.add(c, acts, 10);
         PUi.add(box, c, gap());
-        explain(c, () -> show(start("stop", "warning", BuildSteps.shortCause(r.code), BuildSteps.cause(r.code, r.message), null), keys(new String[] {"A", "Choose"}, new String[] {"B", "Back"})));
+        explain(c, () -> show(start("stop", "warning", BuildSteps.shortCause(r.code), BuildSteps.cause(r.code, r.message), null), keys(new String[] {"A", a.getString(R.string.game_sheet_choose)}, new String[] {"B", a.getString(R.string.common_back)})));
     }
 
     // ---- What is needed first ----
 
     /** Keys and firmware are a one-time setup (owner, 2026-11-13): without either, Build waits; the page's button is the missing step */
     private void setup(boolean needKeys, boolean needFonts) {
-        String what = needKeys && needFonts ? "Keys and firmware are needed before building." : needKeys ? "Keys are needed before building." : "Firmware is needed before building.";
+        String what = a.getString(needKeys && needFonts ? R.string.game_sheet_need_keys_and_firmware : needKeys ? R.string.game_sheet_need_keys : R.string.game_sheet_need_firmware);
         LinearLayout c = PUi.inner(a, R.color.pn_warn_tint);
         c.setPadding(PUi.dp(a, 14), PUi.dp(a, 12), PUi.dp(a, 14), PUi.dp(a, 12));
         c.addView(PUi.text(a, what, 15, R.color.pn_text, 700));
-        PUi.add(c, PUi.small(a, "They stay on this device. Nothing is uploaded."), 4);
+        PUi.add(c, PUi.small(a, a.getString(R.string.game_sheet_keys_stay_local)), 4);
         LinearLayout buttons = PUi.row(a);
-        if (needKeys) buttons.addView(PUi.button(a, "Add keys…", PUi.Kind.SOFT, Haptics.on(Haptics.Word.TICK, v -> LibrarySettings.pickKeys(a))), PUi.wrap());
+        if (needKeys) buttons.addView(PUi.button(a, a.getString(R.string.game_sheet_add_keys), PUi.Kind.SOFT, Haptics.on(Haptics.Word.TICK, v -> LibrarySettings.pickKeys(a))), PUi.wrap());
         if (needFonts) {
             LinearLayout.LayoutParams lp = PUi.wrap();
             if (needKeys) lp.setMarginStart(PUi.dp(a, 10));
-            buttons.addView(PUi.button(a, "Choose firmware…", PUi.Kind.SOFT, Haptics.on(Haptics.Word.TICK, v -> LibrarySettings.pickFirmwareSource(a))), lp);
+            buttons.addView(PUi.button(a, a.getString(R.string.game_sheet_choose_firmware), PUi.Kind.SOFT, Haptics.on(Haptics.Word.TICK, v -> LibrarySettings.pickFirmwareSource(a))), lp);
         }
         PUi.add(c, buttons, 10);
         PUi.add(box, c, gap());
-        explain(c, () -> show(start("setup", "key", what, "Keys and firmware are added once for every game. A missing font can crash some games at boot.", null),
+        explain(c, () -> show(start("setup", "key", what, a.getString(R.string.game_sheet_keys_firmware_note), null),
                 keys(new String[] {"A", needKeys ? "Add keys" : "Choose firmware"}, new String[] {"B", "Back"})));
     }
 
@@ -675,16 +672,16 @@ public final class GameSheet {
         boolean seen = f.key().equals(PeanutsPrefs.foundSeen(a, titleId));
         LinearLayout buttons = PUi.row(a);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
-        buttons.addView(PUi.button(a, f.update > 0 ? "Build with update " + updateName(f) : "Build with it", PUi.Kind.TONAL,
+        buttons.addView(PUi.button(a, a.getString(f.update > 0 ? R.string.game_sheet_build_with_update : R.string.game_sheet_build_with_it, updateName(f)), PUi.Kind.TONAL,
                 Haptics.on(Haptics.Word.TICK, v -> importAgain(a, Library.now(), title, companion, this::refresh, f, false))), PUi.wrap());
         if (!seen) {
             LinearLayout.LayoutParams lp = PUi.wrap();
             lp.setMarginStart(PUi.dp(a, 12));
-            buttons.addView(PUi.button(a, "Not now", PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> { PeanutsPrefs.foundSeen(a, titleId, f.key()); refresh(); })), lp);
+            buttons.addView(PUi.button(a, a.getString(R.string.game_sheet_not_now), PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> { PeanutsPrefs.foundSeen(a, titleId, f.key()); refresh(); })), lp);
         }
         PUi.add(c, buttons, 12);
         PUi.add(box, c, gap());
-        explain(c, () -> show(start("found", "update", what, UpdateFound.ask(f, name), null), keys(new String[] {"A", "Build with it"}, new String[] {"Y", "Play"}, new String[] {"B", "Back"})));
+        explain(c, () -> show(start("found", "update", what, UpdateFound.ask(f, name), null), keys(new String[] {"A", a.getString(R.string.game_sheet_build_with_it)}, new String[] {"Y", a.getString(R.string.library_play)}, new String[] {"B", a.getString(R.string.common_back)})));
     }
 
     /**
@@ -693,24 +690,23 @@ public final class GameSheet {
      */
     private void rebuild() {
         LinearLayout c = card();
-        c.addView(PUi.text(a, "Rebuild", 16, R.color.pn_text, 700));
+        c.addView(PUi.text(a, a.getString(R.string.game_sheet_rebuild), 16, R.color.pn_text, 700));
         TextView built = PUi.small(a, "");
         built.setVisibility(View.GONE);
         PUi.add(c, built, 4);
         boolean direct = title.base != null && title.base.isDirect();
-        PUi.add(c, PUi.small(a, "Makes again what no longer fits this app version, and updates the dual-screen companion. "
+        PUi.add(c, PUi.small(a, a.getString(R.string.game_sheet_rebuild_note_long) + " "
                 + (direct ? "It reads your original NSP/XCI files directly, no .nup copy, and is quick when little changed."
                 + (nupForPrograms() != null ? " It holds other games too, which need a .nup: Rebuild makes one from your files first (" + nupForPrograms()
                         + ") and removes the direct folder once the build is ready."
                 : directChoiceOk() ? "" : " The update or DLC chosen here needs a .nup: Rebuild makes one from your files first and removes the direct folder once the build is ready.")
                 : title.base != null && title.base.plainNsp ? "It uses your original NSP and is quick when little changed."
                 : "It keeps the game's .nup and is quick when little changed.")), 4);
-        Button b = PUi.button(a, BuildPipeline.queueing() ? "Add to queue" : "Rebuild", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> startBuild()));
+        Button b = PUi.button(a, a.getString(BuildPipeline.queueing() ? R.string.game_sheet_add_to_queue : R.string.game_sheet_rebuild), PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> startBuild()));
         b.setEnabled(blocked() == null && PeanutsPrefs.hasKeys(a) && PeanutsPrefs.hasFonts(a));
         PUi.add(c, b, 12, PUi.wrap());
         PUi.add(box, c, gap());
-        explain(c, () -> show(start("rebuild", "build", "Rebuild", "Makes again what no longer fits this app version, and updates the dual-screen companion. "
-                + "Play keeps working with the build it has until the new one is done.", null), keys(new String[] {"A", "Rebuild"}, new String[] {"Y", "Play"}, new String[] {"B", "Back"})));
+        explain(c, () -> show(start("rebuild", "build", a.getString(R.string.game_sheet_rebuild), a.getString(R.string.game_sheet_rebuild_note), null), keys(new String[] {"A", a.getString(R.string.game_sheet_rebuild)}, new String[] {"Y", a.getString(R.string.library_play)}, new String[] {"B", a.getString(R.string.common_back)})));
         if (title.packDir == null) return;
         File pack = title.packDir;
         String id = titleId;
@@ -722,7 +718,7 @@ public final class GameSheet {
                 String label = BuiltWith.label(r), warning = BuiltWith.warning(r), note = BuiltWith.note(r);
                 if (kitChanged) warning = dev.peanuts.build.PnkStore.KIT_CHANGED;   // the build is of another .pnk kit: it needs a build, whatever made its shaders
                 if (warning != null) { built.setText(warning); built.setTextColor(PUi.col(a, R.color.pn_danger)); }
-                else if (label != null) built.setText(note != null ? label + ". " + note : label + ".");
+                else if (label != null) built.setText(note != null ? a.getString(R.string.game_sheet_sentence_with_note, label, note) : a.getString(R.string.game_sheet_built_with_sentence, label));
                 built.setVisibility(built.getText().length() == 0 ? View.GONE : View.VISIBLE);
             });
         }, "peanuts-built-with").start();
@@ -761,7 +757,7 @@ public final class GameSheet {
         View base = fileCard(wide, "game", b != null && (b.isDump() || b.isNup()) && b.version > 0 ? "Base " + versionText(b.version) : "Base", wide ? baseValue : (b == null ? "None found" : baseLine),
                 wide ? baseLine : null, baseGone ? R.color.pn_danger : 0, baseName, baseMark, null);
         place(row, list, base, 0);
-        explain(base, () -> show(start("base", "game", "Base", b == null ? "No base game found. Only an update or DLC is in the folder."
+        explain(base, () -> show(start("base", "game", a.getString(R.string.game_sheet_base_label), b == null ? a.getString(R.string.game_sheet_no_base_game)
                 : !directMissing.isEmpty() ? dev.peanuts.build.NspDirect.missingSummary(directMissing) + " is no longer where the app found it. "
                         + "Put the missing original NSP/XCI file back before playing or rebuilding."
                 : baseGone ? b.file.getName() + " is no longer where the app found it. Rescan, or pick the game folder again in Settings › Library."
@@ -789,7 +785,7 @@ public final class GameSheet {
                 upMark, pick == null ? null : new Object[] {chosenUpdate == null ? "Choose" : "Choose another", pick});
         place(row, list, up, 1);
         explain(up, () -> {
-            if (probing != null) { show(start("update", "update", "Update", "Reading the update you picked: its version decides what the build makes, so Build waits "
+            if (probing != null) { show(start("update", "update", a.getString(R.string.game_sheet_update), a.getString(R.string.game_sheet_update_reading)
                     + "for it.", probing.getName()), keys(yKey(), new String[] {"B", "Back"})); return; }
             String text = (chosenUpdate == null ? (title.updates.isEmpty() ? "No update was found for this game. The base builds on its own." : "No update goes in, as you chose. Choose has the ones found.")
                     : updateGone ? chosenUpdate.file.getName() + " is no longer where the app found it. Pick it again."
@@ -797,7 +793,7 @@ public final class GameSheet {
                     + (again ? " The game's .nup holds " + (inside(title) == 0 ? "no update" : "update " + versionWords(inside(title))) + " now: " + upLine + "." : "") + (title.supportedBuilds.isEmpty() ? ""
                     : " This app version builds " + supportedShortText() + "." + (vs == LibraryScanner.VersionState.SUPPORTED_OTHER ? " Its first build is slower: it looks at every shader."
                     : vs == LibraryScanner.VersionState.UNSUPPORTED ? " " + (out ? "Choose" : "Choose another") + " has the others found and No update, or Build anyway below tries this one." : ""));
-            show(start("update", "update", "Update " + upValue, text, chosenUpdate == null ? null : chosenUpdate.file.getName()), keys(building ? null : new String[] {"A", chosenUpdate == null ? "Choose" : "Choose another"},
+            show(start("update", "update", a.getString(R.string.game_sheet_update_label, upValue), text, chosenUpdate == null ? null : chosenUpdate.file.getName()), keys(building ? null : new String[] {"A", a.getString(chosenUpdate == null ? R.string.game_sheet_choose : R.string.game_sheet_choose_another)},
                     yKey(), new String[] {"B", "Back"}));
         });
         // DLC
@@ -817,7 +813,7 @@ public final class GameSheet {
         View dlc = fileCard(wide, "dlc", wide ? "DLC" : "DLC", wide ? dlcValue : (dlcAll == 0 ? "None found" : left.isEmpty() ? dlcLine : dlcValue + ". " + dlcLine), wide ? dlcLine : null, 0, null,
                 note == null ? null : new Object[] {note, R.color.pn_danger}, add == null ? null : new Object[] {dlcAct, add});
         place(row, list, dlc, 2);
-        explain(dlc, () -> show(start("dlc", "dlc", "DLC", (dlcAll == 0 ? "No DLC was found for this game." : names.isEmpty() ? "No DLC goes in, as you chose." : (left.isEmpty() ? "Found: " : "Goes in: ") + String.join(", ", names) + ".")
+        explain(dlc, () -> show(start("dlc", "dlc", a.getString(R.string.game_sheet_dlc), (dlcAll == 0 ? "No DLC was found for this game." : names.isEmpty() ? "No DLC goes in, as you chose." : (left.isEmpty() ? "Found: " : "Goes in: ") + String.join(", ", names) + ".")
                 + (left.isEmpty() ? "" : " Left out: " + String.join(", ", left) + ".") + (note == null ? "" : " " + note + ". They come with DLC that was not imported: the base game runs, and what the DLC adds is drawn without them. "
                 + "Import again takes the DLC found now.") + (found.isEmpty() ? " Add picks a DLC file yourself." : " Choose leaves one out or adds a file."), null),
                 keys(building ? null : new String[] {"A", dlcAct}, yKey(), new String[] {"B", "Back"})));
@@ -825,12 +821,12 @@ public final class GameSheet {
         for (File f : added) {
             LinearLayout r = PUi.row(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            TextView n = PUi.small(a, "Added by you: " + f.getName());
+            TextView n = PUi.small(a, a.getString(R.string.game_sheet_added_by_you, f.getName()));
             n.setSingleLine(true);
             n.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             r.addView(n, PUi.weight());
-            Button rm = PUi.button(a, "Remove", PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> { extraDlc.remove(f); saveDlc(); refresh(); }));
-            rm.setContentDescription("Remove " + f.getName());
+            Button rm = PUi.button(a, a.getString(R.string.library_remove), PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> { extraDlc.remove(f); saveDlc(); refresh(); }));
+            rm.setContentDescription(a.getString(R.string.game_sheet_remove_file, f.getName()));
             rm.setEnabled(!building);
             r.addView(rm, PUi.wrap());
             PUi.add(box, r, 4);
@@ -921,16 +917,16 @@ public final class GameSheet {
         int at = ups.size();
         for (int i = 0; i < ups.size(); i++) {
             LibraryScanner.Source u = ups.get(i);
-            labels[i] = "Update " + versionWords(u.version) + stateWord(u.version) + "\n" + (u.needsImport() ? u.file.getName() + (title.base != null && u.file.equals(title.base.file) ? ", with the game" : "") : "In the game's .nup");
+            labels[i] = a.getString(R.string.game_sheet_update_label, versionWords(u.version) + stateWord(u.version)) + "\n" + (u.needsImport() ? u.file.getName() + (title.base != null && u.file.equals(title.base.file) ? a.getString(R.string.game_sheet_update_with_game) : "") : a.getString(R.string.game_sheet_in_game_nup));
             if (chosenUpdate != null && chosenUpdate.version == u.version) at = i;
         }
         long base = LibraryScanner.baseVersion(title);
-        labels[ups.size()] = "No update" + "\nThe base game, " + versionWords(base) + stateWord(base);
-        new Sheet(a).setTitle("Update").setSingleChoiceItems(labels, at, (d, w) -> {
+        labels[ups.size()] = a.getString(R.string.game_sheet_no_update) + "\n" + a.getString(R.string.game_sheet_base_game_line, versionWords(base) + stateWord(base));
+        new Sheet(a).setTitle(R.string.game_sheet_update).setSingleChoiceItems(labels, at, (d, w) -> {
             d.dismiss();
             Haptics.play(a.getWindow().getDecorView(), Haptics.Word.TICK);
             chooseUpdate(w < ups.size() ? ups.get(w) : null, w == 0);
-        }).setPositiveButton("Pick a file…", (d, w) -> pickUpdateFile()).setNegativeButton("Cancel", null).show();
+        }).setPositiveButton(R.string.game_sheet_pick_a_file, (d, w) -> pickUpdateFile()).setNegativeButton(R.string.common_cancel, null).show();
     }
 
     /** u: the update that goes in (null: none). The newest found is no choice of its own: a newer one found later goes in by itself, as before */
@@ -952,13 +948,13 @@ public final class GameSheet {
         CharSequence[] labels = new CharSequence[all.size()];
         boolean[] in = new boolean[all.size()];
         for (int i = 0; i < in.length; i++) { labels[i] = dlcName(all.get(i), all); in[i] = c.dlc(all.get(i).titleId); }
-        new Sheet(a).setTitle("DLC that goes in").setMultiChoiceItems(labels, in, (d, w, on) -> in[w] = on)
-                .setPositiveButton("Done", (d, w) -> {
+        new Sheet(a).setTitle(R.string.game_sheet_dlc_that_goes_in).setMultiChoiceItems(labels, in, (d, w, on) -> in[w] = on)
+                .setPositiveButton(R.string.game_sheet_done, (d, w) -> {
                     List<String> out = new ArrayList<>(c.without);   // one not found now stays left out
                     for (int i = 0; i < in.length; i++) { out.remove(all.get(i).titleId.toUpperCase(Locale.ROOT)); if (!in[i]) out.add(all.get(i).titleId); }
                     PeanutsPrefs.skipDlc(a, titleId, out);
                     choiceChanged();
-                }).setNeutralButton("Add a file…", (d, w) -> pickDlcFile()).setNegativeButton("Cancel", null).show();
+                }).setNeutralButton(R.string.game_sheet_add_a_file, (d, w) -> pickDlcFile()).setNegativeButton(R.string.common_cancel, null).show();
     }
 
     /** A choice of what goes in: the page, and the cover's mark of whether this app knows the version */
@@ -1062,7 +1058,7 @@ public final class GameSheet {
             c.setClickable(true);
             c.setOnClickListener((View.OnClickListener) action[1]);
         }
-        c.setContentDescription(head + ". " + (value == null ? "" : value) + (line == null ? "" : ". " + line) + (mark == null ? "" : ". " + mark[0]) + (action == null ? "" : ". " + action[0]));
+        c.setContentDescription(a.getString(R.string.game_sheet_card_description, head + ".", (value == null ? "" : value) + (line == null ? "" : ". " + line) + (mark == null ? "" : ". " + mark[0]) + (action == null ? "" : ". " + action[0])));
         return c;
     }
 
@@ -1080,7 +1076,7 @@ public final class GameSheet {
         explain(((ViewGroup) rows.companion()).getChildAt(0), () -> show(start("companion", "companion", "Companion", "A page made for this game on the second screen while it plays: a map, stats, items.", null),
                 keys(new String[] {"A", "Versions"}, yKey(), new String[] {"B", "Back"})));
         if (companion == null || title.status == LibraryScanner.Status.READY) return;
-        PUi.Setting with = new PUi.Setting(a, "", "Install the companion too", null).value(companionLine());   // not built yet: it goes beside the build
+        PUi.Setting with = new PUi.Setting(a, "", a.getString(R.string.game_sheet_install_companion_too), null).value(companionLine());   // not built yet: it goes beside the build
         with.toggle(a, installCompanion, (v, on) -> {
             Haptics.toggle(v, on);
             installCompanion = on;
@@ -1164,7 +1160,7 @@ public final class GameSheet {
             if (m != null) { cachedBasis = m.referencedBytes(); ON_DISK_CACHE.put(titleId, cachedBasis); }
         }
         if (!rawImport && title.base != null && cachedBasis == null) {
-            row.value("Checking space…");
+            row.value(a.getString(R.string.game_sheet_checking_space));
             if (!computingSpace) {
                 computingSpace = true;
                 File baseFile = title.base.file;
@@ -1189,7 +1185,7 @@ public final class GameSheet {
         long free = SpaceEstimate.freeBytes(packVolume);
         boolean known = free > 0 && free != Long.MAX_VALUE;   // (MAX_VALUE: the volume is not known)
         String words = "Needs about " + SpaceEstimate.words(need) + (known ? ". " + SpaceEstimate.words(free) + " are free there." : ", a rough estimate.");
-        row.value(warn != null ? warn + unpack + " Build still works, but it may run out of space part way." : words + unpack);
+        row.value(warn != null ? warn + unpack + " " + a.getString(R.string.game_sheet_space_warning) : words + unpack);
         if (warn != null) row.value.setTextColor(PUi.col(a, R.color.pn_danger));
         if (known) {
             ProgressBar bar = Strip.card(a);
@@ -1202,7 +1198,7 @@ public final class GameSheet {
             col.addView(bar, lp);
         }
         String said = row.value.getText().toString();
-        explain(row.view, () -> show(start("space", "storage", warn != null ? "Low disk space" : "Space", "What the build needs: the .nup it imports and the pack it makes, a rough "
+        explain(row.view, () -> show(start("space", "storage", warn != null ? a.getString(R.string.game_sheet_low_disk_space) : a.getString(R.string.game_sheet_space_label), "What the build needs: the .nup it imports and the pack it makes, a rough "
                 + "estimate. A warning never stops Build: the build checks the space itself before it imports.", said), keys(yKey(), new String[] {"B", "Back"})));
     }
 
@@ -1213,17 +1209,17 @@ public final class GameSheet {
         boolean any = unsupported && !building && probing == null && probingDlc == 0 || nupBase || PackImportUi.offered(title);
         if (!any) return;
         section("More ways");
-        if (unsupported && !building && probing == null && probingDlc == 0 && title.status != LibraryScanner.Status.READY) quietWay("Build anyway", "The game may not start, may crash or may draw parts wrongly. Asks "
-                + "first. Your game files and saves stay as they are.", v -> startBuild(), "build");
+        if (unsupported && !building && probing == null && probingDlc == 0 && title.status != LibraryScanner.Status.READY) quietWay(a.getString(R.string.game_sheet_build_anyway), a.getString(R.string.game_sheet_build_anyway_note)
+                + "", v -> startBuild(), "build");
         if (nupBase) {
-            View again = quietWay("Import again…", "Makes the .nup again from your game files, with the update and DLC chosen above. Asks first, and says what it deletes and keeps.",
+            View again = quietWay(a.getString(R.string.game_sheet_import_again_ellipsis), a.getString(R.string.game_sheet_import_again_note),
                     v -> importAgain(a, Library.now(), title, companion, this::refresh), "pack-in");
             again.setEnabled(!building && probingDlc == 0);
         }
         // Import pack… before the first build (GitHub issue #44): a pack made on a PC or exported from another phone goes where this Build would put its own
         // (PackImportUi). A built game has it on its page's Files area (upstream's PackUi)
         if (PackImportUi.offered(title)) {
-            View imp = quietWay("Import pack…", "A pack made on a computer or exported from another phone, instead of building here.",
+            View imp = quietWay(a.getString(R.string.game_sheet_import_pack_ellipsis), a.getString(R.string.game_sheet_import_pack_note),
                     v -> PackImportUi.offer(a, Library.now(), title, chosenUpdate), "pack-in");
             imp.setEnabled(!building && probing == null && probingDlc == 0);
         }
@@ -1242,10 +1238,10 @@ public final class GameSheet {
         r.addView(t);
         TextView w = PUi.small(a, why);
         PUi.add(r, w, 2);
-        r.setContentDescription(label + ". " + why);
+        r.setContentDescription(a.getString(R.string.game_sheet_sentence_with_note, label, why));
         PUi.add(box, r, 6);
         // (a label with an ellipsis: a step that asks or picks first)
-        explain(r, () -> show(start("way:" + label, icon, label.replace("…", ""), why, null), keys(new String[] {"A", label.replace("…", "")}, yKey(), new String[] {"B", "Back"})));
+        explain(r, () -> show(start("way:" + label, icon, label.replace("…", ""), why, null), keys(new String[] {"A", label.replace("…", "")}, yKey(), new String[] {"B", a.getString(R.string.common_back)})));
         return r;
     }
 
@@ -1271,7 +1267,7 @@ public final class GameSheet {
     void explainPrimary() {
         Primary p = primary();
         if (p == null || title == null) return;
-        BottomScreen.Explain e = start("primary", "build", p.label, p.enabled ? (p.label.equals("Build") || p.label.equals("Add to queue")
+        BottomScreen.Explain e = start("primary", "build", p.label, p.enabled ? (p.label.equals(a.getString(R.string.game_sheet_build)) || p.label.equals(a.getString(R.string.game_sheet_add_to_queue))
                 ? (isDirectBuild() ? "Reads your NSP/XCI files directly (no .nup copy), then builds the game. Keep the original files where they are. "
                         + "It goes on in the background and with the screens off."
                         : title.base != null && title.base.plainNsp ? "Builds the game from this plaintext NSP as it is, with no copy. Keep the file where it is. "
@@ -1284,7 +1280,7 @@ public final class GameSheet {
         if (dlcs > 0) e.rows.add(new CharSequence[] {"DLC", dlcs == 1 ? "1" : String.valueOf(dlcs)});
         if (companion != null) e.rows.add(new CharSequence[] {"Companion", installCompanion ? "Installs after the build" : "Not installed"});
         if (!unknown() && p.enabled) e.rows.add(new CharSequence[] {"Time", estimate().words()});
-        show(e, keys(p.enabled ? new String[] {"A", p.label} : null, new String[] {"B", "Back"}, new String[] {"L", ""}, new String[] {"R", "Areas"}));
+        show(e, keys(p.enabled ? new String[] {"A", p.label} : null, new String[] {"B", a.getString(R.string.common_back)}, new String[] {"L", ""}, new String[] {"R", a.getString(R.string.common_area_label)}));
     }
 
     private void afterPnkImported() {
@@ -1308,7 +1304,7 @@ public final class GameSheet {
     private void explainLive() {
         BuildSteps.Now n = BuildSteps.now(a);
         String step = n == null || n.stage < 0 ? "Starting" : BuildSteps.NAMES[n.stage];
-        BottomScreen.Explain e = start("live", "build", "Building", step + ". It goes on with the screens off and when you leave the app. Stop keeps what it made so far.", null);
+        BottomScreen.Explain e = start("live", "build", a.getString(R.string.game_sheet_building), step + a.getString(R.string.game_sheet_queue_goes_on), null);
         if (n != null) {
             e.rows = new ArrayList<>();
             e.rows.add(new CharSequence[] {"Done", n.percent + " %"});
@@ -1388,21 +1384,21 @@ public final class GameSheet {
     static void importAgain(Activity a, Library lib, LibraryScanner.Title t, CompanionPort.Item companion, Runnable started, UpdateFound.Found named, boolean anyway) {
         View anchor = a.getWindow().getDecorView();
         if (t == null || t.base == null || !t.base.canReimport() || lib == null) return;
-        if (lib.building(t.titleId)) { Haptics.play(anchor, Haptics.Word.REJECT); Toasts.makeText(a, "Building now: Builds shows how far it is.", Toast.LENGTH_LONG).show(); return; }
+        if (lib.building(t.titleId)) { Haptics.play(anchor, Haptics.Word.REJECT); Toasts.makeText(a, a.getString(R.string.game_sheet_building_now_toast), Toast.LENGTH_LONG).show(); return; }
         Reimport.Plan p = plan(a, t);
-        if (p.missing != null) { Haptics.play(anchor, Haptics.Word.REJECT); new Sheet(a).setTitle("Import again").setMessage(p.missing).setPositiveButton("OK", null).show(); return; }
+        if (p.missing != null) { Haptics.play(anchor, Haptics.Word.REJECT); new Sheet(a).setTitle(R.string.game_sheet_import_again_title).setMessage(p.missing).setPositiveButton(R.string.common_ok, null).show(); return; }
         if (p.lowSpace()) {
             Haptics.play(anchor, Haptics.Word.REJECT);
-            AlertDialog.Builder b = new Sheet(a).setTitle("Not enough free space").setMessage(Reimport.lowSpace(p)).setNegativeButton("Close", null);
-            if (p.fitsWithoutOld()) b.setNeutralButton("Delete the old file first…", (d, w) -> PUi.confirmDanger(a, "Delete the old game file first?", Reimport.deleteFirst(p, t.name),
-                    "Delete and import", () -> startImport(a, lib, t, companion, p, true, anyway, started)));
+            AlertDialog.Builder b = new Sheet(a).setTitle(R.string.game_sheet_not_enough_space).setMessage(Reimport.lowSpace(p)).setNegativeButton(R.string.game_sheet_close, null);
+            if (p.fitsWithoutOld()) b.setNeutralButton(R.string.game_sheet_delete_old_first, (d, w) -> PUi.confirmDanger(a, a.getString(R.string.game_sheet_delete_old_game_title), Reimport.deleteFirst(p, t.name),
+                    a.getString(R.string.game_sheet_delete_and_import), () -> startImport(a, lib, t, companion, p, true, anyway, started)));
             b.show();
             return;
         }
         long had = -1;   // the update the .nup holds (as Reimport.plan takes it)
         for (LibraryScanner.Source s : t.updates) if (!s.needsImport()) had = Math.max(had, s.version);
         if (UpdateFound.takesWhatItNamed(named, had, p.update != null ? p.updateVersion : -1)) { startImport(a, lib, t, companion, p, false, anyway, started); return; }
-        PUi.confirmDanger(a, "Import again?", Reimport.confirm(p, t.name), "Import again", () -> startImport(a, lib, t, companion, p, false, anyway, started));
+        PUi.confirmDanger(a, a.getString(R.string.game_sheet_import_again_question), Reimport.confirm(p, t.name), a.getString(R.string.game_sheet_import_again_title), () -> startImport(a, lib, t, companion, p, false, anyway, started));
     }
 
     /** The plan to the pipeline, after the player said yes: the stored choices (the companion's switch), the plan's dumps, and the .nup to replace.
@@ -1422,7 +1418,7 @@ public final class GameSheet {
     private static void startImport(Activity a, Library lib, LibraryScanner.Title t, CompanionPort.Item companion, Reimport.Plan p, boolean deleteOldFirst, boolean anyway, Runnable started) {
         View anchor = a.getWindow().getDecorView();
         String why = reimport(a, lib, t, companion, p, deleteOldFirst, anyway);
-        if (why != null) { Haptics.play(anchor, Haptics.Word.REJECT); new Sheet(a).setTitle("Import again").setMessage(why).setPositiveButton("OK", null).show(); return; }
+        if (why != null) { Haptics.play(anchor, Haptics.Word.REJECT); new Sheet(a).setTitle(R.string.game_sheet_import_again_title).setMessage(why).setPositiveButton(R.string.common_ok, null).show(); return; }
         if (lib.building(t.titleId) || Library.queued(t.titleId) != null) { Haptics.play(anchor, Haptics.Word.HEAVY); if (started != null) started.run(); }   // accepted (a refusal by the pipeline says so in its own dialog)
     }
 
@@ -1506,13 +1502,13 @@ public final class GameSheet {
         if (lib != null && lib.building(titleId)) return;
         List<String> dirs = PeanutsPrefs.buildDirs(a);
         CharSequence[] labels = new CharSequence[dirs.size() + 1];
-        labels[0] = dirs.isEmpty() ? "Default location" : "Default: " + dirs.get(0);
+        labels[0] = dirs.isEmpty() ? a.getString(R.string.game_sheet_default_location) : a.getString(R.string.game_sheet_default_prefix, dirs.get(0));
         for (int i = 0; i < dirs.size(); i++) labels[i + 1] = dirs.get(i);
         String chosen = PeanutsPrefs.chosenBuildDir(a, titleId);
-        new Sheet(a).setTitle("Build destination").setSingleChoiceItems(labels, dirs.indexOf(chosen) + 1, (d, w) -> {
+        new Sheet(a).setTitle(R.string.game_sheet_build_destination).setSingleChoiceItems(labels, dirs.indexOf(chosen) + 1, (d, w) -> {
             d.dismiss();
             chooseBuildFolder(w == 0 ? null : dirs.get(w - 1));
-        }).setPositiveButton("Add folder…", (d, w) -> LibrarySettings.addBuildFolder(a)).setNegativeButton("Cancel", null).show();
+        }).setPositiveButton(R.string.game_sheet_add_folder, (d, w) -> LibrarySettings.addBuildFolder(a)).setNegativeButton(R.string.common_cancel, null).show();
     }
 
     void chooseBuildFolder(String path) {
@@ -1527,10 +1523,8 @@ public final class GameSheet {
     private void startBuild() {
         if (title == null || probing != null || probingDlc > 0) return;   // probing: the picked update or DLC is still being read
         if (chosenVersionState() == LibraryScanner.VersionState.UNSUPPORTED) {
-            PUi.confirmDanger(a, "Build anyway?", "Version " + versionText(chosenUpdate != null ? chosenUpdate.version : LibraryScanner.baseVersion(title))
-                            + " is untested. This app version supports " + supportedShortText() + ". The build goes on without that check, so the game may not start, "
-                            + "may crash or may draw parts wrongly, and its first build is slower because it looks at every shader. Your game files and saves do not change.",
-                    "Build anyway", () -> doStartBuild(true));
+            PUi.confirmDanger(a, a.getString(R.string.game_sheet_build_anyway_question), a.getString(R.string.game_sheet_build_anyway_message, versionText(chosenUpdate != null ? chosenUpdate.version : LibraryScanner.baseVersion(title)), supportedShortText()),
+                    a.getString(R.string.game_sheet_build_anyway), () -> doStartBuild(true));
         } else doStartBuild(false);
     }
 
@@ -1544,10 +1538,10 @@ public final class GameSheet {
         }
         State s = state();
         s.buildAnyway = anyway;
-        if (s.base == null) { Haptics.play(anchor, Haptics.Word.REJECT); Toasts.makeText(a, "No base game found", Toast.LENGTH_SHORT).show(); return; }
-        if (s.home == null) { Haptics.play(anchor, Haptics.Word.REJECT); Toasts.makeText(a, "Set the game folder first in Settings › Library", Toast.LENGTH_LONG).show(); return; }
+        if (s.base == null) { Haptics.play(anchor, Haptics.Word.REJECT); Toasts.makeText(a, a.getString(R.string.game_sheet_no_base_game_found), Toast.LENGTH_SHORT).show(); return; }
+        if (s.home == null) { Haptics.play(anchor, Haptics.Word.REJECT); Toasts.makeText(a, a.getString(R.string.game_sheet_set_game_folder_first), Toast.LENGTH_LONG).show(); return; }
         String why = lib.startBuild(s);
-        if (why != null) { Haptics.play(anchor, Haptics.Word.REJECT); new Sheet(a).setTitle("Build").setMessage(why).setPositiveButton("OK", null).show(); return; }
+        if (why != null) { Haptics.play(anchor, Haptics.Word.REJECT); new Sheet(a).setTitle(R.string.game_sheet_build).setMessage(why).setPositiveButton(R.string.common_ok, null).show(); return; }
         if (lib.building(titleId) || Library.queued(titleId) != null) { Haptics.play(anchor, Haptics.Word.HEAVY); toTop = true; refresh(); }   // accepted or queued: the area shows its progress or its place
     }
 
@@ -1573,7 +1567,7 @@ public final class GameSheet {
                             choiceChanged();
                             if (a.isFinishing() || a.isDestroyed()) return;
                             Haptics.play(a.getWindow().getDecorView(), Haptics.Word.REJECT);
-                            new Sheet(a).setTitle("Update").setMessage(wrong).setPositiveButton("OK", null).show();
+                            new Sheet(a).setTitle(R.string.game_sheet_update).setMessage(wrong).setPositiveButton(R.string.common_ok, null).show();
                             return;
                         }
                         LibraryScanner.Source known = null;   // the same file picked twice while it was read: one entry
@@ -1595,7 +1589,7 @@ public final class GameSheet {
             }
         } else if (request == REQ_DLC) {
             if (!dev.peanuts.build.BuildRequest.isDlcFile(f)) {
-                Toasts.makeText(a, "Choose a DLC file (.nsp, .nsz, .xci or .xcz). Unsupported file: " + f.getName(), Toast.LENGTH_LONG).show();
+                Toasts.makeText(a, a.getString(R.string.game_sheet_unsupported_dlc, f.getName()), Toast.LENGTH_LONG).show();
                 return;
             }
             if (extraDlc.contains(f)) { refresh(); return; }
@@ -1636,7 +1630,7 @@ public final class GameSheet {
                         choiceChanged();
                         if (a.isFinishing() || a.isDestroyed()) return;
                         Haptics.play(a.getWindow().getDecorView(), Haptics.Word.REJECT);
-                        new Sheet(a).setTitle("DLC").setMessage(refuse).setPositiveButton("OK", null).show();
+                        new Sheet(a).setTitle(R.string.game_sheet_dlc).setMessage(refuse).setPositiveButton(R.string.common_ok, null).show();
                         return;
                     }
                     if (!extraDlc.contains(f)) extraDlc.add(f);
@@ -1658,30 +1652,30 @@ public final class GameSheet {
     void filesArea(LinearLayout body) {
         LinearLayout list = PUi.add(body, PUi.listCard(a), 4);
         if (title != null && PackImportUi.offered(title)) {
-            PUi.Setting imp = new PUi.Setting(a, "📲", "Import pack…", Haptics.on(Haptics.Word.TICK, v -> PackImportUi.offer(a, Library.now(), title, chosenUpdate)))
-                    .value("A .zip or a pack folder made elsewhere").chevron(a);
+            PUi.Setting imp = new PUi.Setting(a, "📲", a.getString(R.string.game_sheet_import_pack_ellipsis), Haptics.on(Haptics.Word.TICK, v -> PackImportUi.offer(a, Library.now(), title, chosenUpdate)))
+                    .value(a.getString(R.string.game_sheet_pack_zip_note)).chevron(a);
             tile(imp, "pack-in");
             list.addView(imp.view);
         }
         // Launcher support (owner request, LAUNCHERS.md): a pinned shortcut that starts this title through FrontendLaunch's title_id path; a game not yet
         // built opens Home with it instead
         if (dev.peanuts.launch.GameShortcuts.supported(a)) {
-            PUi.Setting pin = new PUi.Setting(a, "🏠", "Add to home screen", Haptics.on(Haptics.Word.CLICK, v -> addToHomeScreen())).value("A shortcut that opens this game").chevron(a);
+            PUi.Setting pin = new PUi.Setting(a, "🏠", a.getString(R.string.game_sheet_add_to_home_screen), Haptics.on(Haptics.Word.CLICK, v -> addToHomeScreen())).value(a.getString(R.string.game_sheet_add_to_home_screen_note)).chevron(a);
             tile(pin, "shortcut");
             list.addView(pin.view);
         }
-        if (list.getChildCount() == 0) list.addView(PUi.small(a, "Its files show here once it is built."));
+        if (list.getChildCount() == 0) list.addView(PUi.small(a, a.getString(R.string.game_sheet_files_show_once_built)));
         Haptics.watch(body);
     }
 
     /** Help on a page of a game without a build: the build log */
     void helpArea(LinearLayout body) {
         LinearLayout list = PUi.add(body, PUi.listCard(a), 4);
-        PUi.Setting log = new PUi.Setting(a, "📨", "Share build log", Haptics.on(Haptics.Word.TICK, v -> BuildLogUi.shareLog(a, titleId, name, null, null)))
-                .value("The newest build of this game, for a bug report").chevron(a);
+        PUi.Setting log = new PUi.Setting(a, "📨", a.getString(R.string.game_sheet_share_build_log), Haptics.on(Haptics.Word.TICK, v -> BuildLogUi.shareLog(a, titleId, name, null, null)))
+                .value(a.getString(R.string.game_sheet_share_build_log_note)).chevron(a);
         tile(log, "log");
         list.addView(log.view);
-        PUi.Setting id = new PUi.Setting(a, "ℹ️", "Title ID", null).value(titleId);
+        PUi.Setting id = new PUi.Setting(a, "ℹ️", a.getString(R.string.game_sheet_title_id_label), null).value(titleId);
         tile(id, "info");
         list.addView(id.view);
         Haptics.watch(body);

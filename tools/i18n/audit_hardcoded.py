@@ -76,7 +76,6 @@ DISPLAY_ARRAYS: dict[str, tuple[str, ...]] = {
     "AboutPage.java": ("TABS",),
     "BuildSteps.java": ("NAMES",),
     "CustomTheme.java": ("COLOUR_NAMES",),
-    "HomeViews.java": ("NAMES",),
     "LayoutChoice.java": ("NAMES", "LINES"),
     "LibrarySort.java": ("LABELS", "HINTS"),
     "LogChoice.java": ("STEP_WORDS", "STEP_TEXT", "OLD_STEP_TEXT"),
@@ -306,12 +305,11 @@ def matching_map(tokens: Sequence[Token]) -> dict[int, int]:
             stack.append((token.value, i))
         elif token.value in close:
             want = close[token.value]
-            for k in range(len(stack) - 1, -1, -1):
-                if stack[k][0] == want:
-                    _, start = stack.pop(k)
-                    pairs[start] = i
-                    pairs[i] = start
-                    break
+            if not stack or stack[-1][0] != want:
+                continue
+            _, start = stack.pop()
+            pairs[start] = i
+            pairs[i] = start
     return pairs
 
 
@@ -442,7 +440,7 @@ def iter_calls(tokens: Sequence[Token], source: str, pairs: dict[int, int], var_
             if tokens[i - 1].value not in {"this", "super"}:
                 continue
         receiver = ""
-        if i >= 2 and tokens[i - 2].value == ".":
+        if i >= 2 and tokens[i - 1].value == ".":
             receiver = infer_receiver(tokens, i - 1, pairs, var_types)
         ctor_type = ""
         chain, start = qualified_chain_before(tokens, i)
@@ -452,6 +450,26 @@ def iter_calls(tokens: Sequence[Token], source: str, pairs: dict[int, int], var_
         arg_tokens = tokens[i + 2:right]
         calls.append(Call(token.value, receiver, ctor_type, tuple(split_top_level(arg_tokens)), token.line, token.col))
     return calls
+
+
+def is_localized_getstring(tokens: Sequence[Token]) -> bool:
+    """A getString(R.string.*, ...) call reads a translated resource, not hardcoded text."""
+    call = list(strip_parens(tokens))
+    for i in range(len(call) - 2):
+        if call[i].kind != "ident" or call[i].value != "getString" or call[i + 1].value != "(":
+            continue
+        depth = 0
+        for j in range(i + 1, len(call)):
+            if call[j].value == "(":
+                depth += 1
+            elif call[j].value == ")":
+                depth -= 1
+                if depth == 0:
+                    args = "".join(token.value for token in call[i + 2:j])
+                    if re.search(r"R\.string\.[A-Za-z0-9_]+", args):
+                        return True
+                    break
+    return False
 
 
 def literal_text(tokens: Sequence[Token]) -> str | None:
@@ -570,7 +588,7 @@ class Auditor:
 
     def add_arg(self, rel: str, source: str, arg: Arg, category: str, array: bool = False) -> None:
         tokens = arg.tokens
-        if not tokens:
+        if not tokens or is_localized_getstring(tokens):
             return
         if array or any(token.value == "{" for token in tokens):
             items = array_items(tokens)
@@ -582,8 +600,34 @@ class Auditor:
         if value is not None:
             self.add(rel, tokens[0], value, category)
             return
+        # A resource-backed getString call is already localized; only flag the
+        # dynamic fragments assembled for its arguments, not the whole call.
+        if is_localized_getstring(tokens):
+            self.add_getstring_arguments(rel, source, tokens, category, array)
+            return
         if is_dynamic(tokens):
             self.add(rel, tokens[0], raw_expr(source, tokens), "dynamic_ui")
+
+    def add_getstring_arguments(self, rel: str, source: str, tokens: Sequence[Token], category: str, array: bool = False) -> None:
+        call = list(strip_parens(tokens))
+        depth = 0
+        open_paren = close_paren = -1
+        for i, token in enumerate(call):
+            if token.value == "(":
+                if depth == 0:
+                    open_paren = i
+                depth += 1
+            elif token.value == ")":
+                depth -= 1
+                if depth == 0:
+                    close_paren = i
+                    break
+        if open_paren < 0 or close_paren < 0:
+            return
+        for arg in split_top_level(tuple(call[open_paren + 1:close_paren])):
+            if arg.tokens and arg.tokens[0].value == "(" and arg.tokens[-1].value == ")":
+                arg = Arg(tuple(strip_parens(arg.tokens)))
+            self.add_arg(rel, source, arg, category, array=array)
 
     def add_array(self, rel: str, source: str, tokens: Sequence[Token], name: str, category: str = "suspected_ui") -> None:
         left = next((i for i, token in enumerate(tokens) if token.kind == "ident" and token.value == name), None)
@@ -1193,7 +1237,9 @@ class Auditor:
                 expr = tokens[start:end]
                 # Array initializers and format calls are handled as their display
                 # templates above, avoiding a second whole-expression entry.
-                if has_string(expr) and is_dynamic(expr) and not any(t.value == "format" for t in expr) and not any(t.value == "new" and j + 1 < len(expr) and expr[j + 1].value == "String" for j, t in enumerate(expr)):
+                if is_localized_getstring(expr):
+                    self.add_getstring_arguments(rel, source, expr, "dynamic_ui")
+                elif has_string(expr) and is_dynamic(expr) and not any(t.value == "format" for t in expr) and not any(t.value == "new" and j + 1 < len(expr) and expr[j + 1].value == "String" for j, t in enumerate(expr)):
                     self.add(rel, expr[0], raw_expr(source, expr), "dynamic_ui")
                 i = max(i + 1, end)
             else:
@@ -1235,7 +1281,7 @@ class Auditor:
                     captures.append((line, col, value))
             parent = stack[-1][0] if stack else ""
             buf: dict[str, object] | None = None
-            if name == "string" and parent == "resources":
+            if name == "string" and parent == "resources" and not rel.startswith("app/src/main/res/values"):
                 buf = {"line": line, "col": col, "parts": []}
             elif name == "item" and parent in {"plurals", "string-array"}:
                 buf = {"line": line, "col": col, "parts": []}
