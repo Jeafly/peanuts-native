@@ -600,6 +600,11 @@ class Auditor:
         if value is not None:
             self.add(rel, tokens[0], value, category)
             return
+        # A ternary that only falls back to an empty string has no literal
+        # display text of its own.
+        parts = [t for t in tokens if t.kind == "string"]
+        if parts and all(t.value == "" for t in parts):
+            return
         # A resource-backed getString call is already localized; only flag the
         # dynamic fragments assembled for its arguments, not the whole call.
         if is_localized_getstring(tokens):
