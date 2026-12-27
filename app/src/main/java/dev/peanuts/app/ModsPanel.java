@@ -47,7 +47,7 @@ final class ModsPanel {
         String g = a.getIntent().getStringExtra("game"), pk = a.getIntent().getStringExtra("pack");
         shows = ModsTab.wanted(a, titleId, g, pk, ModsTab.CHEATS);
         boolean mods = ModsTab.wanted(a, titleId, g, pk, ModsTab.MODS);
-        java.util.List<String> names = new java.util.ArrayList<>(java.util.Arrays.asList(InGamePeanuts.TAB, "Performance", "Display"));
+        java.util.List<String> names = new java.util.ArrayList<>(java.util.Arrays.asList(InGamePeanuts.TAB, a.getString(R.string.ingame_tab_performance), a.getString(R.string.ingame_tab_display)));
         if (shows) names.add(CHEATS);
         if (mods) names.add(MODS);
         if (dev.peanuts.amiibo.AmiiboTab.wanted(a, titleId)) names.add(dev.peanuts.amiibo.AmiiboTab.NAME);   // the amiibo tab for a game that uses amiibo (#582)

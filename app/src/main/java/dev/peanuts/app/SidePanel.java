@@ -1,6 +1,7 @@
 package dev.peanuts.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -890,11 +891,15 @@ final class SidePanel extends FrameLayout {
 
     // ---- General: the menu itself, for every game. Pause, Stop and Back to the game are the game menu's (InGamePanel)
 
+    private static String[] overlayPanelSizes(Context c) {
+        return new String[] {c.getString(R.string.overlay_panel_size_small), c.getString(R.string.overlay_panel_size_normal), c.getString(R.string.overlay_panel_size_large)};
+    }
+
     private void general() {
         dev.peanuts.ingame.Cards k = cards();
         k.section(act.getString(R.string.ingame_this_menu));
-        k.choice(ID_SIZE, "resize", act.getString(R.string.ingame_menu_size), act.getString(R.string.ingame_menu_size_desc), PanelLook.NAMES, Prefs.panelSize(act), i -> { Prefs.panelSize(act, i); restyle(ID_SIZE); });
-        k.choice(ID_TEXT, "text", act.getString(R.string.ingame_menu_text), act.getString(R.string.ingame_menu_text_desc), PanelLook.NAMES, Prefs.panelText(act), i -> { Prefs.panelText(act, i); restyle(ID_TEXT); });
+        k.choice(ID_SIZE, "resize", act.getString(R.string.ingame_menu_size), act.getString(R.string.ingame_menu_size_desc), overlayPanelSizes(act), Prefs.panelSize(act), i -> { Prefs.panelSize(act, i); restyle(ID_SIZE); });
+        k.choice(ID_TEXT, "text", act.getString(R.string.ingame_menu_text), act.getString(R.string.ingame_menu_text_desc), overlayPanelSizes(act), Prefs.panelText(act), i -> { Prefs.panelText(act, i); restyle(ID_TEXT); });
         InGamePanel.layoutRow(this, k, ID_LAYOUT, () -> restyle(ID_LAYOUT));
         k.section(act.getString(R.string.ingame_feel));
         k.toggle(0, "haptics", act.getString(R.string.ingame_vibrate_each_step), act.getString(R.string.ingame_vibrate_each_step_desc), dev.peanuts.ui.MenuFeel.haptics(act), on -> { dev.peanuts.ui.MenuFeel.haptics(act, on); if (on) dev.peanuts.ui.MenuFeel.select(box); });

@@ -190,7 +190,7 @@ public final class InGamePanel {
             else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) downX[0] = -1;
             return true;
         });
-        left.setContentDescription("Open the game menu");
+        left.setContentDescription(a.getString(R.string.ingame_open_game_menu));
         left.setFocusable(false);   // never the controller's focus (its default highlight would show over the game)
         left.setDefaultFocusHighlightEnabled(false);
         left.setOnClickListener(v -> openGame(a, false));
@@ -603,7 +603,7 @@ public final class InGamePanel {
     private static void shareLog(Activity a, String id, String name) {
         dev.peanuts.ui.BuildLogUi.shareLog(a, id, name, null, () -> {
             File log = newestRun(a, id);
-            if (log == null) { android.widget.Toast.makeText(a, "No log of this game yet.", android.widget.Toast.LENGTH_LONG).show(); return; }
+            if (log == null) { android.widget.Toast.makeText(a, a.getString(R.string.common_no_game_log), android.widget.Toast.LENGTH_LONG).show(); return; }
             Uri uri = LogProvider.uri(log);
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "nxnative log " + log.getName());
             send.setClipData(ClipData.newRawUri(log.getName(), uri));
@@ -933,15 +933,15 @@ public final class InGamePanel {
     static void layoutRow(SidePanel p, dev.peanuts.ingame.Cards k, int id, Runnable done) {
         Activity a = (Activity) p.getContext();
         boolean second = dev.peanuts.companion.Companion.hasSecondDisplay(a);
-        String[] names = {"Two menus", "One menu at the right", "Bottom screen"};   // the launcher's question's names (LayoutChoice); the line under them says more
+        String[] names = {a.getString(R.string.ingame_menu_layout_two), a.getString(R.string.ingame_menu_layout_right), a.getString(R.string.ingame_menu_layout_bottom)};   // the launcher's question's names (LayoutChoice); the line under them says more
         String[] notes = {
-                "Home or Back opens the game menu at the left, held the quick menu at the right.",
-                "Home or Back opens one menu at the right with Game first; held, on the tab shown last.",
-                "Home or Back opens one menu on the bottom screen, and the game stays in full view on top."};
+                a.getString(R.string.ingame_menu_layout_two_desc),
+                a.getString(R.string.ingame_menu_layout_right_desc),
+                a.getString(R.string.ingame_menu_layout_bottom_desc)};
         int n = second ? 3 : 2, now = dev.peanuts.PeanutsPrefs.menuLayout(a);
         if (now == dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM && !second) now = dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT;
         int at = now;
-        k.open(id, "window", "Opens as", "Where the menu opens.", names[at], () -> dev.peanuts.ingame.Pop.choose(a, "window", "Menu opens as",
+        k.open(id, "window", a.getString(R.string.ingame_menu_layout_opens_as), a.getString(R.string.ingame_menu_layout_desc), names[at], () -> dev.peanuts.ingame.Pop.choose(a, "window", a.getString(R.string.ingame_menu_layout_title),
                 java.util.Arrays.copyOf(names, n), java.util.Arrays.copyOf(notes, n), at, i -> { dev.peanuts.PeanutsPrefs.menuLayout(a, i); layoutChanged(); done.run(); }));
     }
 }

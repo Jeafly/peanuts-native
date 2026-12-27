@@ -378,7 +378,7 @@ public final class MainActivity extends Activity {
         // How a controller opens the in-game panel (PadPanel); the panel opens by touch with a swipe in from the right edge or Back
         Ui.Setting padPanel = new Ui.Setting(this, "🎛️", getString(R.string.home_controller_panel), null).chevron(this);
         padPanel.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.home_controller_panel_title))
-                .setSingleChoiceItems(PadPanel.OPEN_NAMES, Prefs.panelPad(this), (d, w) -> { Prefs.panelPad(this, w); padPanel.value(padPanelLabel(w)); d.dismiss(); })
+                .setSingleChoiceItems(padPanelDisplayNames(), Prefs.panelPad(this), (d, w) -> { Prefs.panelPad(this, w); padPanel.value(padPanelLabel(w)); d.dismiss(); })
                 .setNegativeButton(getString(R.string.common_cancel), null).show());
         padPanel.value(padPanelLabel(Prefs.panelPad(this)));
         ctl.addView(padPanel.view);
@@ -1887,8 +1887,16 @@ public final class MainActivity extends Activity {
 
     void error(String msg) { new dev.peanuts.ui.Sheet(this).setMessage(msg).setPositiveButton(getString(R.string.common_ok), null).show(); }
 
+    /** Display names for PadPanel.OPEN_NAMES, whose canonical values stay English */
+    private static String[] padPanelDisplayNames() {
+        return new String[] {getString(R.string.overlay_pad_panel_both), getString(R.string.overlay_pad_panel_home),
+                getString(R.string.overlay_pad_panel_pair), getString(R.string.overlay_pad_panel_off)};
+    }
+
+    private String padPanelDisplayName(int v) { return padPanelDisplayNames()[PadPanel.open(v)]; }
+
     private String padPanelLabel(int v) {
-        return PadPanel.OPEN_NAMES[v] + getString(R.string.home_pad_panel_touch_hint);   // the in-game menus (InGamePanel)
+        return padPanelDisplayName(v) + getString(R.string.home_pad_panel_touch_hint);   // the in-game menus (InGamePanel)
     }
     /** By Prefs.ROTATION_NAMES' order */
     private String rotationLabel(int r) {

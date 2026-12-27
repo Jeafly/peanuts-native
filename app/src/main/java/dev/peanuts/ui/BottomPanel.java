@@ -268,7 +268,7 @@ public final class BottomPanel extends Presentation {
         FrameLayout bar = new FrameLayout(c);
         int pad = PUi.dp(c, wide ? 24 : 16);
         bar.setPadding(pad, 0, pad, PUi.dp(c, 12));
-        Button b = PUi.button(c, "Settings", PUi.Kind.QUIET, v -> { Haptics.play(v, Haptics.Word.TICK); BottomScreen.settings(); });
+        Button b = PUi.button(c, c.getString(R.string.ingame_bottom_settings), PUi.Kind.QUIET, v -> { Haptics.play(v, Haptics.Word.TICK); BottomScreen.settings(); });
         settingsBtn = b;
         b.setCompoundDrawablePadding(PUi.dp(c, 10));
         LinearLayout row = PUi.row(c);
@@ -328,9 +328,9 @@ public final class BottomPanel extends Presentation {
         cardStats = stats(c);
         if (wide) PUi.add(info, cardStats, 12); else PUi.add(cardBox, cardStats, 14);
 
-        cardPrimary = PUi.action(c, 0, "Play", PUi.Kind.PRIMARY, v -> act(v, shownCard == null || slidingTo != null ? null : shownCard.primary, true));   // not mid-slide: that card is leaving
+        cardPrimary = PUi.action(c, 0, c.getString(R.string.library_play), PUi.Kind.PRIMARY, v -> act(v, shownCard == null || slidingTo != null ? null : shownCard.primary, true));   // not mid-slide: that card is leaving
         setKey(cardPrimary, "A");
-        cardSecond = keyButton(c, "Y", "Game page", v -> act(v, shownCard == null || slidingTo != null ? null : shownCard.second, false));
+        cardSecond = keyButton(c, "Y", c.getString(R.string.library_game_page), v -> act(v, shownCard == null || slidingTo != null ? null : shownCard.second, false));
         if (wide) {
             PUi.add(info, PUi.pair(c, cardPrimary, cardSecond), 16);
             cardSecond.getLayoutParams().height = ViewGroup.LayoutParams.MATCH_PARENT;   // as tall as A
@@ -377,7 +377,7 @@ public final class BottomPanel extends Presentation {
         exText = PUi.body(c, "");
         exText.setLineSpacing(0, 1.3f);
         PUi.add(exCard, exText, 12);
-        exSwitch = new PUi.Segmented(c, new String[] {"Off", "On"}, 0, i -> {
+        exSwitch = new PUi.Segmented(c, new String[] {c.getString(R.string.touch_mode_off), c.getString(R.string.touch_mode_on)}, 0, i -> {
             BottomScreen.Explain e = shownExplain;
             if (e == null || e.flip == null || e.on == null || (i == 1) == e.on) return;
             Haptics.play(exSwitch, Haptics.Word.CLICK);
@@ -387,7 +387,7 @@ public final class BottomPanel extends Presentation {
         exNowBox = PUi.inner(c, R.color.pn_tint);
         int q = PUi.dp(c, 12);
         exNowBox.setPadding(q, PUi.dp(c, 10), q, PUi.dp(c, 10));
-        exNowBox.addView(PUi.text(c, "Now", 12, R.color.pn_text_2, 700));
+        exNowBox.addView(PUi.text(c, c.getString(R.string.build_page_tab_now), 12, R.color.pn_text_2, 700));
         exNow = PUi.text(c, "", 15, R.color.pn_text, 600);
         exNow.setMaxLines(4);
         exNow.setEllipsize(TextUtils.TruncateAt.END);
@@ -453,7 +453,7 @@ public final class BottomPanel extends Presentation {
         PUi.add(col, crCount, 10, PUi.wrap());
         LinearLayout next = column(c);
         LinearLayout labels = PUi.row(c);
-        labels.addView(PUi.text(c, "Next", 13, R.color.pn_text_2, 600), PUi.weight());
+        labels.addView(PUi.text(c, c.getString(R.string.ingame_bottom_next), 13, R.color.pn_text_2, 600), PUi.weight());
         crNext = PUi.text(c, "", 13, R.color.pn_text_2, 600);
         crNext.setFontFeatureSettings("tnum");
         labels.addView(crNext, PUi.wrap());
@@ -480,7 +480,7 @@ public final class BottomPanel extends Presentation {
     private void bindCracked() {
         Context c = getContext();
         long n = Cracked.total(c);
-        crCount.setText(AboutPage.number(n) + " cracked");
+        crCount.setText(c.getString(R.string.ingame_bottom_cracked, AboutPage.number(n)));
         long goal = CrackedCount.next(n);
         crNext.setText(AboutPage.number(goal));
         crFill.setScaleX(Math.max(0.02f, CrackedCount.progress(n)));
@@ -504,7 +504,7 @@ public final class BottomPanel extends Presentation {
                     t.setCompoundDrawablePadding(PUi.dp(c, 5));
                 }
             }
-            t.setContentDescription(AboutPage.number(m) + (reached ? ", reached" : ""));
+            t.setContentDescription(reached ? c.getString(R.string.ingame_bottom_reached, AboutPage.number(m)) : AboutPage.number(m));
             LinearLayout.LayoutParams lp = PUi.wrap();
             if (crChips.getChildCount() > 0) lp.setMarginStart(PUi.dp(c, 6));
             crChips.addView(t, lp);
@@ -546,10 +546,10 @@ public final class BottomPanel extends Presentation {
         PUi.add(card, buildBar, 10);
         buildPct = PUi.small(c, "");
         PUi.add(card, buildPct, 6);
-        buildStop = keyButton(c, "Y", "Stop build", v -> act(v, shownBuild == null ? null : shownBuild.stop, false));
-        buildOff = keyButton(c, null, "Screens off", v -> act(v, shownBuild == null ? null : shownBuild.screensOff, false));
+        buildStop = keyButton(c, "Y", c.getString(R.string.ingame_bottom_stop_build), v -> act(v, shownBuild == null ? null : shownBuild.stop, false));
+        buildOff = keyButton(c, null, c.getString(R.string.ingame_bottom_screens_off), v -> act(v, shownBuild == null ? null : shownBuild.screensOff, false));
         PUi.add(card, PUi.pair(c, buildStop, buildOff), 14);
-        buildOpen = keyButton(c, "A", "Open Builds", v -> act(v, shownBuild == null ? null : shownBuild.open, false));
+        buildOpen = keyButton(c, "A", c.getString(R.string.ingame_bottom_open_builds), v -> act(v, shownBuild == null ? null : shownBuild.open, false));
         PUi.add(card, buildOpen, 14);
         col.addView(card);
         return col;
@@ -719,7 +719,7 @@ public final class BottomPanel extends Presentation {
         buildBar.setIndeterminate(b.indeterminate);
         if (!b.indeterminate) Motion.progress(buildBar, b.percent, fresh);
         buildPct.setVisibility(b.failed || b.indeterminate ? View.GONE : View.VISIBLE);
-        buildPct.setText(b.percent + " %");
+        buildPct.setText(c.getString(R.string.build_pages_percent, b.percent));
         // running: Stop and Screens off; stopped or not ours: Open Builds
         ((View) buildStop.getParent()).setVisibility(b.failed ? View.GONE : View.VISIBLE);
         buildStop.setVisibility(b.stop != null ? View.VISIBLE : View.GONE);
@@ -951,7 +951,7 @@ public final class BottomPanel extends Presentation {
     /** Three stat tiles side by side, a value over its label: Total, Last run, Last played */
     private LinearLayout stats(Context c) {
         LinearLayout row = PUi.row(c);
-        String[] labels = {"TOTAL", "LAST RUN", "LAST PLAYED"};
+        String[] labels = {c.getString(R.string.ingame_bottom_stat_total), c.getString(R.string.ingame_bottom_stat_last_run), c.getString(R.string.ingame_bottom_stat_last_played)};
         for (int i = 0; i < 3; i++) {
             LinearLayout t = column(c);
             t.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -976,26 +976,27 @@ public final class BottomPanel extends Presentation {
     }
 
     /** "TODAY", "YESTERDAY", "3D AGO", else the date ("NOV 14") */
-    private static String playedShort(long at) {
+    private String playedShort(long at) {
+        String c = getContext().getString(R.string.ingame_bottom_played_today), y = getContext().getString(R.string.ingame_bottom_played_yesterday);
         Calendar now = Calendar.getInstance(), then = Calendar.getInstance();
         then.setTimeInMillis(at);
         int days = daysBetween(then, now);
-        if (days <= 0) return "TODAY";
-        if (days == 1) return "YESTERDAY";
-        if (days < 7) return days + "D AGO";
+        if (days <= 0) return c;
+        if (days == 1) return y;
+        if (days < 7) return getContext().getString(R.string.ingame_bottom_played_days_ago, days);
         return new java.text.SimpleDateFormat("MMM d", java.util.Locale.US).format(new java.util.Date(at)).toUpperCase(java.util.Locale.US);
     }
 
     /** "Last played yesterday" and the like; empty if never */
-    private static String played(long at) {
+    private String played(long at) {
         if (at <= 0) return "";
         Calendar now = Calendar.getInstance(), then = Calendar.getInstance();
         then.setTimeInMillis(at);
         int days = daysBetween(then, now);
-        if (days <= 0) return "Last played today";
-        if (days == 1) return "Last played yesterday";
-        if (days < 7) return "Last played " + days + " days ago";
-        return "Last played on " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(at));
+        if (days <= 0) return getContext().getString(R.string.library_played_today);
+        if (days == 1) return getContext().getString(R.string.library_played_yesterday);
+        if (days < 7) return getContext().getString(R.string.ingame_bottom_played_days, days);
+        return getContext().getString(R.string.ingame_bottom_played_on, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(at)));
     }
 
     private static int daysBetween(Calendar a, Calendar b) {
