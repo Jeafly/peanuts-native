@@ -200,7 +200,7 @@ public final class LibrarySettings {
         // The app's own update (dev.peanuts.update.Updates; SettingsSections puts the rows under App › Updates): a newer version that is known, and what this one brought
         if (dev.peanuts.update.Updates.offer() != null) {
             PUi.Setting up = new PUi.Setting(a, "", a.getString(R.string.settings_app_update), Haptics.on(Haptics.Word.TICK, v -> UpdatePage.open(a))).chevron(a);
-            UpdateHint.follow(up.view, () -> up.value(UpdateHint.line()));
+            UpdateHint.follow(up.view, () -> up.value(UpdateHint.line(a)));
             card.addView(up.view);
         }
         card.addView(new PUi.Setting(a, "", a.getString(R.string.settings_changelog), Haptics.on(Haptics.Word.TICK, v -> UpdatePage.openNotes(a))).chevron(a)

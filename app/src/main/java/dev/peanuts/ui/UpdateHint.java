@@ -1,6 +1,7 @@
 package dev.peanuts.ui;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.ImageView;
@@ -52,7 +53,7 @@ final class UpdateHint {
     }
 
     /** Where the update is, as a row's value */
-    static String line() {
+    static String line(Context c) {
         Offer o = Updates.offer();
         if (o == null) return "";
         String v = "Version " + UpdatePage.offered(o.version) + (o.beta ? " (beta)" : ""), part = Math.round(Updates.done() / 1048576.0) + " of " + Problem.mb(Updates.total());
@@ -61,7 +62,7 @@ final class UpdateHint {
             case PAUSED: return v + ", paused at " + part;
             case READY: return v + " is downloaded and ready to install";
             case INSTALLING: return v + " is being installed";
-            case FAILED: return v + ". " + Updates.problem().why.title;
+            case FAILED: return v + ". " + ProblemText.title(c, Updates.problem().why);
             default: return v + " is available, " + Problem.mb(o.apk.size);
         }
     }

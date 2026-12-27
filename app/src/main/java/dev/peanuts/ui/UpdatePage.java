@@ -269,7 +269,7 @@ public final class UpdatePage extends Activity {
         if (notesOnly || isFinishing()) return;
         Offer o = Updates.offer();
         Problem p = Updates.problem();
-        String sig = Updates.phase() + "|" + (o == null ? "" : o.tag) + "|" + (p == null ? "" : p.text) + "|" + Updates.asks();
+        String sig = Updates.phase() + "|" + (o == null ? "" : o.tag) + "|" + (p == null ? "" : p.detail) + "|" + Updates.asks();
         if (!sig.equals(shown)) { shown = sig; state(o, p); }
         numbers();
         if (headTitle != null && !wide) {
@@ -340,7 +340,7 @@ public final class UpdatePage extends Activity {
     }
 
     private void failed(Offer o, Problem p) {
-        words(p.why.title, p.text);
+        words(ProblemText.title(this, p.why), ProblemText.text(this, p));
         boolean check = Updates.failedIn() == Updates.Phase.CHECKING, install = Updates.failedIn() == Updates.Phase.INSTALLING;
         if (!check && !install && Updates.done() > 0 && Updates.done() < Updates.total()) progress();
         Runnable again = check ? () -> { if (source != null) Updates.check(this, source); } : install ? () -> Updates.install(this) : () -> Updates.download(this, false);
@@ -447,7 +447,7 @@ public final class UpdatePage extends Activity {
                 e.text = "If the app or the network closes, the download goes on from here next time. The file is checked before Android gets it.";
                 break;
             case READY: e.title = "Install " + offered(o.version); e.text = "Games, builds, saves, mods and settings stay. The app closes, and the next start is the new version."; break;
-            case FAILED: e.title = p.why.title; e.text = p.text; break;
+            case FAILED: e.title = ProblemText.title(this, p.why); e.text = ProblemText.text(this, p); break;
             case PAUSED: e.title = "Paused"; e.text = "What is downloaded is kept, also when you close the app."; break;
             case INSTALLING: e.title = "Android asks you"; e.text = "Confirm the installation there. Nothing is installed without your yes."; break;
             case CHECKING: e.title = "Checking for updates"; e.text = "The app asks GitHub for a newer version."; break;
@@ -472,8 +472,8 @@ public final class UpdatePage extends Activity {
             if (isDestroyed()) return;
             if (bad == null) { notes(md, BuildConfig.VERSION_NAME); return; }
             notes.removeAllViews();
-            PUi.add(notes, PUi.heading(this, bad.why.title), 0);
-            PUi.add(notes, PUi.body(this, bad.why == Problem.Why.CHECK_OFFLINE ? "The changelog comes from GitHub and is kept after that. Connect, then try again." : bad.text), 4);
+            PUi.add(notes, PUi.heading(this, ProblemText.title(this, bad.why)), 0);
+            PUi.add(notes, PUi.body(this, bad.why == Problem.Why.CHECK_OFFLINE ? "The changelog comes from GitHub and is kept after that. Connect, then try again." : ProblemText.text(this, bad)), 4);
             PUi.add(notes, main("Try again", this::changelog), 14, PUi.wrap());
         });
     }
