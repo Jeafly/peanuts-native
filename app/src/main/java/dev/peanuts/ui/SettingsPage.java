@@ -232,11 +232,11 @@ public final class SettingsPage {
         LinearLayout h = PUi.row(a);
         h.setMinimumHeight(PUi.dp(a, 56));
         h.addView(PUi.back(a, v -> back(a)));
-        TextView title = PUi.title(a, "Settings");
+        TextView title = PUi.title(a, a.getString(R.string.home_settings));
         title.setAccessibilityHeading(true);
         title.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 8), 0);
         h.addView(title, PUi.weight());
-        h.addView(iconButton(a, "search", R.drawable.ic_search, "Search settings", v -> openSearch(a)));
+        h.addView(iconButton(a, "search", R.drawable.ic_search, a.getString(R.string.settings_search), v -> openSearch(a)));
         col.addView(h);
         if (!tablet) { overview(a, col); return col; }
         int avail = Math.min(a.getResources().getConfiguration().screenWidthDp, PAGE_DP) - 40;
@@ -271,15 +271,15 @@ public final class SettingsPage {
         ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ic.setImageDrawable(Icons.get(a, icon(s), Icons.Ink.NORMAL));
         t.addView(ic, new LinearLayout.LayoutParams(PUi.dp(a, 30), PUi.dp(a, 30)));
-        TextView name = PUi.text(a, s.label, 17, R.color.pn_text, 700);
+        TextView name = PUi.text(a, SettingsText.label(a, s), 17, R.color.pn_text, 700);
         PUi.add(t, name, 12);
-        TextView line = PUi.text(a, SettingsSections.summary(s, kind), 14, R.color.pn_text_2, 400);
+        TextView line = PUi.text(a, SettingsText.summary(a, s, kind), 14, R.color.pn_text_2, 400);
         line.setMaxLines(4);
         line.setEllipsize(android.text.TextUtils.TruncateAt.END);
         PUi.add(t, line, 4);
         t.setClickable(true);
         t.setFocusable(true);
-        t.setContentDescription(s.label + ". " + SettingsSections.summary(s, kind));
+        t.setContentDescription(a.getString(R.string.settings_sentence_pair, SettingsText.label(a, s), SettingsText.summary(a, s, kind)));
         t.setOnClickListener(v -> open(v, s.key));
         return t;
     }
@@ -309,7 +309,7 @@ public final class SettingsPage {
         }
         SettingsSections.Section dev = SettingsSections.section("developer");
         LinearLayout list = PUi.add(col, PUi.listCard(a), 14);
-        PUi.Setting r = new PUi.Setting(a, "", dev.label, v -> open(v, dev.key)).value(SettingsSections.brief(dev)).chevron(a);
+        PUi.Setting r = new PUi.Setting(a, "", SettingsText.label(a, dev), v -> open(v, dev.key)).value(SettingsText.brief(a, dev)).chevron(a);
         likeUpstream(r.view);
         tileIcon(r.view, icon(dev));
         r.view.setTag(new Entry(dev.key));   // showHub puts a controller back on it
@@ -334,8 +334,9 @@ public final class SettingsPage {
         c.addView(chevron(a));
         Runnable g = () -> {
             long n = Cracked.total(a);
-            line.setText(n > 0 ? AboutPage.number(n) + (n == 1 ? " peanut cracked" : " peanuts cracked") : SettingsSections.brief(s));
-            c.setContentDescription(s.label + ", Peanuts Native. " + line.getText());
+            line.setText(n > 0 ? a.getString(n == 1 ? R.string.settings_peanut_cracked_one : R.string.settings_peanut_cracked_many, AboutPage.number(n))
+                    : SettingsText.brief(a, s));
+            c.setContentDescription(a.getString(R.string.settings_app_card_description, SettingsText.label(a, s), line.getText()));
         };
         g.run();
         glances.add(g);
@@ -358,7 +359,7 @@ public final class SettingsPage {
         LinearLayout faceBox = new LinearLayout(a);   // the picture is written again with the line (Users: who plays changed in place)
         faceBox.addView(face(a, s));
         head.addView(faceBox);
-        TextView name = PUi.text(a, s.label, 16, R.color.pn_text, 700);
+        TextView name = PUi.text(a, SettingsText.label(a, s), 16, R.color.pn_text, 700);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams np = PUi.weight();
@@ -372,7 +373,7 @@ public final class SettingsPage {
         Runnable g = () -> {
             CharSequence x = glance(a, s);
             line.setText(x);
-            t.setContentDescription(s.label + ". " + x);
+            t.setContentDescription(a.getString(R.string.settings_sentence_pair, SettingsText.label(a, s), x));
             if (s.key.equals("users")) { faceBox.removeAllViews(); faceBox.addView(face(a, s)); }
         };
         g.run();
@@ -438,23 +439,23 @@ public final class SettingsPage {
             if (lib != null && !lib.scanningNow()) facts.add(new String[] {"Games", String.valueOf(lib.gamesShown())});
             List<String[]> played = SettingsSections.glance(s, SettingsPage::valueNow);
             if (!played.isEmpty()) facts.addAll(played);
-            else facts.add(new String[] {"Folders", String.valueOf(dev.peanuts.PeanutsPrefs.roots(a).size())});
+            else facts.add(new String[] {a.getString(R.string.home_folders), String.valueOf(dev.peanuts.PeanutsPrefs.roots(a).size())});
         } else if (s.key.equals("console")) {   // a third word: missing, shown in the accent colour
-            facts.add(dev.peanuts.PeanutsPrefs.hasKeys(a) ? new String[] {"Keys", "Added"} : new String[] {"Keys", "Missing", "missing"});
-            facts.add(dev.peanuts.PeanutsPrefs.hasFonts(a) ? new String[] {"Firmware", "Added"} : new String[] {"Firmware", "Missing", "missing"});
+            facts.add(dev.peanuts.PeanutsPrefs.hasKeys(a) ? new String[] {a.getString(R.string.settings_keys), a.getString(R.string.settings_glance_added)} : new String[] {a.getString(R.string.settings_keys), a.getString(R.string.settings_glance_missing), "missing"});
+            facts.add(dev.peanuts.PeanutsPrefs.hasFonts(a) ? new String[] {a.getString(R.string.settings_firmware), a.getString(R.string.settings_glance_added)} : new String[] {a.getString(R.string.settings_firmware), a.getString(R.string.settings_glance_missing), "missing"});
         } else if (s.key.equals("users")) {
             List<dev.peanuts.users.UsersPort.User> users = dev.peanuts.users.UsersPort.list(a);
             dev.peanuts.users.UsersPort.User now = player(a, users);
-            if (now != null) facts.add(new String[] {"Playing", now.name});
-            if (users.size() > 1) facts.add(new String[] {"Users", String.valueOf(users.size())});
+            if (now != null) facts.add(new String[] {a.getString(R.string.settings_glance_playing), now.name});
+            if (users.size() > 1) facts.add(new String[] {a.getString(R.string.home_users), String.valueOf(users.size())});
         } else if (s.key.equals("controls")) {   // the Controllers row names each controller, longer than a card shows: here only how many
-            facts.add(new String[] {"Controllers", dev.peanuts.controllers.ControllersActivity.connectedShort(dev.peanuts.controllers.ControllersActivity.connected(a))});
+            facts.add(new String[] {a.getString(R.string.home_controllers), dev.peanuts.controllers.ControllersActivity.connectedShort(dev.peanuts.controllers.ControllersActivity.connected(a))});
         } else facts = SettingsSections.glance(s, SettingsPage::valueNow);
-        if (facts.isEmpty()) return SettingsSections.brief(s);
+        if (facts.isEmpty()) return SettingsText.brief(a, s);
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
         for (String[] f : facts) {
             if (b.length() > 0) b.append('\n');
-            b.append(f[0]).append(": ");
+            b.append(a.getString(R.string.settings_fact_pair, f[0], "")).append(' ');
             int at = b.length();
             b.append(f[1]);
             boolean missing = f.length > 2;
@@ -467,15 +468,15 @@ public final class SettingsPage {
     /** The value a row of Settings shows now (its value line, or On or Off for a switch), by its title; null when no such row shows one */
     private static CharSequence valueNow(String title) {
         for (Map.Entry<View, Explained> e : places.entrySet()) {
-            if (e.getValue().title.equals(title) && e.getKey().getVisibility() == View.VISIBLE) return shown(e.getKey());
+            if (e.getValue().title.equals(title) && e.getKey().getVisibility() == View.VISIBLE) return shown(owner, e.getKey());
         }
         return null;
     }
 
     /** A row's value as it shows: On or Off for a switch, else its value line; null when it shows none */
-    private static CharSequence shown(View row) {
+    private static CharSequence shown(Activity a, View row) {
         android.widget.Switch sw = toggle(row);
-        if (sw != null) return sw.isChecked() ? "On" : "Off";
+        if (sw != null) return a.getString(sw.isChecked() ? R.string.settings_state_on : R.string.settings_state_off);
         TextView v = value(row);
         return v != null && v.getVisibility() == View.VISIBLE ? v.getText() : null;
     }
@@ -625,7 +626,7 @@ public final class SettingsPage {
         LinearLayout col = new Page(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(top(a, s));
-        if (!wide) PUi.add(col, line(a, s.line, 13), 4);
+        if (!wide) PUi.add(col, line(a, SettingsText.line(a, s), 13), 4);
         if (s.key.equals("about")) { AboutPage.fill(a, col, wide || tablet, buildTag, () -> press("Check for updates"), () -> press("Questions and answers")); return col; }   // a tablet: About in two columns, as on a wide screen
         if (s.key.equals("users")) {   // the users as cards, Who's playing? and the Miis (dev.peanuts.users); a tablet: four a row
             LinearLayout more = new LinearLayout(a);   // then the section's other groups (amiibo): UsersPage puts them back at its end each time it draws anew
@@ -652,7 +653,7 @@ public final class SettingsPage {
             List<Item> items = groups.get(label);
             if (items == null || items.isEmpty() || skip.contains(label)) continue;
             items.sort((x, y) -> Integer.compare(SettingsSections.order(s, label, x.title), SettingsSections.order(s, label, y.title)));   // stable: unknown rows keep their order
-            PUi.add(into, PUi.section(a, label), first ? 14 : 18);
+            PUi.add(into, PUi.section(a, SettingsText.group(a, label)), first ? 14 : 18);
             LinearLayout card = PUi.add(into, PUi.listCard(a), 6);
             for (Item it : items) {
                 card.addView(it.view);
@@ -671,12 +672,13 @@ public final class SettingsPage {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(PUi.dp(a, wide ? 4 : 14), 0, PUi.dp(a, 8), 0);
-        TextView title = wide ? PUi.heading(a, s.label) : PUi.text(a, s.label, 22, R.color.pn_text, 800);
+        String label = SettingsText.label(a, s);
+        TextView title = wide ? PUi.heading(a, label) : PUi.text(a, label, 22, R.color.pn_text, 800);
         title.setAccessibilityHeading(true);
         t.addView(title);
-        t.addView(wide ? line(a, s.line, 13) : line(a, "Settings", 12));
+        t.addView(wide ? line(a, SettingsText.line(a, s), 13) : line(a, a.getString(R.string.home_settings), 12));
         h.addView(t, PUi.weight());
-        h.addView(iconButton(a, "search", R.drawable.ic_search, "Search settings", v -> openSearch(a)));
+        h.addView(iconButton(a, "search", R.drawable.ic_search, a.getString(R.string.settings_search), v -> openSearch(a)));
         return h;
     }
 
@@ -767,7 +769,7 @@ public final class SettingsPage {
         ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int size = PUi.dp(a, 20);
         e.addView(ic, new LinearLayout.LayoutParams(size, size));
-        TextView t = PUi.text(a, s.label, 14, R.color.pn_text, 600);
+        TextView t = PUi.text(a, SettingsText.label(a, s), 14, R.color.pn_text, 600);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tp = PUi.weight();
@@ -775,7 +777,7 @@ public final class SettingsPage {
         e.addView(t, tp);
         e.setFocusable(true);
         e.setClickable(true);
-        e.setContentDescription(s.label);
+        e.setContentDescription(SettingsText.label(a, s));
         e.setOnClickListener(l);
         style(e, s.key.equals(current));
         return e;
@@ -820,7 +822,7 @@ public final class SettingsPage {
         LinearLayout h = PUi.row(a);
         h.setMinimumHeight(PUi.dp(a, 48));
         h.addView(PUi.back(a, v -> back(a)));
-        TextView title = PUi.title(a, "Settings");
+        TextView title = PUi.title(a, a.getString(R.string.home_settings));
         title.setAccessibilityHeading(true);
         title.setPadding(PUi.dp(a, 12), 0, 0, 0);
         h.addView(title, PUi.weight());
@@ -1117,10 +1119,10 @@ public final class SettingsPage {
         BottomScreen.Explain e = new BottomScreen.Explain();
         e.key = s.key;
         e.icon = icon(s);
-        e.title = s.label;
+        e.title = SettingsText.label(a, s);
         if (s.key.equals("about")) e.cracked = Cracked.total(a);   // About: Peanuts cracked, big
         e.place = "Settings";
-        e.text = s.line;
+        e.text = SettingsText.line(a, s);
         e.rows = new ArrayList<>();
         LinearLayout page = pages.get(key);
         if (page != null) {
@@ -1129,7 +1131,7 @@ public final class SettingsPage {
             for (View r : found) {
                 Explained x = places.get(r);
                 CharSequence shown = shown(r);
-                e.rows.add(new CharSequence[] {x.title, shown != null ? shown : ""});
+                e.rows.add(new CharSequence[] {SettingsText.rowTitle(a, x.title), shown != null ? shown : ""});
             }
         }
         explained = null;
@@ -1160,7 +1162,7 @@ public final class SettingsPage {
         if (search != null && search.isShowing()) return;
         Sheet.Body box = new Sheet.Body(a);
         android.widget.EditText q = new android.widget.EditText(a);
-        q.setHint("Search every setting");
+        q.setHint(R.string.settings_search_hint);
         q.setTextSize(15);
         q.setSingleLine(true);
         q.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -1174,7 +1176,8 @@ public final class SettingsPage {
         });
         box.group(q);
         Sheet.Body results = box.group(new Sheet.Body(a));
-        android.app.AlertDialog d = PUi.sheet(a, "Search settings", box).setNegativeButton("Close", null).create();
+        android.app.AlertDialog d = PUi.sheet(a, a.getString(R.string.settings_search), box)
+                .setNegativeButton(R.string.settings_close, null).create();
         q.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence x, int st, int c, int af) {}
             @Override public void onTextChanged(CharSequence x, int st, int b, int c) {}
@@ -1202,11 +1205,11 @@ public final class SettingsPage {
     private static void results(Activity a, android.app.AlertDialog d, Sheet.Body out, String query) {
         out.removeAllViews();
         if (SettingsSearch.words(query).length == 0) {
-            out.note("A row's name, a word of what it does or its value. Advanced's switches are found too.");
+            out.note(a.getString(R.string.settings_search_prompt));
             return;
         }
         List<View> rows = new ArrayList<>();
-        List<String> titles = new ArrayList<>(), texts = new ArrayList<>();
+        List<String> titles = new ArrayList<>(), canonical = new ArrayList<>(), texts = new ArrayList<>();
         for (SettingsSections.Section s : SettingsSections.ALL) {   // in the order Settings shows them
             LinearLayout page = pages.get(s.key);
             if (page == null) continue;
@@ -1215,20 +1218,24 @@ public final class SettingsPage {
             for (View r : found) {
                 Explained x = places.get(r);
                 TextView v = value(r);
+                String section = SettingsText.label(a, s);
+                String group = SettingsSections.MORE.equals(x.place.group) ? null : SettingsText.group(a, x.place.group);
                 rows.add(r);
-                titles.add(x.title);
-                texts.add(SettingsSearch.text(x.title, s.label, SettingsSections.MORE.equals(x.place.group) ? null : x.place.group, v == null ? null : v.getText()));
+                titles.add(SettingsText.rowTitle(a, x.title));
+                canonical.add(x.title);
+                texts.add(SettingsSearch.localizedText(SettingsText.rowTitle(a, x.title), x.title, section, group, v == null ? null : v.getText()));
             }
         }
         List<Integer> hits = SettingsSearch.find(titles, texts, query);
         if (!hits.isEmpty()) {
-            out.group(PUi.section(a, "Settings"));
+            out.group(PUi.section(a, a.getString(R.string.home_settings)));
             LinearLayout card = out.under(PUi.listCard(a));
             for (int i : hits) {
                 View row = rows.get(i);
                 Explained x = places.get(row);
-                String where = SettingsSections.MORE.equals(x.place.group) ? x.place.section.label : x.place.section.label + ", " + x.place.group;
-                PUi.Setting r = new PUi.Setting(a, "", x.title, v -> { d.dismiss(); jump(row); }).value(where).chevron(a);
+                String section = SettingsText.label(a, x.place.section);
+                String where = SettingsSections.MORE.equals(x.place.group) ? section : a.getString(R.string.settings_where_pair, section, SettingsText.group(a, x.place.group));
+                PUi.Setting r = new PUi.Setting(a, "", SettingsText.rowTitle(a, x.title), v -> { d.dismiss(); jump(row); }).value(where).chevron(a);
                 likeUpstream(r.view);
                 tileIcon(r.view, iconNow(row));
                 card.addView(r.view);
@@ -1236,25 +1243,25 @@ public final class SettingsPage {
         }
         List<AdvancedPort.Hit> adv = AdvancedPort.find(a, query);
         if (!adv.isEmpty()) {
-            out.group(PUi.section(a, "Advanced"));
+            out.group(PUi.section(a, a.getString(R.string.home_advanced)));
             LinearLayout card = out.under(PUi.listCard(a));
             int shown = Math.min(adv.size(), 5);
             for (int i = 0; i < shown; i++) {
                 AdvancedPort.Hit h = adv.get(i);
                 PUi.Setting r = new PUi.Setting(a, "", h.title, v -> { d.dismiss(); AdvancedPort.open(a, query); })
-                        .value(h.tryIf.isEmpty() ? null : "Try this if " + h.tryIf + ".").chevron(a);
+                        .value(h.tryIf.isEmpty() ? null : a.getString(R.string.settings_try_this_if, h.tryIf)).chevron(a);
                 likeUpstream(r.view);
                 tileIcon(r.view, "settings");
                 card.addView(r.view);
             }
             if (adv.size() > shown) {
-                PUi.Setting more = new PUi.Setting(a, "", "All " + adv.size() + " in Advanced", v -> { d.dismiss(); AdvancedPort.open(a, query); }).chevron(a);
+                PUi.Setting more = new PUi.Setting(a, "", a.getString(R.string.settings_all_in_advanced, adv.size()), v -> { d.dismiss(); AdvancedPort.open(a, query); }).chevron(a);
                 likeUpstream(more.view);
                 tileIcon(more.view, "search");
                 card.addView(more.view);
             }
         }
-        if (hits.isEmpty() && adv.isEmpty()) out.note("Nothing matches. Try another word, or a word of what the setting does.");
+        if (hits.isEmpty() && adv.isEmpty()) out.note(a.getString(R.string.settings_search_nothing));
     }
 
     /** A row found by the search: its section shows, scrolled to the row, the focus on it (a controller) or a calm highlight (touch), and it is explained */

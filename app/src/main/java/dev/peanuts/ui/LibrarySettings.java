@@ -364,7 +364,7 @@ public final class LibrarySettings {
     private static void firmwareAfterAccess(Activity a) {
         String fw = PeanutsPrefs.firmwareDir(a);
         if (fw == null || !fw.startsWith("/") || fw.equals(firmwareTried) || PeanutsPrefs.hasFonts(a) || !Environment.isExternalStorageManager()) return;
-        if (a.getString(R.string.settings_firmware_reading).equals(fontsState) || !new File(fw).exists()) return;
+        if ("Reading the firmware…".equals(fontsState) || !new File(fw).exists()) return;
         firmwareTried = fw;
         extractFonts(a, fw, null);
     }
@@ -389,9 +389,19 @@ public final class LibrarySettings {
             return fw != null ? PUi.joined(fw, a.getString(R.string.settings_firmware_not_added_yet)) : none;
         }
         if ("Reading the firmware…".equals(fontsState)) return a.getString(R.string.settings_firmware_reading);
+        if ("The importer is not in this build: the firmware is read when it is.".equals(fontsState)) return a.getString(R.string.settings_firmware_importer_absent);
         if (fontsState.startsWith("Waiting for file access")) return a.getString(R.string.settings_waiting_for_file_access);
         if (fontsState.startsWith("Firmware not added: add your prod.keys")) return a.getString(R.string.settings_firmware_need_keys);
-        if (fontsState.startsWith("Firmware not added: ")) return a.getString(R.string.settings_firmware_not_added, fontsState.substring("Firmware not added: ".length()));
+        if (fontsState.startsWith("Firmware not added: could not copy the zip (")) {
+            String reason = fontsState.substring("Firmware not added: could not copy the zip (".length());
+            if (reason.endsWith(")")) return a.getString(R.string.settings_firmware_copy_failed, reason.substring(0, reason.length() - 1));
+        }
+        if (fontsState.startsWith("Firmware not added: ")) {
+            String reason = fontsState.substring("Firmware not added: ".length());
+            String suffix = "\nFirmware and keys should be the same version.";
+            if (reason.endsWith(suffix)) return a.getString(R.string.settings_firmware_not_added_version, reason.substring(0, reason.length() - suffix.length()));
+            return a.getString(R.string.settings_firmware_not_added, reason);
+        }
         if (fontsState.startsWith("Copying the firmware zip")) {
             if (fontsState.equals("Copying the firmware zip")) return a.getString(R.string.settings_copying_firmware_zip);
             String tail = fontsState.substring("Copying the firmware zip, ".length());
@@ -688,14 +698,12 @@ public final class LibrarySettings {
                     long now = android.os.SystemClock.elapsedRealtime();
                     if (now - shown >= 500) {   // from a cloud app a zip of 300 MB takes a while: the row says how far, twice a second
                         shown = now;
-                        String line = size > 0 ? a.getString(R.string.settings_copying_firmware_zip_progress, total >> 20, size >> 20)
-                                : a.getString(R.string.settings_copying_firmware_zip_unknown, total >> 20);
                         UI.post(() -> { if (fontsState != null && fontsState.startsWith("Copying the firmware zip")) { fontsState = "Copying the firmware zip, " + (total >> 20) + (size > 0 ? " of " + (size >> 20) : "") + " MB"; refreshRows(); } });
                     }
                 }
             } catch (IOException | RuntimeException e) {   // RuntimeException: a SecurityException or a provider's own failure, off the main thread
                 tmp.delete();
-                UI.post(() -> { fontsState = a.getString(R.string.settings_firmware_copy_failed, e.getMessage()); refreshRows(); });
+                UI.post(() -> { fontsState = "Firmware not added: could not copy the zip (" + e.getMessage() + ")"; refreshRows(); });
                 return;
             }
             String name = displayName(a, u);
