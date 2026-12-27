@@ -157,7 +157,7 @@ public final class GameSheet {
         BuildQueue.Item q = Library.queued(titleId);
         if (q != null) return queuedWords(q);
         BuildHistory.Record stop = lastStop();
-        if (stop != null) return BuildSteps.shortCause(stop.code);
+        if (stop != null) return BuildSteps.shortCause(a, stop.code);
         if (title.status == LibraryScanner.Status.READY) {
             UpdateFound.Found f = found();
             return f != null ? UpdateFound.what(f, updateName(f)) : dev.peanuts.build.PnkStore.changedSince(a, titleId, title.packDir) ? "Build needed" : "Built";
@@ -558,7 +558,7 @@ public final class GameSheet {
         if (liveStep == null) return;
         BuildSteps.Now n = BuildSteps.now(a);
         if (n == null || n.mods || !titleId.equalsIgnoreCase(n.titleId)) return;
-        String step = n.stage >= 0 ? BuildSteps.NAMES[n.stage] : a.getString(R.string.game_sheet_starting);
+        String step = n.stage >= 0 ? BuildSteps.name(a, n.stage) : a.getString(R.string.game_sheet_starting);
         String wait = BuildPipeline.goOnOffered(titleId) ? a.getString(R.string.game_sheet_paused_hot) : null;
         liveStep.setText(wait != null ? wait : step);
         livePct.setText(a.getString(R.string.game_sheet_build_percent, n.percent));
@@ -612,13 +612,13 @@ public final class GameSheet {
     private void stopCard(BuildHistory.Record r) {
         LinearLayout c = card();
         c.addView(PUi.text(a, r.companionOnly() ? a.getString(R.string.game_sheet_companion_not_installed) : r.cancelled() ? a.getString(R.string.game_sheet_last_build_was_stopped) : a.getString(R.string.game_sheet_last_build_stopped), 16, R.color.pn_text, 700));
-        PUi.add(c, PUi.body(a, BuildSteps.cause(r.code, r.message)), 6);
+        PUi.add(c, PUi.body(a, BuildSteps.cause(a, r.code, r.message)), 6);
         LinearLayout acts = new LinearLayout(a);
         acts.setOrientation(LinearLayout.VERTICAL);
         BuildsPage.stopActions(a, acts, r, title, true);
         PUi.add(c, acts, 10);
         PUi.add(box, c, gap());
-        explain(c, () -> show(start("stop", "warning", BuildSteps.shortCause(r.code), BuildSteps.cause(r.code, r.message), null), keys(new String[] {"A", a.getString(R.string.game_sheet_choose)}, new String[] {"B", a.getString(R.string.common_back)})));
+        explain(c, () -> show(start("stop", "warning", BuildSteps.shortCause(a, r.code), BuildSteps.cause(a, r.code, r.message), null), keys(new String[] {"A", a.getString(R.string.game_sheet_choose)}, new String[] {"B", a.getString(R.string.common_back)})));
     }
 
     // ---- What is needed first ----
@@ -1303,7 +1303,7 @@ public final class GameSheet {
 
     private void explainLive() {
         BuildSteps.Now n = BuildSteps.now(a);
-        String step = n == null || n.stage < 0 ? "Starting" : BuildSteps.NAMES[n.stage];
+        String step = n == null || n.stage < 0 ? "Starting" : BuildSteps.name(a, n.stage);
         BottomScreen.Explain e = start("live", "build", a.getString(R.string.game_sheet_building), step + a.getString(R.string.game_sheet_queue_goes_on), null);
         if (n != null) {
             e.rows = new ArrayList<>();

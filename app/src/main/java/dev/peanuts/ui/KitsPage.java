@@ -149,12 +149,12 @@ public final class KitsPage extends Activity {
         LinearLayout end = PUi.row(this);
         end.setGravity(Gravity.CENTER_VERTICAL);
         if (wide) end.addView(count);
-        bin = icon("trash", "Remove", v -> remove(!removing));
+        bin = icon("trash", a.getString(R.string.kit_page_remove), v -> remove(!removing));
         end.addView(bin);
-        ImageView glass = icon("search", "Search", v -> search(!searching));
+        ImageView glass = icon("search", a.getString(R.string.kit_page_search), v -> search(!searching));
         ((LinearLayout.LayoutParams) glass.getLayoutParams()).setMarginStart(PUi.dp(this, 8));
         end.addView(glass);
-        return PUi.header(this, PUi.back(this, v -> leave()), companions ? "Companions" : "Build kits", end);
+        return PUi.header(this, PUi.back(this, v -> leave()), companions ? a.getString(R.string.kit_page_companions) : a.getString(R.string.kit_page_build_kits), end);
     }
 
     private ImageView icon(String name, String says, View.OnClickListener l) {
@@ -219,7 +219,7 @@ public final class KitsPage extends Activity {
             ring.setVisibility(busy ? VISIBLE : GONE);
             bar.setVisibility(permille < 0 ? GONE : VISIBLE);
             bar.setProgress(Math.max(0, permille));
-            setContentDescription(title + ". " + s);
+            setContentDescription(a.getString(R.string.kit_page_tile_accessibility, title, s));
         }
     }
 
@@ -340,9 +340,9 @@ public final class KitsPage extends Activity {
         }
         g.setOnCheckedChangeListener((x, id) -> { View v = g.findViewById(id); if (v != null) mode((String) v.getTag()); });
         box.group(g);
-        if (!companions) box.row(toggle("clock", "Kits for the next app too", "They wait here and are used after its update", PeanutsPrefs.kitsNext(this), on -> PeanutsPrefs.kitsNext(this, on)));
+        if (!companions) box.row(toggle("clock", a.getString(R.string.kit_page_kits_next_app), a.getString(R.string.kit_page_kits_wait_update), PeanutsPrefs.kitsNext(this), on -> PeanutsPrefs.kitsNext(this, on)));
         box.row(toggle("globe", "Use mobile data", "Off, they load on Wi-Fi only", PeanutsPrefs.kitsMobile(this), on -> { PeanutsPrefs.kitsMobile(this, on); KitsAhead.schedule(this); }));
-        AlertDialog d = new Sheet(this).icon("download").setTitle(companions ? "Download companions" : "Download kits").setView(box).setPositiveButton("Done", (x, w) -> {
+        AlertDialog d = new Sheet(this).icon("download").setTitle(companions ? a.getString(R.string.kit_page_download_companions) : a.getString(R.string.kit_page_download_kits)).setView(box).setPositiveButton(a.getString(R.string.kit_mod_done), (x, w) -> {
             work();
             if (companions) { if (PeanutsPrefs.companionsAuto(this)) KitsAhead.start(this, false); }
             else if (PnkFeedClient.feedAllowed(this) && !PeanutsPrefs.kitsAhead(this).equals("build")) KitsUi.download(this, this::load);
@@ -438,7 +438,7 @@ public final class KitsPage extends Activity {
         filters.removeAllViews();
         if (searching) {
             EditText e = new EditText(this);
-            e.setHint("Search for a game");
+            e.setHint(a.getString(R.string.kit_page_search_hint));
             e.setSingleLine(true);
             e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);   // held sideways: the keyboard below the list, not over it
             e.setText(find);
@@ -479,7 +479,7 @@ public final class KitsPage extends Activity {
         if (focused) s.getChildAt(sel).requestFocus();
         int here = 0;
         for (KitShelf.Item i : items) if (i.have != null || i.here) here++;
-        count.setText(items.isEmpty() ? "" : here + " of " + items.size() + " on this device");
+        count.setText(items.isEmpty() ? "" : a.getString(R.string.kit_page_on_device, here, items.size()));
     }
 
     private static boolean isIn(View v, View group) {
@@ -517,7 +517,7 @@ public final class KitsPage extends Activity {
         for (int k = from; k < to; k++) {
             KitShelf.Item i = l.get(k);
             if (heads && (k == 0 || l.get(k - 1).mine != i.mine)) {
-                TextView h = PUi.section(this, i.mine ? "My games" : "Games you do not have yet");
+                TextView h = PUi.section(this, i.mine ? a.getString(R.string.kit_page_section_my_games) : a.getString(R.string.kit_page_section_other_games));
                 h.setPadding(PUi.dp(this, 10), PUi.dp(this, k == 0 ? 8 : 16), 0, PUi.dp(this, 4));
                 list.addView(h);
             }

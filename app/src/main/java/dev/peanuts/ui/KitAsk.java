@@ -52,7 +52,7 @@ final class KitAsk {
 
     /** The player vouches for the file: the yes stays off until this is on */
     KitAsk trust() {
-        trust = new PUi.Setting(a, "", "I trust this file", null).value("Only this file. The app asks for each one").toggle(a, false, (b, on) -> Feel.toggled(b, on));
+        trust = new PUi.Setting(a, "", a.getString(R.string.kit_ask_trust), null).value(a.getString(R.string.kit_ask_trust_note)).toggle(a, false, (b, on) -> Feel.toggled(b, on));
         trust.view.setOnClickListener(v -> trust.toggle.toggle());
         Icons.tile((android.widget.TextView) trust.view.getChildAt(0), "info");
         box.row(trust.view);
@@ -80,17 +80,42 @@ final class KitAsk {
 
     private static void enable(Button b, boolean on) { b.setEnabled(on); b.setAlpha(on ? 1f : 0.42f); }
 
-    static final String UNSIGNED = "It can change the settings and shader lists of this game. It cannot change the game's code, the app refuses that without a signature.";
+    static String UNSIGNED(android.content.Context c) { return c.getString(R.string.kit_unsigned_warning); }
+
+    /** The player-facing reading of a build kit's canonical stage */
+    static String stageWords(android.content.Context c, dev.peanuts.build.KitStage stage) {
+        if (stage == null) return "";
+        switch (stage) {
+            case VERIFIED: return c.getString(R.string.kit_ask_stage_verified_words);
+            case SUPPORTED: return c.getString(R.string.kit_ask_stage_supported_words);
+            case EXPERIMENTAL: return c.getString(R.string.kit_ask_stage_experimental_words);
+            case UNTESTED: return c.getString(R.string.kit_ask_stage_untested_words);
+            case BROKEN: return c.getString(R.string.kit_ask_stage_broken_words);
+            default: return "";
+        }
+    }
+
+    static String stageWord(android.content.Context c, dev.peanuts.build.KitStage stage) {
+        if (stage == null) return "";
+        switch (stage) {
+            case VERIFIED: return c.getString(R.string.kit_ask_stage_verified_word);
+            case SUPPORTED: return c.getString(R.string.kit_ask_stage_supported_word);
+            case EXPERIMENTAL: return c.getString(R.string.kit_ask_stage_experimental_word);
+            case UNTESTED: return c.getString(R.string.kit_ask_stage_untested_word);
+            case BROKEN: return c.getString(R.string.kit_ask_stage_broken_word);
+            default: return "";
+        }
+    }
 
     /** A kit that was hardly tried says so before it is put in place; go runs at once for any other */
     static void get(Activity a, KitShelf.Item i, dev.peanuts.build.KitRun.Says says, String version, Runnable go) {
         if (i.companion || says == null || !says.asks()) { go.run(); return; }
         dev.peanuts.build.KitStage stage = says.stage;
         boolean broken = stage == dev.peanuts.build.KitStage.BROKEN;
-        new KitAsk(a, "kit", broken ? says.here() ? "This game does not run here yet" : "This game does not run yet" : stage == dev.peanuts.build.KitStage.UNTESTED ? "This kit is untested" : "This kit is experimental", i.name + ", build kit " + version)
-                .say(broken && says.here() ? "It was tried on " + says.run.where() + ", like yours, and did not run." + (says.instead == null ? "" : " It runs with " + dev.peanuts.build.KitRun.driverWord(says.instead.driver) + ": choose that driver for the game first.") : stage.words)
-                .card(false, "What can happen", "The game may not build, not start or look wrong. You can remove the kit again at any time.")
-                .show("Not now", null, null, null, "Get it anyway", go);
+        new KitAsk(a, "kit", broken ? says.here() ? a.getString(R.string.kit_ask_broken_here) : a.getString(R.string.kit_ask_broken) : stage == dev.peanuts.build.KitStage.UNTESTED ? a.getString(R.string.kit_ask_untested) : a.getString(R.string.kit_ask_experimental), a.getString(R.string.kit_getting_line, i.name, a.getString(R.string.kit_ask_build_kit_label) + version))
+                .say(broken && says.here() ? a.getString(R.string.kit_ask_tried_here, says.run.where()) + (says.instead == null ? "" : a.getString(R.string.kit_ask_runs_with, dev.peanuts.build.KitRun.driverWord(says.instead.driver))) : stageWords(a, stage))
+                .card(false, a.getString(R.string.kit_ask_what_can_happen), a.getString(R.string.kit_ask_may_happen))
+                .show(a.getString(R.string.kit_ask_not_now), null, null, null, a.getString(R.string.kit_ask_get_anyway), go);
     }
 
     // ---- A file's kit or companion, and the project's own is there now ----
@@ -98,25 +123,25 @@ final class KitAsk {
     static void signed(Activity a, KitShelf.Item i, Runnable again) {
         Context c = a.getApplicationContext();
         if (i.companion) {
-            new KitAsk(a, "companion", "The catalog has this companion now", i.name + ", companion " + i.next)
-                    .say("You use one from a file. The catalog has a companion for this game now, and the app can check it.")
-                    .card(true, "If you switch", "You see its updates here. Your file stays on this device, so you can go back.")
-                    .show("Switch", () -> KitRow.start(a, i, null), null, null, "Keep my file", () -> { PeanutsPrefs.companionKept(c, i.titleId, i.next); if (again != null) again.run(); });
+            new KitAsk(a, "companion", a.getString(R.string.kit_ask_companion_here), a.getString(R.string.kit_getting_line, i.name, a.getString(R.string.kit_ask_companion_label) + i.next))
+                    .say(a.getString(R.string.kit_ask_companion_from_file))
+                    .card(true, a.getString(R.string.kit_ask_if_switch), a.getString(R.string.kit_ask_companion_updates))
+                    .show(a.getString(R.string.kit_ask_switch), () -> KitRow.start(a, i, null), null, null, a.getString(R.string.kit_ask_keep_my_file), () -> { PeanutsPrefs.companionKept(c, i.titleId, i.next); if (again != null) again.run(); });
             return;
         }
         boolean higher = i.have != null && PnkStore.compareVersions(i.have, i.next) > 0;
-        new KitAsk(a, "kit", "The signed kit is here now", i.name + ", build kit " + i.next)
-                .say(higher ? "Your file calls itself " + i.have + ", the signed kit is " + i.next + ". The number of a file kit is up to the person who made it, so it says nothing about which one is newer."
-                        : "You use a kit from a file. The project has checked one for this game now and signed it.")
-                .card(true, "If you switch", "Updates come by themselves. Your file stays on this device, so you can go back.")
-                .card(false, "If you keep your file", "The app asks again only when there is a newer signed kit.")
-                .show("Switch", () -> { KitRow.start(a, i, e -> { if (e == null) switched(a, i); }); fetching(a, "Switching to the signed kit", i.name + ", build kit " + i.next, i.key()); }, null, null, "Keep my file", () -> keep(a, i, again));
+        new KitAsk(a, "kit", a.getString(R.string.kit_ask_signed_here), a.getString(R.string.kit_getting_line, i.name, a.getString(R.string.kit_ask_build_kit_label) + i.next))
+                .say(higher ? a.getString(R.string.kit_ask_version_higher, i.have, i.next)
+                        : a.getString(R.string.kit_ask_signed_from_file))
+                .card(true, a.getString(R.string.kit_ask_if_switch), a.getString(R.string.kit_ask_updates_come))
+                .card(false, a.getString(R.string.kit_ask_if_keep), a.getString(R.string.kit_ask_newer_signed))
+                .show(a.getString(R.string.kit_ask_switch), () -> { KitRow.start(a, i, e -> { if (e == null) switched(a, i); }); fetching(a, a.getString(R.string.kit_ask_switching), a.getString(R.string.kit_getting_line, i.name, a.getString(R.string.kit_ask_build_kit_label) + i.next), i.key()); }, null, null, a.getString(R.string.kit_ask_keep_my_file), () -> keep(a, i, again));
     }
 
     /** The steps of a signed kit on its way in, as KitWork says them; they close with it, and what comes after says how it ended */
     static void fetching(Activity a, String title, String sub, String key) {
         if (KitWork.of(key) == null) return;
-        Steps s = new Steps(a, "kit", title, sub, "The kit you have now stays in use until this one is complete.", () -> { KitWork.Step w = KitWork.of(key); if (w != null) w.stop = true; }, "Downloading the signed kit", "Checking the signature and putting it in place");
+        Steps s = new Steps(a, "kit", title, sub, a.getString(R.string.kit_ask_stays_in_use), () -> { KitWork.Step w = KitWork.of(key); if (w != null) w.stop = true; }, a.getString(R.string.kit_ask_downloading), a.getString(R.string.kit_ask_checking_signature));
         Runnable[] on = new Runnable[1];
         on[0] = () -> {
             KitWork.Step w = KitWork.of(key);
@@ -139,9 +164,9 @@ final class KitAsk {
         if (a.isFinishing() || a.isDestroyed()) return;
         LibraryScanner.Title t = KitShelf.titleOf(a, i.titleId);
         boolean built = t != null && t.status == LibraryScanner.Status.READY && t.packDir != null, changed = built && PnkStore.changedSince(a, i.titleId, t.packDir);
-        KitAsk q = new KitAsk(a, "check", built && !changed ? "Your kit is signed now" : "You use the signed kit now", i.name + ", build kit " + i.next);
-        if (!changed) q.say(built ? "The signed kit is the same as your file, so there is nothing to build again." : "The next build uses it.").show("OK", null, null, null, null, null);
-        else q.say("It is different from your file, so build the game again to use it. Your saves stay.").show("Build the game", () -> build(a, i.titleId), null, null, "Later", null);
+        KitAsk q = new KitAsk(a, "check", built && !changed ? a.getString(R.string.kit_ask_signed_now) : a.getString(R.string.kit_ask_use_signed_now), a.getString(R.string.kit_getting_line, i.name, a.getString(R.string.kit_ask_build_kit_label) + i.next));
+        if (!changed) q.say(built ? a.getString(R.string.kit_ask_same_as_file) : a.getString(R.string.kit_ask_next_build_uses)).show(a.getString(R.string.common_ok), null, null, null, null, null);
+        else q.say(a.getString(R.string.kit_ask_different_build)).show(a.getString(R.string.kit_ask_build_game), () -> build(a, i.titleId), null, null, a.getString(R.string.kit_ask_later), null);
     }
 
     /** The game's own page, at its Build area */
@@ -153,26 +178,26 @@ final class KitAsk {
 
     static void remove(Activity a, KitShelf.Item i, Runnable again) {
         Context c = a.getApplicationContext();
-        KitAsk q = new KitAsk(a, "trash", i.companion ? "Remove the companion?" : "Remove this kit?", i.name + ", " + (i.companion ? "companion " : "build kit ") + KitShelf.number(i.have));
-        if (i.companion) q.say("It is deleted from this device. The game and its saves stay.").note("The catalog can install it again at any time.");
+        KitAsk q = new KitAsk(a, "trash", i.companion ? a.getString(R.string.kit_ask_remove_companion) : a.getString(R.string.kit_ask_remove_kit), a.getString(R.string.kit_getting_line, i.name, a.getString(i.companion ? R.string.kit_ask_companion_label : R.string.kit_ask_build_kit_label) + KitShelf.number(i.have)));
+        if (i.companion) q.say(a.getString(R.string.kit_ask_deleted_stays)).note(a.getString(R.string.kit_ask_catalog_reinstall));
         else {
             boolean own = Upstream.profiles().containsKey(i.titleId) && ("\n" + dev.peanuts.app.BuildConfig.NX_PROFILES).contains("\n" + i.titleId + "\t");
-            q.say("The game you built keeps working. " + (own ? "The next build uses what the app brings itself." : "To build it again you need a kit."))
-                    .note(i.file() ? "It is gone from the app. Your own copy of the file is not touched." : "It can be downloaded again at any time.");
+            q.say(a.getString(R.string.kit_ask_built_keeps_working) + (own ? a.getString(R.string.kit_ask_next_own) : a.getString(R.string.kit_ask_next_need_kit)))
+                    .note(i.file() ? a.getString(R.string.kit_ask_file_gone) : a.getString(R.string.kit_ask_download_again));
         }
-        q.show("Remove", () -> new Thread(() -> {
+        q.show(a.getString(R.string.kit_ask_remove), () -> new Thread(() -> {
             String failed = null;
             try {
                 if (i.companion) CompanionPort.remove(i.root, i.pack, c);
-                else if (!KitWork.remove(c, i.titleId)) failed = "The kit could not be removed.";
+                else if (!KitWork.remove(c, i.titleId)) failed = a.getString(R.string.kit_ask_could_not_remove);
             } catch (java.io.IOException | RuntimeException e) { failed = KitWork.words(e); }
             String why = failed;
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed()) return;
-                if (why != null) { Feel.refused(a); new Sheet(a).setTitle("Not removed").setMessage(why).setPositiveButton("OK", null).show(); }
+                if (why != null) { Feel.refused(a); new Sheet(a).setTitle(a.getString(R.string.kit_ask_not_removed)).setMessage(why).setPositiveButton(a.getString(R.string.common_ok), null).show(); }
                 if (!i.companion) KitsUi.kitChanged();
                 if (again != null) again.run();
             });
-        }, "kit-remove").start(), null, null, "Cancel", null);
+        }, "kit-remove").start(), null, null, a.getString(R.string.common_cancel), null);
     }
 }

@@ -816,7 +816,7 @@ public final class MainActivity extends Activity {
             Job j = stoppedJob(gd, g.titleId);
             Problem s = new Problem(j != null ? getString(R.string.home_build_not_finished) : dump ? getString(R.string.home_not_built_yet) : p == null ? getString(R.string.home_no_build) : getString(R.string.home_build_unfinished), dump || j != null);   // build text in the player's words (0.1.8)
             s.resume = j != null;
-            s.reason = dump || j != null ? PrepareText.needsPreparing(pd.isDirectory() && readError != null && new File(pd, "pack.tsv").isFile(), unfinished != null, j != null)
+            s.reason = dump || j != null ? PrepareTextUi.needsPreparing(this, pd.isDirectory() && readError != null && new File(pd, "pack.tsv").isFile(), unfinished != null, j != null)
                     : getString(R.string.home_no_fit_build);
             s.detail = (j != null ? j.statusText(false) + "\n\n" : "") + (readError != null ? readError : p.missingFile(unfinished) + " is missing: the rewrite of " + unfinished + " did not finish, or the file was deleted.")
                     + "\nPack: " + pd + (j != null ? "\n" + j.errorDetail() : "");

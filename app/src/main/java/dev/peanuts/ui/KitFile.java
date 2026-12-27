@@ -140,7 +140,7 @@ final class KitFile {
             android.util.Log.w("peanuts", "kit file " + fileName + " [" + e.code + "]: " + e.getMessage());
             if (stopped) return;
             if ("code".equals(e.code)) no("This kit cannot be used", fileName, "It holds code. A kit may only bring tables and settings.");
-            else no("This file cannot be used", fileName, KitImportUi.userErrorMessage(e.code, e.getMessage(), e));
+            else no("This file cannot be used", fileName, KitImportUi.userErrorMessage(a, e.code, e.getMessage(), e));
         }
 
         /** The kit or companion is in place: Home, the pages and the feed's answers are read again */

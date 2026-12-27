@@ -109,16 +109,15 @@ public final class KitImportUi {
             dev.peanuts.build.ModKits.Kit mod = taken == null ? null : taken.mod;
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed()) { end(); return; }
-                if (why != null) { Feel.refused(a); new Sheet(a).setTitle("Kit file not used").setMessage(why).setPositiveButton("OK", null).setOnDismissListener(d -> end()).show(); return; }
+                if (why != null) { Feel.refused(a); new Sheet(a).setTitle(a.getString(R.string.kit_import_kit_not_used)).setMessage(why).setPositiveButton(a.getString(R.string.common_ok), null).setOnDismissListener(d -> end()).show(); return; }
                 if (got != null && got.ask != null) { ask(a, got.ask, file, then); return; }   // an unsigned kit: the player's yes first, then (end) the rest
                 if (got != null && mod == null) Library.kitsChanged();   // an unsigned kit used, or a checked one that ended it: the cover's mark at once
-                if (mod != null) Toasts.makeText(a, "Mod kit " + mod.version + " checked. The game's Mods & Cheats offers it for the mod.", Toast.LENGTH_LONG).show();
-                else if (got != null && got.unsigned) Toasts.makeText(a, "Unsigned build kit used. You said yes to this file before.", Toast.LENGTH_LONG).show();
-                else if (checked) Toasts.makeText(a, "Build kit checked. Builds of this game use it.", Toast.LENGTH_LONG).show();
-                else new Sheet(a).setTitle("Not checked")
-                        .setMessage("No release names this build kit, so the app could not check where it comes from. It holds no code and only changes the game's "
-                                + "tables, so builds of the game use it, and their card and log say so. Settings › App › Build kits stops using it.")
-                        .setPositiveButton("OK", null).show();
+                if (mod != null) Toasts.makeText(a, a.getString(R.string.kit_import_mod_checked, mod.version), Toast.LENGTH_LONG).show();
+                else if (got != null && got.unsigned) Toasts.makeText(a, a.getString(R.string.kit_import_unsigned_before), Toast.LENGTH_LONG).show();
+                else if (checked) Toasts.makeText(a, a.getString(R.string.kit_import_checked), Toast.LENGTH_LONG).show();
+                else new Sheet(a).setTitle(a.getString(R.string.kit_import_not_checked))
+                        .setMessage(a.getString(R.string.kit_import_not_checked_message))
+                        .setPositiveButton(a.getString(R.string.common_ok), null).show();
                 if (then != null) then.run();
                 end();
             });
@@ -128,25 +127,25 @@ public final class KitImportUi {
 
     private static void showRawProfileRejected(Activity a, Runnable onDone) {
         Feel.refused(a);
-        Sheet s = new Sheet(a).setTitle("Kit file not used")
-                .setMessage("Pick a .pnk kit archive. Raw profile.bin files are compiled automatically inside the app.")
-                .setPositiveButton("OK", null);
+        Sheet s = new Sheet(a).setTitle(a.getString(R.string.kit_import_kit_not_used))
+                .setMessage(a.getString(R.string.kit_import_pick_pnk))
+                .setPositiveButton(a.getString(R.string.common_ok), null);
         if (onDone != null) s.setOnDismissListener(d -> onDone.run());
         s.show();
     }
 
     /** What the player reads when a kit is not used: the library's own reason (pnk's error message), with a word of what to do for the few that need one */
-    static String userErrorMessage(String code, String message, Throwable error) {
-        if ("native_unavailable".equals(code)) return "This app build cannot read .pnk kits.";
-        if ("tier_gate".equals(code)) return "This kit is not signed.";
+    static String userErrorMessage(android.content.Context c, String code, String message, Throwable error) {
+        if ("native_unavailable".equals(code)) return c.getString(R.string.kit_import_native_unavailable);
+        if ("tier_gate".equals(code)) return c.getString(R.string.kit_import_not_signed);
         if ("needs_newer_app".equals(code)) {
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("newer app, (\\d[\\w.-]*) or later").matcher(message == null ? "" : message);   // (pnk-crates' sentence)
-            return "This kit needs " + (m.find() ? "Peanuts Native " + m.group(1) + " or newer" : "a newer app") + ". Update the app, then try again.";
+            return c.getString(R.string.kit_import_needs_newer_app, m.find() ? c.getString(R.string.kit_import_needs_newer_version, m.group(1)) : c.getString(R.string.kit_import_needs_newer_generic));
         }
-        if (message != null && !message.trim().isEmpty()) return "This kit was not used: " + message.trim();
-        if (error instanceof SecurityException) return "The app could not read the selected file.";
-        if (error instanceof IOException) return "This file could not be read or opened.";
-        return "This kit file could not be used.";
+        if (message != null && !message.trim().isEmpty()) return c.getString(R.string.kit_import_user_error, message.trim());
+        if (error instanceof SecurityException) return c.getString(R.string.kit_import_read_denied);
+        if (error instanceof IOException) return c.getString(R.string.kit_import_read_failed);
+        return c.getString(R.string.kit_import_file_failed);
     }
 
     /**
@@ -156,30 +155,30 @@ public final class KitImportUi {
     private static void ask(Activity a, Kits.Unsigned u, String file, Runnable then) {
         String game = u.adds ? u.name : Upstream.profiles().getOrDefault(u.titleId, u.name);
         StringBuilder m = new StringBuilder();
-        m.append("File: ").append(file == null ? "a kit file" : file).append('\n');
-        if (!u.version.isEmpty()) m.append("Version: ").append(u.version).append('\n');
-        if (!u.source.isEmpty()) m.append("Source: ").append(u.source).append('\n');
-        m.append("Game: ").append(game).append(" (").append(u.titleId).append(")\n");
+        m.append(a.getString(R.string.kit_import_label_file)).append(file == null ? a.getString(R.string.kit_import_a_kit_file) : file).append('\n');
+        if (!u.version.isEmpty()) m.append(a.getString(R.string.kit_import_label_version)).append(u.version).append('\n');
+        if (!u.source.isEmpty()) m.append(a.getString(R.string.kit_import_label_source)).append(u.source).append('\n');
+        m.append(a.getString(R.string.kit_import_label_game)).append(game).append(" (").append(u.titleId).append(")\n");
         m.append("SHA-256: ").append(u.sha256, 0, 12).append("…\n\n");
         m.append(u.adds ? "This app version does not include this game. The kit adds it, listed from the next start of the app. "
                 : "Builds of this game use this kit instead of the signed one, and may change how it plays. ");
         m.append(KitsUi.UNSIGNED_WARNING);
         android.content.Context app = a.getApplicationContext();
-        new Sheet(a).setTitle("Use an unsigned build kit?").setMessage(m)
-                .setPositiveButton("Use this kit", (d, w) -> new Thread(() -> {
+        new Sheet(a).setTitle(a.getString(R.string.kit_import_ask_unsigned)).setMessage(m)
+                .setPositiveButton(a.getString(R.string.kit_import_use_this_kit), (d, w) -> new Thread(() -> {
                     String err = null;
                     try { Kits.acceptUnsigned(app, u.sha256); } catch (IOException e) { err = e.getMessage(); }
                     String said = err;
                     a.runOnUiThread(() -> {
                         if (a.isFinishing() || a.isDestroyed()) { end(); return; }
-                        if (said != null) { Feel.refused(a); new Sheet(a).setTitle("Kit file not used").setMessage(said).setPositiveButton("OK", null).setOnDismissListener(x -> end()).show(); return; }
+                        if (said != null) { Feel.refused(a); new Sheet(a).setTitle(a.getString(R.string.kit_import_kit_not_used)).setMessage(said).setPositiveButton(a.getString(R.string.common_ok), null).setOnDismissListener(x -> end()).show(); return; }
                         Library.kitsChanged();   // the game's cover says Unsigned kit at once
-                        Toasts.makeText(a, u.adds ? "Unsigned build kit used. Close and open the app to see " + game + "." : "Unsigned build kit used. Builds of " + game + " use it.", Toast.LENGTH_LONG).show();
+                        Toasts.makeText(a, u.adds ? a.getString(R.string.kit_import_unsigned_adds, game) : a.getString(R.string.kit_import_unsigned_uses, game), Toast.LENGTH_LONG).show();
                         if (then != null) then.run();
                         end();
                     });
                 }, "kit-yes").start())
-                .setNegativeButton("Cancel", (d, w) -> { Kits.declineUnsigned(app, u.sha256); end(); })
+                .setNegativeButton(a.getString(R.string.common_cancel), (d, w) -> { Kits.declineUnsigned(app, u.sha256); end(); })
                 .setOnCancelListener(d -> { Kits.declineUnsigned(app, u.sha256); end(); })
                 .show();
     }

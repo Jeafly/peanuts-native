@@ -349,7 +349,7 @@ final class Prepare {
                     if (cancelled) break;   // the build is cancelled (below the loop), and nothing restarts: also when the run's end came in the same moment
                     if (!ended) {
                         log("prepare: the packer still ran the failed job " + RUN_END_MS / 1000 + " s after it failed: not trying anyway now");
-                        throw new BuildListener.Failure(dev.peanuts.app.PrepareText.failureSummary(STEP_TEXT[si], err, o.optString("error_detail")), BuildListener.TOOL_STOPPED);
+                        throw new BuildListener.Failure(dev.peanuts.app.PrepareTextUi.failureSummary(c, STEP_TEXT[si], err, o.optString("error_detail")), BuildListener.TOOL_STOPPED);
                     }
                     log("prepare: failed with the Try anyway fix (" + err + "): going on with the checks relaxed");
                     Object j = Upstream.jobRead(file);   // as the packer left it
@@ -367,7 +367,7 @@ final class Prepare {
                     continue;
                 }
                 String detail = o.optString("error_detail");
-                throw new BuildListener.Failure(dev.peanuts.app.PrepareText.failureSummary(STEP_TEXT[si], err, detail),
+                throw new BuildListener.Failure(dev.peanuts.app.PrepareTextUi.failureSummary(c, STEP_TEXT[si], err, detail),
                         BuildWatch.full(err, detail) ? BuildListener.OUT_OF_SPACE : BuildListener.TOOL_STOPPED);   // a full disk: the card's Free up space, then Retry
             }
             BuildPipeline.prepareStage(si, done, total);   // the Builds page's steps, and their times for BuildHistory
@@ -595,7 +595,7 @@ final class Prepare {
             }
             if (state.equals("failed")) {
                 String err = o.optString("error"), detail = o.optString("error_detail");
-                throw new BuildListener.Failure(dev.peanuts.app.PrepareText.failureSummary(STEP_TEXT[si], err, detail) + "\n" + MODS_AGAIN,
+                throw new BuildListener.Failure(dev.peanuts.app.PrepareTextUi.failureSummary(c, STEP_TEXT[si], err, detail) + "\n" + MODS_AGAIN,
                         BuildWatch.full(err, detail) ? BuildListener.OUT_OF_SPACE : BuildListener.TOOL_STOPPED);   // a full disk, as a build's
             }
             BuildPipeline.prepareStage(si, done, total);   // the Builds page's steps, and their times for BuildHistory

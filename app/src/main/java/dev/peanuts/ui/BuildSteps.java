@@ -8,6 +8,7 @@ import dev.peanuts.build.BuildPipeline;
 import dev.peanuts.build.BuildQueue;
 import dev.peanuts.build.BuildRequest;
 import dev.peanuts.build.BuildTime;
+import dev.peanuts.app.R;
 import dev.peanuts.build.ModBuildPipeline;
 
 import java.util.Map;
@@ -23,6 +24,14 @@ final class BuildSteps {
     /** The steps in the order a build runs them (BuildHistory's constants) */
     static final String[] NAMES = {"Importing the game", "Converting the game's code", "Finding the shaders", "Making shaders for this phone", "Finishing up",
             "Installing the companion"};
+
+    /** The canonical step names as resource IDs, for the display layer */
+    static final int[] NAME_IDS = {R.string.build_step_1, R.string.build_step_2, R.string.build_step_3, R.string.build_step_4, R.string.build_step_5, R.string.build_step_6};
+
+    /** Display names for the canonical step constants (BuildHistory's step indices) */
+    static String name(Context c, int step) {
+        return step >= 0 && step < NAME_IDS.length ? c.getString(NAME_IDS[step]) : "";
+    }
 
     /** What runs now */
     static final class Now {
@@ -88,10 +97,10 @@ final class BuildSteps {
     }
 
     /** "3 min", "Less than a minute" for a step's time; "" when it was not timed */
-    static String took(long ms) {
+    static String took(Context c, long ms) {
         if (ms < 0) return "";
-        if (ms < 60_000) return "Less than a minute";
-        return Math.round(ms / 60_000.0) + " min";
+        if (ms < 60_000) return c.getString(R.string.build_steps_less_minute);
+        return c.getString(R.string.build_steps_minutes, Math.round(ms / 60_000.0));
     }
 
     /** Whether the build runs this step (an import only for a game file that needs one, the companion only when one is installed after it) */
@@ -102,33 +111,33 @@ final class BuildSteps {
     }
 
     /** Why a build stopped, in a sentence a player reads first (its message's first line keeps the details) */
-    static String cause(String code, String message) {
+    static String cause(Context c, String code, String message) {
         String first = message == null ? "" : message.split("\n")[0].trim();
         if (code == null) code = "";
         switch (code) {
-            case BuildListener.CANCELLED: return first.startsWith("Paused") ? first : "Stopped by you. What it made so far is kept.";
-            case BuildListener.OUT_OF_SPACE: return first.isEmpty() ? "Not enough space. What it made so far is kept." : first;
-            case BuildListener.ADDON_MISSING: return first.isEmpty() ? "Its shaders need DLC that was not imported." : first;
-            case BuildListener.FILE_MISSING: return first.isEmpty() ? "A game file is no longer where it was found." : first;
-            case BuildListener.WRONG_VERSION: return first.isEmpty() ? "This game version is untested." : first;
-            default: return first.isEmpty() ? "The build stopped." : first;
+            case BuildListener.CANCELLED: return first.startsWith(c.getString(R.string.build_steps_paused_word)) ? first : c.getString(R.string.build_steps_cause_paused);
+            case BuildListener.OUT_OF_SPACE: return first.isEmpty() ? c.getString(R.string.build_steps_cause_space) : first;
+            case BuildListener.ADDON_MISSING: return first.isEmpty() ? c.getString(R.string.build_steps_cause_addon) : first;
+            case BuildListener.FILE_MISSING: return first.isEmpty() ? c.getString(R.string.build_steps_cause_file) : first;
+            case BuildListener.WRONG_VERSION: return first.isEmpty() ? c.getString(R.string.build_steps_cause_version) : first;
+            default: return first.isEmpty() ? c.getString(R.string.build_steps_cause_default) : first;
         }
     }
 
     /** The short cause beside a stopped build's name in a list */
-    static String shortCause(String code) {
+    static String shortCause(Context c, String code) {
         if (code == null) code = "";
         switch (code) {
-            case BuildListener.CANCELLED: return "Stopped by you";
-            case BuildListener.OUT_OF_SPACE: return "Stopped: not enough space";
-            case BuildListener.ADDON_MISSING: return "Stopped: its shaders need the DLC";
-            case BuildListener.FILE_MISSING: return "Stopped: a game file is gone";
-            case BuildListener.FILE_DAMAGED: return "Stopped: a game file cannot be read";
-            case BuildListener.WRONG_VERSION: return "Stopped: untested game version";
-            case BuildListener.INVALID_DUMP: return "Stopped: the game files cannot be used";
-            case BuildListener.VERSION_UNPLAYABLE: return "Stopped: it needs another game version";   // a guest Vulkan game's other version (#2184)
-            case BuildListener.STALLED: return "Stopped: it made no progress";
-            default: return "Stopped";
+            case BuildListener.CANCELLED: return c.getString(R.string.build_steps_short_cancelled);
+            case BuildListener.OUT_OF_SPACE: return c.getString(R.string.build_steps_short_space);
+            case BuildListener.ADDON_MISSING: return c.getString(R.string.build_steps_short_addon);
+            case BuildListener.FILE_MISSING: return c.getString(R.string.build_steps_short_file);
+            case BuildListener.FILE_DAMAGED: return c.getString(R.string.build_steps_short_damaged);
+            case BuildListener.WRONG_VERSION: return c.getString(R.string.build_steps_short_version);
+            case BuildListener.INVALID_DUMP: return c.getString(R.string.build_steps_short_invalid);
+            case BuildListener.VERSION_UNPLAYABLE: return c.getString(R.string.build_steps_short_needs_version);   // a guest Vulkan game's other version (#2184)
+            case BuildListener.STALLED: return c.getString(R.string.build_steps_short_stalled);
+            default: return c.getString(R.string.build_steps_short_default);
         }
     }
 }
