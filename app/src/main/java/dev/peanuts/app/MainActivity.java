@@ -528,7 +528,7 @@ public final class MainActivity extends Activity {
         boolean ov = Prefs.overlay(this);
         if (overlayRow.toggle.isChecked() != ov) overlayRow.toggle.setChecked(ov);
         int level = dev.peanuts.overlay.HudSettings.level(this);
-        overlayRow.value(dev.peanuts.overlay.HudSettings.LEVELS[level] + (level == dev.peanuts.overlay.HudSettings.CUSTOM ? getString(R.string.home_overlay_lines, dev.peanuts.overlay.HudSettings.count(this)) : ""));
+        overlayRow.value(getString(dev.peanuts.overlay.HudSettings.LEVELS[level]) + (level == dev.peanuts.overlay.HudSettings.CUSTOM ? getString(R.string.home_overlay_lines, dev.peanuts.overlay.HudSettings.countInt(this)) : ""));
         resRow.value(resLabel());
         capRow.value(capLabel(Prefs.fpsCap(this)));
         upsRow.value(GameUpscaler.MODES[GameUpscaler.mode(this)]);

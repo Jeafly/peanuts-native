@@ -735,7 +735,9 @@ final class SidePanel extends FrameLayout {
             row[1].setVisibility(i == dev.peanuts.overlay.HudSettings.CUSTOM ? VISIBLE : GONE);
             row[2].setVisibility(i > 0 ? VISIBLE : GONE);
         };
-        row[0] = k.notches(ID_OVERLAY, "overlay", "Performance overlay", help[level], dev.peanuts.overlay.HudSettings.LEVELS, level, i -> dev.peanuts.overlay.HudSettings.LEVELS[i], i -> {
+        String[] overlayLevels = new String[dev.peanuts.overlay.HudSettings.LEVELS.length];
+        for (int i = 0; i < overlayLevels.length; i++) overlayLevels[i] = act.getString(dev.peanuts.overlay.HudSettings.LEVELS[i]);
+        row[0] = k.notches(ID_OVERLAY, "overlay", "Performance overlay", help[level], overlayLevels, level, i -> overlayLevels[i], i -> {
             dev.peanuts.overlay.HudSettings.level(act, i);
             row[0].help(help[i]);
             row[1].value(overlayLines());
@@ -758,7 +760,7 @@ final class SidePanel extends FrameLayout {
             k.toggle(0, "companion", "Also on the bottom screen", "The companion gets the same filter.", CrtFilter.bottom(act), on -> CrtFilter.bottom(act, on));
     }
 
-    private String overlayStyle() { return dev.peanuts.overlay.HudSettings.STYLE_NAMES[dev.peanuts.overlay.HudSettings.style(act)]; }
+    private String overlayStyle() { return act.getString(dev.peanuts.overlay.HudSettings.STYLE_NAMES[dev.peanuts.overlay.HudSettings.style(act)]); }
     private String overlayLines() { return dev.peanuts.overlay.HudSettings.count(act); }
 
     /** Picture: Fit / Stretch / Fill and the size (GameActivity.picture: live through DM_CTL, kept for this game), then the position on this screen (TouchControls) */

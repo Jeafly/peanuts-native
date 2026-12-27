@@ -33,7 +33,7 @@ public final class OverlayLook {
         View[] s = new View[HudSettings.STYLE_NAMES.length];
         for (int i = 0; i < s.length; i++) {
             int k = i;
-            s[i] = style(a, i, HudSettings.STYLE_NAMES[i]);
+            s[i] = style(a, i, a.getString(HudSettings.STYLE_NAMES[i]));
             s[i].setOnClickListener(v -> { MenuFeel.select(v); HudSettings.style(a, k); for (int j = 0; j < s.length; j++) chosen(s[j], j == k); });
             chosen(s[i], i == HudSettings.style(a));
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, Look.dp(a, 64), 1);
@@ -46,15 +46,15 @@ public final class OverlayLook {
         place.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout words = new LinearLayout(a);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Pop.text(a, "Position", 15, Look.TEXT), now = Pop.text(a, HudSettings.SPOT_NAMES[HudSettings.spot(a)], 13, Look.QUIET);
+        TextView t = Pop.text(a, "Position", 15, Look.TEXT), now = Pop.text(a, a.getString(HudSettings.SPOT_NAMES[HudSettings.spot(a)]), 13, Look.QUIET);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         words.addView(t);
         words.addView(now);
         place.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Spot spot = new Spot(a, HudSettings.spot(a), i -> { HudSettings.spot(a, i); now.setText(HudSettings.SPOT_NAMES[i]); });
+        Spot spot = new Spot(a, HudSettings.spot(a), i -> { HudSettings.spot(a, i); now.setText(a.getString(HudSettings.SPOT_NAMES[i])); });
         place.addView(spot, new LinearLayout.LayoutParams(Look.dp(a, 128), Look.dp(a, 72)));
         body.add(place, 12);
-        String[] sizes = HudSettings.sizeNames();
+        String[] sizes = HudSettings.sizeNames(a);
         body.row(new Row(a, "resize", "Size", 1, 0).slider(sizes, sizes.length - 1, HudSettings.sizeStep(a), i -> sizes[i], i -> HudSettings.sizeStep(a, i)));
         if (dev.peanuts.companion.Companion.hasSecondDisplay(a))
             body.row(new Row(a, "companion", "Hide while the bottom screen shows stats", 1, 0).toggle(HudSettings.hidesForStats(a), on -> HudSettings.hidesForStats(a, on)));
@@ -67,8 +67,8 @@ public final class OverlayLook {
     public static void lines(Activity a, Runnable closed) {
         Sheet.Body body = new Sheet.Body(a);
         Row first = null;
-        for (String[] l : HudSettings.lines(a)) {
-            Row r = new Row(a, l[2], l[1], 1, 0).toggle(HudSettings.line(a, l[0]), on -> HudSettings.line(a, l[0], on));
+        for (Object[] l : HudSettings.lines(a)) {
+            Row r = new Row(a, (String) l[2], a.getString((Integer) l[1]), 1, 0).toggle(HudSettings.line(a, (String) l[0]), on -> HudSettings.line(a, (String) l[0], on));
             body.row(r);
             if (first == null) first = r;
         }
@@ -137,7 +137,7 @@ public final class OverlayLook {
             say();
         }
 
-        private void say() { setContentDescription("Position"); setStateDescription(HudSettings.SPOT_NAMES[at]); }
+        private void say() { setContentDescription("Position"); setStateDescription(getContext().getString(HudSettings.SPOT_NAMES[at])); }
 
         void picture(Bitmap b) { game = b; invalidate(); }
 

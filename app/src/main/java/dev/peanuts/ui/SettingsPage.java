@@ -1087,10 +1087,10 @@ public final class SettingsPage {
         e.key = row;
         e.icon = iconNow(row);
         e.title = x.title;
-        e.place = SettingsHelp.place(x.place.section);
+        e.place = SettingsHelpText.place(a, x.place.section);
         SettingsHelp.Help h = SettingsHelp.of(x.title);
-        e.text = h != null ? h.text : "";
-        e.deflt = h != null ? h.deflt : null;
+        e.text = SettingsHelpText.text(a, h);
+        e.deflt = SettingsHelpText.deflt(a, h);
         TextView v = value(row);
         e.value = v != null && v.getVisibility() == View.VISIBLE ? v.getText() : null;
         android.widget.Switch sw = toggle(row);

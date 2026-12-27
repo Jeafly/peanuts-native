@@ -1,6 +1,8 @@
 package dev.peanuts.overlay;
 
 import android.content.Context;
+
+import dev.peanuts.app.R;
 import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.CheckBox;
@@ -80,7 +82,7 @@ public final class HudSettings {
     // ---- The in-game menu's rows (dev.peanuts.app.SidePanel): the overlay as one slider, and its look
 
     /** The slider's places: the overlay off, a preset, or the player's own lines */
-    public static final String[] LEVELS = {"Off", "Minimal", "Normal", "Full", "Custom"};
+    public static final int[] LEVELS = {R.string.settings_state_off, R.string.hud_level_minimal, R.string.hud_level_normal, R.string.hud_level_full, R.string.hud_level_custom};
     private static final String[] PRESETS = {"minimal", "normal", "full", "custom"};
     public static final int CUSTOM = 4;
     private static final String OWN = "overlay_own";   // and overlay_own_<line>: Custom's lines while a preset is on
@@ -125,19 +127,21 @@ public final class HudSettings {
     /** Whether a preset's lines hold k: the generator comes with its frame rate, both memory lines with "memory"; 1% low and the frame time it names itself */
     static boolean in(Set<String> on, String k) { return on.contains(k) || on.contains("fg".equals(k) ? "fps" : "gamemem".equals(k) || "ram".equals(k) ? "memory" : k); }
 
-    /** Every line each style can show, in its order: key, name, icon (pi_<name>) */
-    private static final String[][] PILL_LINES = {{"fps", "Frame rate", "gauge"}, {"graph", "Frame time graph", "pie"}, {"low", "1% low", "aim"}, {"soc", "Temperature", "temp"}, {"battery", "Battery", "battery"},
-            {"power", "Power", "usb"}, {"ram", "Memory in use", "memory"}, {"tag", "Build tag", "info"}};
-    private static final String[][] TABLE_LINES = {{"fps", "Frame rate", "gauge"}, {"graph", "Frame time graph", "pie"}, {"fg", "Frame generation", "frame-gen"}, {"low", "1% low", "aim"}, {"frame", "Frame time", "timing"},
-            {"gpu", "GPU load and clock", "gpu"}, {"cpu", "CPU clock", "cpu"}, {"soc", "Temperature", "temp"}, {"power", "Power", "usb"}, {"battery", "Battery", "battery"}, {"gamemem", "Memory of the game", "game"},
-            {"ram", "Memory in use", "memory"}, {"driver", "GPU driver", "driver"}, {"tag", "Build tag", "info"}};
-    private static final String[][] CLASSIC_LINES = {{"throttle", "Heat dot", "temp"}, {"fps", "Frame rate and frame time", "gauge"}, {"gpu", "GPU load and clock", "gpu"}, {"cpu", "CPU clocks", "cpu"},
-            {"soc", "Temperature", "temp"}, {"battery", "Battery", "battery"}, {"power", "Power, beside the battery", "usb"}, {"memory", "Memory", "memory"}, {"tag", "Build tag", "info"}};
+    /** Every line each style can show, in its order: key, name resource, icon (pi_<name>) */
+    private static final Object[][] PILL_LINES = {{"fps", R.string.hud_line_frame_rate, "gauge"}, {"graph", R.string.hud_line_frame_time_graph, "pie"}, {"low", R.string.hud_line_1pct_low, "aim"}, {"soc", R.string.hud_line_temperature, "temp"}, {"battery", R.string.hud_line_battery, "battery"},
+            {"power", R.string.hud_line_power, "usb"}, {"ram", R.string.hud_line_memory_in_use, "memory"}, {"tag", R.string.hud_line_build_tag, "info"}};
+    private static final Object[][] TABLE_LINES = {{"fps", R.string.hud_line_frame_rate, "gauge"}, {"graph", R.string.hud_line_frame_time_graph, "pie"}, {"fg", R.string.hud_line_frame_generation, "frame-gen"}, {"low", R.string.hud_line_1pct_low, "aim"}, {"frame", R.string.hud_line_frame_time, "timing"},
+            {"gpu", R.string.hud_line_gpu_load_clock, "gpu"}, {"cpu", R.string.hud_line_cpu_clock, "cpu"}, {"soc", R.string.hud_line_temperature, "temp"}, {"power", R.string.hud_line_power, "usb"}, {"battery", R.string.hud_line_battery, "battery"}, {"gamemem", R.string.hud_line_game_memory, "game"},
+            {"ram", R.string.hud_line_memory_in_use, "memory"}, {"driver", R.string.hud_line_gpu_driver, "driver"}, {"tag", R.string.hud_line_build_tag, "info"}};
+    private static final Object[][] CLASSIC_LINES = {{"throttle", R.string.hud_line_heat_dot, "temp"}, {"fps", R.string.hud_line_frame_rate_and_time, "gauge"}, {"gpu", R.string.hud_line_gpu_load_clock, "gpu"}, {"cpu", R.string.hud_line_cpu_clocks, "cpu"},
+            {"soc", R.string.hud_line_temperature, "temp"}, {"battery", R.string.hud_line_battery, "battery"}, {"power", R.string.hud_line_power_beside_battery, "usb"}, {"memory", R.string.hud_line_memory, "memory"}, {"tag", R.string.hud_line_build_tag, "info"}};
 
     /** The lines Custom chooses from in the style that is on */
-    public static String[][] lines(Context c) { int s = style(c); return s == 0 ? PILL_LINES : s == 1 ? TABLE_LINES : CLASSIC_LINES; }
+    public static Object[][] lines(Context c) { int s = style(c); return s == 0 ? PILL_LINES : s == 1 ? TABLE_LINES : CLASSIC_LINES; }
     /** How many are on, "9 of 14" */
-    public static String count(Context c) { int on = 0; for (String[] l : lines(c)) if (line(c, l[0])) on++; return on + " of " + lines(c).length; }
+    public static int countInt(Context c) { int on = 0; for (Object[] l : lines(c)) if (line(c, (String) l[0])) on++; return on; }
+    /** How many are on, "9 of 14" */
+    public static String count(Context c) { return c.getString(R.string.hud_count, countInt(c), lines(c).length); }
     public static boolean line(Context c, String key) { return "tag".equals(key) ? Hud.tagOn(c) : Hud.item(c, key); }
     public static void line(Context c, String key, boolean on) {
         SharedPreferences.Editor e = prefs(c).edit();
@@ -145,17 +149,18 @@ public final class HudSettings {
         e.putBoolean("overlay_" + key, on).commit();
     }
 
-    public static final String[] STYLES = {"pill", "table", "classic"}, STYLE_NAMES = {"Pill", "Table", "Classic"};
+    public static final String[] STYLES = {"pill", "table", "classic"};
+    public static final int[] STYLE_NAMES = {R.string.hud_style_pill, R.string.hud_style_table, R.string.hud_style_classic};
     public static int style(Context c) { return Math.max(0, Arrays.asList(STYLES).indexOf(Hud.style(prefs(c)))); }
     public static void style(Context c, int i) { prefs(c).edit().putString(Hud.STYLE, STYLES[i]).commit(); }
     /** The place: 0..5, the top row's left, centre and right, then the bottom row's */
     private static final String[] SPOTS = {"tl", "tc", "tr", "bl", "bc", "br"};
-    public static final String[] SPOT_NAMES = {"Top left", "Top centre", "Top right", "Bottom left", "Bottom centre", "Bottom right"};
+    public static final int[] SPOT_NAMES = {R.string.hud_spot_top_left, R.string.hud_spot_top_centre, R.string.hud_spot_top_right, R.string.hud_spot_bottom_left, R.string.hud_spot_bottom_centre, R.string.hud_spot_bottom_right};
     public static int spot(Context c) { return Math.max(0, Arrays.asList(SPOTS).indexOf(Hud.corner(prefs(c)))); }
     public static void spot(Context c, int i) { prefs(c).edit().putString(Hud.CORNER, SPOTS[i]).commit(); }
     public static int sizeStep(Context c) { int v = prefs(c).getInt(Hud.SCALE, 100), at = 1; for (int i = 0; i < SIZES.length; i++) if (SIZES[i] == v) at = i; return at; }
     public static void sizeStep(Context c, int i) { prefs(c).edit().putInt(Hud.SCALE, SIZES[i]).commit(); }
-    public static String[] sizeNames() { String[] n = new String[SIZES.length]; for (int i = 0; i < n.length; i++) n[i] = SIZES[i] + "%"; return n; }
+    public static String[] sizeNames(Context c) { String[] n = new String[SIZES.length]; for (int i = 0; i < n.length; i++) n[i] = c.getString(R.string.hud_size_value, SIZES[i]); return n; }
     /** Hidden while the bottom screen shows the stats page */
     public static boolean hidesForStats(Context c) { return prefs(c).getBoolean(Hud.HIDE_FOR_STATS, true); }
     public static void hidesForStats(Context c, boolean on) { prefs(c).edit().putBoolean(Hud.HIDE_FOR_STATS, on).commit(); }
@@ -169,22 +174,22 @@ public final class HudSettings {
         CheckBox master = (CheckBox) box.getChildAt(0);
         final Runnable[] sync = new Runnable[1];
         // Style before Preset: a preset's lines, and Custom's switches, depend on the style
-        choice(c, box, "Style", STYLE_NAMES, STYLES, () -> Hud.style(p), v -> { p.edit().putString(Hud.STYLE, v).commit(); sync[0].run(); }, ID + 10);
-        choice(c, box, "Preset", new String[] {"Minimal", "Normal", "Full", "Custom"}, PRESETS, () -> Hud.preset(p),
+        choice(c, box, c.getString(R.string.hud_style), STYLE_NAMES, STYLES, () -> Hud.style(p), v -> { p.edit().putString(Hud.STYLE, v).commit(); sync[0].run(); }, ID + 10);
+        choice(c, box, c.getString(R.string.hud_preset), new int[] {R.string.hud_level_minimal, R.string.hud_level_normal, R.string.hud_level_full, R.string.hud_level_custom}, PRESETS, () -> Hud.preset(p),
                 v -> { level(c, 1 + Arrays.asList(PRESETS).indexOf(v)); master.setChecked(true); sync[0].run(); }, ID);
         // Custom: one "Items  9 of 14" row; a tap opens the switches of the style that is on (closed on each build). All three styles' switches are in the box from the start,
         // as the sheet styles them when it shows; a tap writes, so a line that follows another (PARENT) stays unset until the player sets it
         TextView[] count = new TextView[1];
         boolean[] open = {false};
         View itemsRow = itemsRow(c, box, count, () -> { open[0] = !open[0]; sync[0].run(); });
-        String[][][] all = {PILL_LINES, TABLE_LINES, CLASSIC_LINES};
+        Object[][][] all = {PILL_LINES, TABLE_LINES, CLASSIC_LINES};
         CheckBox[][] boxes = new CheckBox[all.length][];
         for (int s = 0; s < all.length; s++) {
             boxes[s] = new CheckBox[all[s].length];
             for (int i = 0; i < all[s].length; i++) {
-                String key = all[s][i][0];
+                String key = (String) all[s][i][0];
                 CheckBox b = boxes[s][i] = new CheckBox(c);
-                b.setText(all[s][i][1]);
+                b.setText(c.getString((Integer) all[s][i][1]));
                 b.setOnClickListener(v -> { line(c, key, b.isChecked()); sync[0].run(); });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                 lp.leftMargin = Math.round(24 * c.getResources().getDisplayMetrics().density);
@@ -192,24 +197,24 @@ public final class HudSettings {
             }
         }
         // Position: the corner code is its row (t / b) and its column (l / c / r), two short tracks like the picture's Top / Centre / Bottom
-        choice(c, box, "Position", new String[] {"Top", "Bottom"}, new String[] {"t", "b"}, () -> Hud.corner(p).substring(0, 1),
+        choice(c, box, c.getString(R.string.hud_position), new int[] {R.string.hud_top, R.string.hud_bottom}, new String[] {"t", "b"}, () -> Hud.corner(p).substring(0, 1),
                 v -> p.edit().putString(Hud.CORNER, v + Hud.corner(p).charAt(1)).apply(), ID + 20);
-        choice(c, box, null, new String[] {"Left", "Centre", "Right"}, new String[] {"l", "c", "r"}, () -> Hud.corner(p).substring(1),
+        choice(c, box, null, new int[] {R.string.hud_left, R.string.hud_centre, R.string.hud_right}, new String[] {"l", "c", "r"}, () -> Hud.corner(p).substring(1),
                 v -> p.edit().putString(Hud.CORNER, Hud.corner(p).charAt(0) + v).apply(), ID + 30);
         size(c, box, p);
-        choice(c, box, "With bottom stats", new String[] {"Hide", "Show"}, new String[] {"hide", "show"}, () -> p.getBoolean(Hud.HIDE_FOR_STATS, true) ? "hide" : "show",
+        choice(c, box, c.getString(R.string.hud_with_bottom_stats), new int[] {R.string.hud_hide, R.string.hud_show}, new String[] {"hide", "show"}, () -> p.getBoolean(Hud.HIDE_FOR_STATS, true) ? "hide" : "show",
                 v -> p.edit().putBoolean(Hud.HIDE_FOR_STATS, v.equals("hide")).apply(), ID + 40);
         sync[0] = () -> {
             boolean custom = "custom".equals(Hud.preset(p));
             int style = style(c), on = 0;
             for (int s = 0; s < all.length; s++) for (int i = 0; i < all[s].length; i++) {
-                boolean set = line(c, all[s][i][0]);
+                boolean set = line(c, (String) all[s][i][0]);
                 boxes[s][i].setChecked(set);
                 boxes[s][i].setVisibility(custom && open[0] && s == style ? View.VISIBLE : View.GONE);
                 if (s == style && set) on++;
             }
             itemsRow.setVisibility(custom ? View.VISIBLE : View.GONE);
-            count[0].setText(on + " of " + all[style].length + (open[0] ? " \u25BE" : " \u25B8"));
+            count[0].setText(c.getString(R.string.hud_count_expand, on, all[style].length, open[0] ? "\u25BE" : "\u25B8"));
         };
         sync[0].run();
     }
@@ -224,9 +229,9 @@ public final class HudSettings {
         int cur = p.getInt(Hud.SCALE, 100), at = 1;
         for (int i = 0; i < SIZES.length; i++) if (SIZES[i] == cur) at = i;
         bar.setProgress(at);
-        label.setText("Size " + SIZES[at] + "%");
+        label.setText(c.getString(R.string.hud_size, SIZES[at]));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { label.setText("Size " + SIZES[v] + "%"); p.edit().putInt(Hud.SCALE, SIZES[v]).apply(); }
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { label.setText(c.getString(R.string.hud_size, SIZES[v])); p.edit().putInt(Hud.SCALE, SIZES[v]).apply(); }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
@@ -253,7 +258,7 @@ public final class HudSettings {
         TextView name = new TextView(c), val = new TextView(c);
         for (TextView t : new TextView[] {name, val}) { t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textPx); t.setSingleLine(true); }
         name.setTextColor(textColor);
-        name.setText("Items");
+        name.setText(c.getString(R.string.hud_items));
         val.setTextColor(0xFFFFD54F);   // the panel's accent (SidePanel.FOCUS)
         row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(val, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -270,7 +275,7 @@ public final class HudSettings {
      * A label (none when null) and a horizontal radio group, one button a choice, like the picture's Fit / Stretch: the side panel draws it as a segmented
      * track (PanelPolish.segmented, up to 4 choices)
      */
-    private static void choice(Context c, LinearLayout box, String title, String[] names, String[] values, Cur cur, Pick pick, int id) {
+    private static void choice(Context c, LinearLayout box, String title, int[] names, String[] values, Cur cur, Pick pick, int id) {
         if (title != null) {
             TextView t = new TextView(c);
             t.setText(title);
@@ -282,7 +287,7 @@ public final class HudSettings {
         for (int i = 0; i < names.length; i++) {
             RadioButton b = new RadioButton(c);
             b.setId(id + i);
-            b.setText(names[i]);
+            b.setText(c.getString(names[i]));
             g.addView(b);
         }
         g.check(id + at);
