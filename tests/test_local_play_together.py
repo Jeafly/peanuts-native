@@ -122,7 +122,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('f.txt.version == RoomTxt.VERSION && f.txt.titleId != null && f.txt.titleId.equalsIgnoreCase(titleId)', n)   # whatever version or mods
 
     def test_hotspot_guide_from_the_hotspot_sentence(self):
-        self.assertIn('LocalPage.note(a, "info", LocalText.HOTSPOT, v -> hotspot(a))', src('PlayTogether.java'))
+        self.assertIn('LocalPage.note(a, "info", LocalTextUi.get(a, LocalText.HOTSPOT), v -> hotspot(a))', src('PlayTogether.java'))
 
     def test_beacon_in_the_game_process(self):
         s = src('LocalStart.java')
@@ -156,17 +156,17 @@ class Controller(unittest.TestCase):
     def test_each_page_has_the_boards_buttons(self):
         t = src('PlayTogether.java')
         host = body(t, 'private static void host(', '\n    }\n')
-        self.assertIn('p.button(p.keys, "A", LocalText.START, PUi.Kind.PRIMARY', host)          # P2, T4
-        self.assertIn('if (p.wide) p.button(p.keys, "X", LocalText.RENAME', host)               # T4
+        self.assertIn('p.button(p.keys, "A", LocalTextUi.get(a, LocalText.START), PUi.Kind.PRIMARY', host)          # P2, T4
+        self.assertIn('if (p.wide) p.button(p.keys, "X", LocalTextUi.get(a, LocalText.RENAME)', host)               # T4
         self.assertIn('p.backButton(p.keys);', host)                                            # B
-        self.assertIn('link(a, LocalText.CHANGE, ', host)                                       # P2's Change
+        self.assertIn('link(a, LocalTextUi.get(a, LocalText.CHANGE), ', host)                                       # P2's Change
         join = body(t, 'private static void join(', '\n    }\n')
-        self.assertIn('p.button(code, "A", LocalText.JOIN_BUTTON, PUi.Kind.PRIMARY', join)      # P4
-        self.assertIn('p.button(p.keys, "Y", LocalText.CODE_BUTTON, PUi.Kind.TONAL', join)      # P3
-        self.assertIn('p.button(p.keys, "A", LocalText.START_AND_JOIN, PUi.Kind.PRIMARY', join) # T3
-        self.assertIn('p.button(p.keys, "Y", LocalText.CODE_SHORT, PUi.Kind.TONAL', join)       # T3
+        self.assertIn('p.button(code, "A", LocalTextUi.get(a, LocalText.JOIN_BUTTON), PUi.Kind.PRIMARY', join)      # P4
+        self.assertIn('p.button(p.keys, "Y", LocalTextUi.get(a, LocalText.CODE_BUTTON), PUi.Kind.TONAL', join)      # P3
+        self.assertIn('p.button(p.keys, "A", LocalTextUi.get(a, LocalText.START_AND_JOIN), PUi.Kind.PRIMARY', join) # T3
+        self.assertIn('p.button(p.keys, "Y", LocalTextUi.get(a, LocalText.CODE_SHORT), PUi.Kind.TONAL', join)       # T3
         room = body(t, 'private static void room(', '\n    }\n')
-        self.assertIn('p.button(p.keys, "A", LocalText.START, PUi.Kind.PRIMARY', room)          # P7
+        self.assertIn('p.button(p.keys, "A", LocalTextUi.get(a, LocalText.START), PUi.Kind.PRIMARY', room)          # P7
         self.assertIn('p.backButton(p.keys);', room)
         self.assertIn('p.backButton(p.keys);', body(t, 'static void hotspot(', '\n    }\n'))   # P10
         self.assertIn('LocalPage.keys(d[0]);', body(t, 'static void sheet(', '\n    }\n'))     # P1: B closes
@@ -192,15 +192,19 @@ class Controller(unittest.TestCase):
         details = body(p, 'private static final class Details', '\n    }\n')
         show = body(details, 'void show(', '\n        }\n')
         self.assertLess(show.index('if (r.open()) {'), show.index('RoomBrowser.reachable(r.host, r.port)'))   # T3's focus probe only for an open room
-        self.assertIn('} else PUi.add(box, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name)), 8);', show)
+        self.assertIn('} else PUi.add(box, PUi.small(a, LocalTextUi.get(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name))), 8);', show)
         pick = body(p, 'void pick() {', '\n        }\n')
         self.assertLess(pick.index('if (!r.open()) {'), pick.index('p.busy(true);'))   # T3's A: no probe, no wait
         self.assertIn('if (to != null) start(a, p, g, to, p::close);', pick)
         room = body(p, 'private static void room(', '\n    }\n')
-        self.assertIn('if (reached) PUi.add(card, LocalPage.check(a, LocalText.REACHED, LocalText.JUST_NOW), 12);', room)
-        self.assertIn('else PUi.add(card, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name)), 12);', room)
+        self.assertIn('if (reached) PUi.add(card, LocalPage.check(a, LocalTextUi.get(a, LocalText.REACHED), LocalTextUi.get(a, LocalText.JUST_NOW)), 12);', room)
+        self.assertIn('else PUi.add(card, PUi.small(a, LocalTextUi.get(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name))), 12);', room)
         self.assertIn('room(a, g, list, RoomsView.find(list, to.host(), to.port), true, to, closeJoin)', p)   # a code that answered is reached
-        self.assertIn('.setNeutralButton(a.getString(R.string.local_start_and_join), (x, w) -> start(a, p, g, to, closeJoin))', p)   # a code that does not answer keeps its choice
+        self.assertIn('.setNeutralButton(a.getString(R.string.local_start_anyway), (x, w) -> start(a, p, g, to, closeJoin))', p)   # a code that does not answer keeps its choice
+        self.assertIn('.setMessage(LocalTextUi.get(a, LocalText.REACH))', p)   # canonical text is display-mapped, not shown raw
+        self.assertIn('.setPositiveButton(LocalTextUi.get(a, LocalText.TRY_AGAIN)', p)
+        self.assertIn('.setNegativeButton(LocalTextUi.get(a, LocalText.BACK), null)', p)
+        self.assertNotIn('R.string.local_start_and_join), (x, w) -> start(a, p, g, to, closeJoin)', p)   # "Start anyway" is its own key
 
 
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')

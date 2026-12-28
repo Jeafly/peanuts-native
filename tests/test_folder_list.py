@@ -93,6 +93,14 @@ class Keep(unittest.TestCase):
         self.assertIn('<string name="folder_kind_remove_note">Remove takes the folder off the list. The files in it stay where they are.</string>', en)
         self.assertIn('<string name="folder_kind_remove_note">', zh)
         self.assertNotRegex(folders, r'\.delete\(\)', 'removing a folder never deletes a file')
+        kinds = (FOLDERS / 'FolderKinds.java').read_text(encoding='utf-8')
+        # the saves and frontend kinds override the display forms too, so their sheet text is not canonical English
+        for key in ('folder_kinds_remove_note_saves', 'folder_kinds_remove_note_frontend', 'folder_kinds_access_need_saves',
+                    'folder_kinds_access_need_frontend', 'folder_kinds_turn_off_saves_message', 'folder_kinds_turn_off_frontend_message',
+                    'folder_kinds_saves_none_yet', 'folder_kinds_media_state_none'):
+            self.assertIn('R.string.' + key, kinds, key)
+        self.assertIn('removeLabel(Context c)', kinds)
+        self.assertIn('aboutText(c, 3, SAVES.about)', kinds)   # sheetLine shows the packed about, not the canonical one
 
 
 class Text(unittest.TestCase):

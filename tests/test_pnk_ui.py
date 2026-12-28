@@ -186,7 +186,7 @@ class UpdateBadges(unittest.TestCase):
         self.assertIn('if (!k.building && st == NO_PROFILE && !feedFresh)', lib)
         self.assertIn('if (!feedNewerApp)', lib)
         self.assertIn('private void askPnkInstall(Row r, dev.peanuts.build.PnkFeedClient.FeedEntry fe)', lib)
-        self.assertIn('.setTitle(a.getString(R.string.library_kit_available, r.name()))', lib)
+        self.assertIn('.setTitle(a.getString(R.string.library_kit_available_for, r.name()))', lib)
         self.assertIn('.setPositiveButton(R.string.library_get_kit, (x, w) -> KitsUi.downloadPnkUpdate(a, fe, this::kits))', lib)
         self.assertIn('if (feedFresh) return a.getString(R.string.library_get_kit);', lib)
         self.assertIn('k.primary = tap;', lib)
@@ -254,7 +254,7 @@ class UpdateBadges(unittest.TestCase):
         self.assertIn('KitsUi.updateSyncButtons();', lib)
 
         panel = read_ui('BottomPanel.java')
-        self.assertIn('!"Kit available".equals(k.state)', panel)
+        self.assertIn('!c.getString(R.string.library_kit_available).equals(k.state)', panel)
 
         sheet = read_ui('GameSheet.java')
         self.assertIn('private static boolean feedEntryChanged(', sheet)

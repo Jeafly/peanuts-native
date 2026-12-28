@@ -455,7 +455,7 @@ public final class SettingsPage {
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
         for (String[] f : facts) {
             if (b.length() > 0) b.append('\n');
-            b.append(a.getString(R.string.settings_fact_pair, f[0], "")).append(' ');
+            b.append(a.getString(R.string.settings_fact_pair, SettingsText.get(a, f[0]), "")).append(' ');   // glance words are canonical; already-localized ones pass through
             int at = b.length();
             b.append(f[1]);
             boolean missing = f.length > 2;
@@ -523,7 +523,7 @@ public final class SettingsPage {
         String heading = null;
         for (int i = 0; i < content.getChildCount(); i++) {
             View v = content.getChildAt(i);
-            if (v instanceof TextView && v.isAccessibilityHeading()) { heading = String.valueOf(((TextView) v).getText()).trim(); continue; }
+            if (v instanceof TextView && v.isAccessibilityHeading()) { heading = SettingsText.canonical(content.getContext(), String.valueOf(((TextView) v).getText()).trim()); continue; }   // canonical: place()/ofHeading() match English names
             if (!(v instanceof LinearLayout) || ((LinearLayout) v).getOrientation() != LinearLayout.VERTICAL) continue;   // the header (a row), the hint line
             LinearLayout card = (LinearLayout) v;
             List<View> kids = new ArrayList<>();
@@ -534,7 +534,7 @@ public final class SettingsPage {
             card.removeAllViews();
             Item last = null;
             for (View k : kids) {
-                String t = title(k);
+                String t = title(k) == null ? null : SettingsText.canonical(content.getContext(), title(k));   // canonical title for place()/order()/icon(); the row shows its localized text
                 if (t != null) { last = new Item(k, t, heading); out.add(last); }
                 else if (last != null) last.after.add(k);
             }
@@ -586,7 +586,7 @@ public final class SettingsPage {
         if (x == null) return null;
         TextView v = value(row);
         android.widget.Switch sw = toggle(row);
-        String i = SettingsSections.icon(x.place, x.title, v != null ? v.getText() : null, sw != null ? sw.isChecked() : null);
+        String i = SettingsSections.icon(x.place, x.title, v != null ? SettingsText.canonicalValue(owner, v.getText()) : null, sw != null ? sw.isChecked() : null);   // BY_VALUE starts are canonical
         return i != null ? i : icon(x.place.section);
     }
 
@@ -1011,6 +1011,7 @@ public final class SettingsPage {
      */
     static void adopt(View row, String title) {
         if (pane == null || owner == null || owner != row.getContext()) return;
+        title = SettingsText.canonical(owner, title);   // canonical, as collect() gives
         SettingsSections.Place p = SettingsSections.place(title, "Library");
         likeUpstream(row);
         places.put(row, new Explained(title, p));
@@ -1086,7 +1087,7 @@ public final class SettingsPage {
         BottomScreen.Explain e = new BottomScreen.Explain();
         e.key = row;
         e.icon = iconNow(row);
-        e.title = x.title;
+        e.title = SettingsText.rowTitle(a, x.title);
         e.place = SettingsHelpText.place(a, x.place.section);
         SettingsHelp.Help h = SettingsHelp.of(x.title);
         e.text = SettingsHelpText.text(a, h);
@@ -1121,7 +1122,7 @@ public final class SettingsPage {
         e.icon = icon(s);
         e.title = SettingsText.label(a, s);
         if (s.key.equals("about")) e.cracked = Cracked.total(a);   // About: Peanuts cracked, big
-        e.place = "Settings";
+        e.place = a.getString(R.string.home_settings);
         e.text = SettingsText.line(a, s);
         e.rows = new ArrayList<>();
         LinearLayout page = pages.get(key);

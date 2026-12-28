@@ -3480,7 +3480,7 @@ public final class Library {
     /** Sheet for a compatible .pnk kit available in the feed for a game without a local profile yet. */
     private void askPnkInstall(Row r, dev.peanuts.build.PnkFeedClient.FeedEntry fe) {
         new Sheet(a)
-                .setTitle(a.getString(R.string.library_kit_available, r.name()))
+                .setTitle(a.getString(R.string.library_kit_available_for, r.name()))
                 .setMessage(KitsUi.pnkImpactDetail(fe))
                 .setPositiveButton(R.string.library_get_kit, (x, w) -> KitsUi.downloadPnkUpdate(a, fe, this::kits))
                 .setNegativeButton(R.string.library_details, (x, w) -> { if (r.game != null) toPage(r, null); else sheet(r.title); })

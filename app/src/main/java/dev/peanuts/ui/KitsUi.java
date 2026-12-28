@@ -174,7 +174,7 @@ final class KitsUi {
                 res = PnkFeedClient.syncFeedManual(app, null);
             } catch (RuntimeException e) {
                 res = new PnkFeedClient.FeedSnapshot(false, "", "", 0L, 0L, Collections.emptyList(),
-                        e.getMessage() != null ? e.getMessage() : "Could not reach peanuts-kits.");
+                        e.getMessage() != null ? e.getMessage() : app.getString(R.string.kit_sync_could_not_reach));
             } finally {
                 PnkFeedClient.FeedSnapshot snap = res;
                 UI.post(() -> {
@@ -242,7 +242,7 @@ final class KitsUi {
     }
 
     static View row(Activity a) {
-        PUi.Setting r = new PUi.Setting(a, "", "Build kits", null).chevron(a);
+        PUi.Setting r = new PUi.Setting(a, "", a.getString(R.string.kit_page_build_kits), null).chevron(a);
         r.value(cachedRowLine(a));
         r.view.setMinimumHeight(PUi.dp(a, 48));
         r.view.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> KitsPage.open(a, false)));
@@ -258,10 +258,14 @@ final class KitsUi {
         int updates = 0, signed = 0;
         if (snap != null) for (PnkFeedClient.FeedEntry e : snap.entries)
             if (e.hasUpdate && (GameSheet.titleOf(e.titleId) != null || cachedMine.contains(e.titleId))) { if (e.fromFile) signed++; else updates++; }
-        String s = updates == 0 ? "" : updates == 1 ? "1 update" : updates + " updates";
-        if (signed > 0) s += (s.isEmpty() ? "" : ", and ") + (signed == 1 ? "a signed kit for a file of yours" : signed + " signed kits for files of yours");
+        String[] t = a.getString(R.string.kit_row_texts).split("\\|", -1);
+        String s = updates == 0 ? "" : updates == 1 ? t[0] : String.format(t[1], updates);
+        if (signed > 0) {
+            String part = signed == 1 ? t[2] : String.format(t[3], signed);
+            s = s.isEmpty() ? part : String.format(t[4], s, part);
+        }
         if (!s.isEmpty()) return s;
-        return PnkFeedClient.feedAllowed(a) ? "What builds your games, up to date" : "What builds your games. New ones are not looked for";
+        return PnkFeedClient.feedAllowed(a) ? t[5] : t[6];
     }
 
     // ---- In-memory .pnk feed cache (zero UI-thread disk/JSON I/O) ----
@@ -429,6 +433,32 @@ final class KitsUi {
         }
     }
 
+    /** pnkImpactBadge for display; the canonical badge above stays the logic/state word its callers compare */
+    static String pnkImpactBadge(Context c, PnkFeedClient.FeedEntry e) {
+        if (e == null) return null;
+        String[] t = c.getString(R.string.kit_badge_texts).split("\\|", -1);
+        if (!e.compatible || e.impact == PnkFeedClient.UpdateImpact.NEEDS_NEWER_APP) {
+            String app = appFor(e);
+            return app == null ? t[0] : String.format(t[1], app);
+        }
+        if (e.fromFile && e.hasUpdate) return t[2];
+        switch (e.impact) {
+            case PLAY_ONLY:
+            case META_ONLY:
+                return t[3];
+            case UPDATE:
+                return t[4];
+            case REBUILD_CONTENT:
+            case REBUILD_SHADERS:
+            case REBUILD_CODE:
+                return t[5];
+            case FRESH_INSTALL:
+                return t[6];
+            default:
+                return null;
+        }
+    }
+
     static String pnkImpactDetail(Context c, PnkFeedClient.FeedEntry e) {
         if (e == null) return c.getString(R.string.kit_impact_no_update);
         String ver = (e.version == null || e.version.isEmpty()) ? c.getString(R.string.kit_impact_new_version) : c.getString(R.string.kit_impact_version, e.version);
@@ -569,7 +599,7 @@ final class KitsUi {
         String now = Kits.version(a, titleId);
         String mark = Kits.mark(a, titleId, pack);
         if (mark != null) {   // an unsigned kit: no release names it, so no version and no What's new
-            PUi.Setting r = new PUi.Setting(a, "", "Build kit", null).value(a.getString(mark.equals(Kits.MARK)
+            PUi.Setting r = new PUi.Setting(a, "", a.getString(R.string.kit_build_kit), null).value(a.getString(mark.equals(Kits.MARK)
                     ? R.string.kit_sheet_unsigned : R.string.kit_sheet_unsigned_rebuild));
             Icons.tile((TextView) r.view.getChildAt(0), "kit");
             return r.view;
@@ -580,7 +610,7 @@ final class KitsUi {
         String date = h.isEmpty() || !h.get(0).version.equals(now) ? null : day(h.get(0).date);
         String value = !built.isEmpty() && KitNotes.compare(built, now) < 0 ? a.getString(R.string.kit_sheet_built_version, built, now)
                 : Kits.isUnchecked(a, titleId) ? a.getString(R.string.kit_sheet_not_checked) : a.getString(R.string.kit_download_here_lead, now + (date == null ? "" : ", " + date), h.isEmpty() ? "" : a.getString(R.string.kit_sheet_whats_new));
-        PUi.Setting r = new PUi.Setting(a, "", "Build kit", null).value(value);
+        PUi.Setting r = new PUi.Setting(a, "", a.getString(R.string.kit_build_kit), null).value(value);
         if (!h.isEmpty()) { r.chevron(a); r.view.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> history(a, titleId, name, built))); }
         Icons.tile((TextView) r.view.getChildAt(0), "kit");
         return r.view;
@@ -663,7 +693,7 @@ final class KitsUi {
         try {
             java.time.LocalDate d = java.time.LocalDate.parse(iso);
             String f = d.getYear() == java.time.LocalDate.now().getYear() ? "d MMMM" : "d MMMM yyyy";
-            return d.format(java.time.format.DateTimeFormatter.ofPattern(f, java.util.Locale.ENGLISH));
+            return d.format(java.time.format.DateTimeFormatter.ofPattern(f, java.util.Locale.getDefault()));
         } catch (RuntimeException e) { return null; }
     }
 

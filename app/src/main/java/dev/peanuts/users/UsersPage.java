@@ -466,8 +466,8 @@ public final class UsersPage {
                 @Override public void afterTextChanged(android.text.Editable e) { }
             });
             box.add(count, dev.peanuts.ui.Sheet.NOTE);
-            box.note(NameHint.SEEN);
-            box.note(NameHint.LONG);
+            box.note(a.getString(R.string.users_name_hint_seen));
+            box.note(a.getString(R.string.users_name_hint_long));
         } else {
             box.note(line);
         }

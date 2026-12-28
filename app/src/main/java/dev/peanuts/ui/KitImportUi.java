@@ -86,10 +86,10 @@ public final class KitImportUi {
                     }
                 } catch (IOException | SecurityException e) {
                     android.util.Log.w("peanuts", "kit import failed: " + e);
-                    error = e.getMessage() == null ? "This file could not be read." : e.getMessage();
+                    error = readError(a, e);
                 } catch (RuntimeException e) {   // a provider's or a broken file's own failure: said, never the end of the app
                     android.util.Log.w("peanuts", "kit import failed: " + e);
-                    error = "This file could not be read.";
+                    error = a.getString(R.string.kit_import_read_failed);
                 } finally {
                     PnkStore.deleteQuietly(staged);
                 }
@@ -98,9 +98,9 @@ public final class KitImportUi {
                     if (in == null) throw new IOException("This file could not be opened.");
                     taken = Kits.importFile(a, in);
                 } catch (IOException | SecurityException e) {
-                    error = e.getMessage() == null ? "This file could not be read." : e.getMessage();
+                    error = readError(a, e);
                 } catch (RuntimeException e) {   // a provider's or a broken file's own failure: said, never the end of the app
-                    error = "This file could not be read.";
+                    error = a.getString(R.string.kit_import_read_failed);
                 }
             }
             String why = error;
@@ -160,9 +160,8 @@ public final class KitImportUi {
         if (!u.source.isEmpty()) m.append(a.getString(R.string.kit_import_label_source)).append(u.source).append('\n');
         m.append(a.getString(R.string.kit_import_label_game)).append(game).append(" (").append(u.titleId).append(")\n");
         m.append("SHA-256: ").append(u.sha256, 0, 12).append("…\n\n");
-        m.append(u.adds ? "This app version does not include this game. The kit adds it, listed from the next start of the app. "
-                : "Builds of this game use this kit instead of the signed one, and may change how it plays. ");
-        m.append(KitsUi.UNSIGNED_WARNING);
+        m.append(a.getString(u.adds ? R.string.kit_import_ask_adds : R.string.kit_import_ask_replaces));
+        m.append(a.getString(R.string.kit_unsigned_warning));
         android.content.Context app = a.getApplicationContext();
         new Sheet(a).setTitle(a.getString(R.string.kit_import_ask_unsigned)).setMessage(m)
                 .setPositiveButton(a.getString(R.string.kit_import_use_this_kit), (d, w) -> new Thread(() -> {
@@ -181,6 +180,14 @@ public final class KitImportUi {
                 .setNegativeButton(a.getString(R.string.common_cancel), (d, w) -> { Kits.declineUnsigned(app, u.sha256); end(); })
                 .setOnCancelListener(d -> { Kits.declineUnsigned(app, u.sha256); end(); })
                 .show();
+    }
+
+    /** A read failure for the player: the canonical open/read sentences in the app's language, anything else as it came */
+    private static String readError(Activity a, Exception e) {
+        String m = e.getMessage();
+        if (m == null || "This file could not be read.".equals(m)) return a.getString(R.string.kit_import_read_failed);
+        if ("This file could not be opened.".equals(m)) return a.getString(R.string.kit_file_could_not_open);
+        return m;
     }
 
     /** The picked file's name as the picker shows it, null when the provider gives none */

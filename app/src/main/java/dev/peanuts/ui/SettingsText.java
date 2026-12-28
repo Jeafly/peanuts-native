@@ -198,6 +198,38 @@ public final class SettingsText {
         return id == null ? canonical : c.getString(id);
     }
 
+    /**
+     * The canonical English key a displayed (localized) title or heading came from, for logic matching: rows are built with localized
+     * titles, but place()/order()/icon() match canonical names. An exact canonical string stays itself; otherwise the table is read
+     * backwards (a row title wins over other entries with the same localized text, then a heading). Unknown text stays as it is.
+     */
+    public static String canonical(Context c, String displayed) {
+        if (displayed == null || TEXT.containsKey(displayed)) return displayed;
+        String found = null;
+        for (Map.Entry<String, Integer> e : TEXT.entrySet()) {
+            if (!c.getString(e.getValue()).equals(displayed)) continue;
+            if (SettingsSections.knownTitle(e.getKey())) return e.getKey();
+            if (found == null || SettingsSections.knownHeading(e.getKey())) found = e.getKey();
+        }
+        return found == null ? displayed : found;
+    }
+
+    /**
+     * A displayed value line with its localized start read back to canonical ("开启 · …" -> "On · …"), for BY_VALUE icon matching;
+     * the longest localized table entry that starts the value at a word boundary wins. No match: the value as it is.
+     */
+    public static String canonicalValue(Context c, CharSequence value) {
+        if (value == null) return null;
+        String v = value.toString(), best = null, bestKey = null;
+        for (Map.Entry<String, Integer> e : TEXT.entrySet()) {
+            String shown = c.getString(e.getValue());
+            if (shown.isEmpty() || !v.startsWith(shown)) continue;
+            if (v.length() > shown.length() && Character.isLetter(v.charAt(shown.length()))) continue;
+            if (best == null || shown.length() > best.length()) { best = shown; bestKey = e.getKey(); }
+        }
+        return best == null ? v : bestKey + v.substring(best.length());
+    }
+
     public static String label(Context c, SettingsSections.Section s) { return get(c, s.label); }
     public static String line(Context c, SettingsSections.Section s) { return get(c, s.line); }
     public static String summary(Context c, SettingsSections.Section s, DeviceScreens.Kind kind) { return get(c, SettingsSections.summary(s, kind)); }

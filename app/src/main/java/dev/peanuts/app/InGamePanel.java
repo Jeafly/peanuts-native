@@ -79,13 +79,13 @@ public final class InGamePanel {
         String id = String.valueOf(a.getIntent().getStringExtra("title_id")), name = a.getIntent().getStringExtra("name");
         menu.game(name, null, dev.peanuts.companion.Companion::startedAt);   // read when the menu opens: Companion.start comes after attach
         List<GameMenu.Item> rows = new ArrayList<>();
-        rows.add(new GameMenu.Item("play", "Back to the game", false, () -> menu.close(null)));
-        rows.add(new GameMenu.Item("pause", "Pause the game", false, () -> menu.close(() -> { if (a instanceof GameActivity) ((GameActivity) a).pause(); })));
+        rows.add(new GameMenu.Item("back", "play", a.getString(R.string.game_menu_back_to_game), false, () -> menu.close(null)));
+        rows.add(new GameMenu.Item("pause", "pause", a.getString(R.string.stats_view_pause_game), false, () -> menu.close(() -> { if (a instanceof GameActivity) ((GameActivity) a).pause(); })));
         // the game's companion over the game, on a device with one screen (dev.peanuts.companion.Companion.inMenu, #1013). The row says why when it cannot open
         if (dev.peanuts.companion.Companion.inMenu(a)) {
-            companionRow = new GameMenu.Item("display", "Companion", false, () -> {
-                String why = dev.peanuts.companion.Companion.notHere(a);
-                companionRow.value(why, "Did not load".equals(why));   // on the TV or still loading is no fault
+            companionRow = new GameMenu.Item("companion", "display", a.getString(R.string.settings_companion), false, () -> {
+                String why = dev.peanuts.companion.Companion.notHere(a);   // canonical English; shown localized
+                companionRow.value(why == null ? null : companionWhy(a, why), "Did not load".equals(why));   // on the TV or still loading is no fault
                 if (why != null) return;
                 SidePanel open = one();
                 if (open != null) open.close();   // one menu at the right: Game's rows show this row as it is
@@ -94,7 +94,7 @@ public final class InGamePanel {
             rows.add(companionRow);
         }
         // Arrange screens, in every game: where its picture sits, and the companion while the two share the screen (dev.peanuts.companion.ArrangeScreens)
-        arrangeRow = new GameMenu.Item("panel", "Arrange screens", false, () -> {
+        arrangeRow = new GameMenu.Item("arrange", "panel", a.getString(R.string.home_arrange_screens), false, () -> {
             String why = dev.peanuts.companion.CompanionBeside.notArrangeable(a);
             arrangeRow.value(why, false);
             if (why != null) return;
@@ -103,17 +103,17 @@ public final class InGamePanel {
             menu.close(() -> dev.peanuts.companion.ArrangeScreens.open(a));
         });
         rows.add(arrangeRow);
-        quickRow = new GameMenu.Item("panel", "Quick menu", true, () -> quick(a, true, padOpened));
+        quickRow = new GameMenu.Item("quick", "panel", a.getString(R.string.ingame_quick_menu), true, () -> quick(a, true, padOpened));
         rows.add(quickRow);
         int qk = dev.peanuts.PeanutsPrefs.quickKey(a);
         if (qk != 0) quickRow.value(dev.peanuts.ui.QuickButton.name(a, qk), false);   // the player's own button for it
-        backupRow = new GameMenu.Item("save-up", "Back up the save", false, () -> backup(a));
+        backupRow = new GameMenu.Item("backup", "save-up", a.getString(R.string.ingame_back_up_save), false, () -> backup(a));
         rows.add(backupRow);
         // The game's players as tabs, Settings' Button mapping under each controller's; a change applies when the game is back on screen. The menu closes
         // first, as for the other pages, and the return does not pause the game (GameActivity.controllersOpened). Not in a local room: the page over the game
         // would stop this device's game while the others play on
-        controllersRow = new GameMenu.Item("controller", "Controllers", true, () -> {
-            if (dev.peanuts.local.LocalStart.active()) { controllersRow.value("Not in a local room", false); return; }
+        controllersRow = new GameMenu.Item("controllers", "controller", a.getString(R.string.ingame_controllers), true, () -> {
+            if (dev.peanuts.local.LocalStart.active()) { controllersRow.value(a.getString(R.string.ingame_not_in_local_room), false); return; }
             SidePanel open = one();
             if (open != null) open.close();
             menu.close(() -> {
@@ -122,12 +122,12 @@ public final class InGamePanel {
             });
         });
         rows.add(controllersRow);
-        rows.add(new GameMenu.Item("log", "Share log", false, () -> {
+        rows.add(new GameMenu.Item("share-log", "log", a.getString(R.string.home_share_log), false, () -> {
             SidePanel open = one();
             if (open != null) open.close();
             menu.close(() -> shareLog(a, id, name));
         }));
-        GameMenu.Item stop = new GameMenu.Item("stop", "Stop the game", false, () -> {
+        GameMenu.Item stop = new GameMenu.Item("stop", "stop", a.getString(R.string.ingame_stop_game), false, () -> {
             Native.note("stopped by the user");
             ExitWatch.stopped();
             dev.peanuts.online.OnlineBeat.end(a);   // the kill skips onDestroy, so the online start's end goes to Nextendo here
@@ -266,10 +266,23 @@ public final class InGamePanel {
         v.setSystemGestureExclusionRects(java.util.Collections.singletonList(r));
     }
 
+    /** Companion.notHere's canonical reason, localized for the row */
+    private static String companionWhy(Activity a, String why) {
+        switch (why) {
+            case "Not now": return a.getString(R.string.ingame_companion_not_now);
+            case "On the TV": return a.getString(R.string.ingame_companion_on_tv);
+            case "Beside the game": return a.getString(R.string.ingame_companion_beside_game);
+            case "On the device's screen": return a.getString(R.string.ingame_companion_on_device_screen);
+            case "Still loading": return a.getString(R.string.ingame_companion_still_loading);
+            case "Did not load": return a.getString(R.string.ingame_companion_did_not_load);
+            default: return why;
+        }
+    }
+
     private static View rightHandle(FrameLayout root) {
         for (int i = 0; i < root.getChildCount(); i++) {
             View v = root.getChildAt(i);
-            if ("Open the in-game panel".contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) return v;
+            if (root.getContext().getString(R.string.game_activity_open_panel).contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) return v;
         }
         return null;
     }
@@ -548,11 +561,11 @@ public final class InGamePanel {
     private static void backup(Activity a) {
         if (backingUp) return;
         File save = GameActivity.runSave();
-        if (save == null) { backupRow.value("No save yet", false); return; }
+        if (save == null) { backupRow.value(a.getString(R.string.who_plays_no_save_yet), false); return; }
         Game g = game(a);
         File to = SaveUi.target(a, g);
         backingUp = true;
-        backupRow.value("Backing up", false);
+        backupRow.value(a.getString(R.string.ingame_backing_up), false);
         menu.note(null, false);
         new Thread(() -> {
             String err = null;
@@ -571,11 +584,11 @@ public final class InGamePanel {
             else Native.note("save backed up from the game menu: " + done.files + " files, " + done.bytes + " bytes");
             UI.post(() -> {
                 backingUp = false;
-                if (done != null) { backupRow.value("Just now", false); return; }
-                backupRow.value("Not backed up", true);
-                menu.note(why.contains("no save folder") ? "This game has no save yet."
-                        : why.contains("changed while") ? "The game kept saving while it was copied. Try again in a moment."
-                        : "The backup did not finish. The save was only read, never changed.", true);
+                if (done != null) { backupRow.value(a.getString(R.string.kit_page_just_now), false); return; }
+                backupRow.value(a.getString(R.string.ingame_not_backed_up), true);
+                menu.note(why.contains("no save folder") ? a.getString(R.string.ingame_backup_no_save)
+                        : why.contains("changed while") ? a.getString(R.string.ingame_backup_kept_saving)
+                        : a.getString(R.string.ingame_backup_unfinished), true);
             });
         }, "peanuts-menu-backup").start();
     }
@@ -590,9 +603,9 @@ public final class InGamePanel {
             Calendar now = Calendar.getInstance(), then = Calendar.getInstance();
             then.setTimeInMillis(newest);
             String hm = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(newest));
-            if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return "Today " + hm;
+            if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return a.getString(R.string.ingame_backup_today, hm);
             now.add(Calendar.DAY_OF_YEAR, -1);
-            if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return "Yesterday " + hm;
+            if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return a.getString(R.string.ingame_backup_yesterday, hm);
             return new SimpleDateFormat("d MMM", Locale.getDefault()).format(new Date(newest));
         } catch (RuntimeException e) {
             return null;
@@ -608,7 +621,7 @@ public final class InGamePanel {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "nxnative log " + log.getName());
             send.setClipData(ClipData.newRawUri(log.getName(), uri));
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            a.startActivity(Intent.createChooser(send, "Share " + log.getName()));
+            a.startActivity(Intent.createChooser(send, a.getString(R.string.common_share, log.getName())));
         });
     }
 
@@ -777,9 +790,9 @@ public final class InGamePanel {
         if (cover != null) g.cover(cover);
         List<GameMenu.Item> some = new ArrayList<>();
         for (GameMenu.Item it : menuRows) {
-            if ("Quick menu".equals(it.title())) continue;
-            if ("Back to the game".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); }));
-            else if ("Pause the game".equals(it.title())) some.add(new GameMenu.Item(it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); if (a instanceof GameActivity) ((GameActivity) a).pause(); }));
+            if ("quick".equals(it.id())) continue;
+            if ("back".equals(it.id())) some.add(new GameMenu.Item(it.id(), it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); }));
+            else if ("pause".equals(it.id())) some.add(new GameMenu.Item(it.id(), it.icon(), it.title(), false, () -> { if (host.get() != null) host.get().close(); if (a instanceof GameActivity) ((GameActivity) a).pause(); }));
             else some.add(it);
         }
         g.items(some, menuStop);

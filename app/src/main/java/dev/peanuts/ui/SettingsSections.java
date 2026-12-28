@@ -224,6 +224,18 @@ public final class SettingsSections {
         return null;
     }
 
+    /** Whether this canonical string is a row title in the table (SettingsText's reverse lookup prefers it) */
+    public static boolean knownTitle(String title) {
+        for (Section s : ALL) for (Group g : s.groups) for (Row r : g.rows) if (r.title.equals(title)) return true;
+        return false;
+    }
+
+    /** Whether this canonical string is one of upstream's long-page headings */
+    public static boolean knownHeading(String heading) {
+        for (String[] h : HEADINGS) if (h[0].equals(heading)) return true;
+        return false;
+    }
+
     /** Where a row of this title goes; heading is the label it was built under on the long page (null: none, the first card) */
     public static Place place(String title, String heading) {
         for (Section s : ALL) for (Group g : s.groups) for (Row r : g.rows) if (r.title.equals(title)) return new Place(s, g.label, r.icon);

@@ -36,6 +36,16 @@ class Panel(unittest.TestCase):
     def setUp(self):
         self.src = read(UI / 'BottomPanel.java')
 
+    def test_state_pill_danger_uses_resource_keys_not_english(self):
+        # k.state is localized display text: comparing it with canonical English made every
+        # non-English "Build needed"/"Kit available" pill read as danger
+        self.assertIn('c.getString(R.string.library_build_needed).equals(k.state)', self.src)
+        self.assertIn('c.getString(R.string.library_kit_available).equals(k.state)', self.src)
+        self.assertNotIn('"Build needed".equals(k.state)', self.src)
+        self.assertNotIn('"Kit available".equals(k.state)', self.src)
+        lib = read(UI / 'Library.java')
+        self.assertIn('.setTitle(a.getString(R.string.library_kit_available_for, r.name()))', lib)   # the ask sheet names the game
+
     def test_touches_reach_the_peanuts(self):
         m = re.search(r'public boolean dispatchTouchEvent\(MotionEvent e\) \{(.*?)\n    \}\n', self.src, re.S)
         self.assertIsNotNone(m, 'BottomPanel does not look at its touches')

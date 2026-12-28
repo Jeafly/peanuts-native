@@ -35,7 +35,7 @@ public final class GameMenu extends FrameLayout {
 
     /** One row: its solid icon, title, a value at its end (or a chevron), and what it does */
     public static final class Item {
-        final String icon, title;
+        final String id, icon, title;   // id: the canonical row name logic matches on; title: the localized display text
         final boolean chevron;
         final Runnable run;
         View row;
@@ -43,8 +43,10 @@ public final class GameMenu extends FrameLayout {
         String valueText;
         boolean valueBad;
 
-        public Item(String icon, String title, boolean chevron, Runnable run) { this.icon = icon; this.title = title; this.chevron = chevron; this.run = run; }
+        public Item(String icon, String title, boolean chevron, Runnable run) { this(title, icon, title, chevron, run); }
+        public Item(String id, String icon, String title, boolean chevron, Runnable run) { this.id = id; this.icon = icon; this.title = title; this.chevron = chevron; this.run = run; }
 
+        public String id() { return id; }
         public String icon() { return icon; }
         public String title() { return title; }
         public boolean chevron() { return chevron; }

@@ -91,20 +91,23 @@ class Menus(unittest.TestCase):
     def test_the_rail(self):
         mp = (LAUNCHER / 'ModsPanel.java').read_text(encoding='utf-8')
         order = re.findall(r'names\.add\((\w+|"\w+")\)', mp)
-        self.assertIn('asList(InGamePeanuts.TAB, a.getString(R.string.ingame_tab_performance), a.getString(R.string.ingame_tab_display))', mp, 'Peanuts first, then Performance and Display')
+        self.assertIn('asList(InGamePeanuts.TAB, "Performance", "Display")', mp, 'Peanuts first, then Performance and Display: canonical names, display localized by tabLabel/titleOf')
+        self.assertNotIn('getString(R.string.ingame_tab_performance)', mp, 'logic never matches on localized tab text (indexOf would miss in zh-CN)')
         self.assertEqual(order, ['CHEATS', 'MODS', 'PLAYERS', '"Controls"', '"General"'], 'then Cheats, Mods, Players, Controls, the settings at the bottom')
         rail = (INGAME / 'Rail.java').read_text(encoding='utf-8')
         for tab, ic in (('Peanuts', 'peanut'), ('Performance', 'bolt'), ('Display', 'display'), ('Cheats', 'cheats'), ('Mods', 'mods'), ('Players', 'players'), ('Controls', 'controller')):
             self.assertIn(f'case "{tab}": return "{ic}";', rail, f'{tab} has the solid {ic}')
-        self.assertIn('"General".equals(tab) ? "Menu settings"', rail, "General is the menu's own settings")
+        self.assertIn('case "General": return c.getString(R.string.ingame_menu_settings);', rail, "General is the menu's own settings, localized from its canonical name")
 
     def test_the_game_menu(self):
         b = (LAUNCHER / 'InGamePanel.java').read_text(encoding='utf-8')
-        rows = re.findall(r'new GameMenu\.Item\("([\w-]+)", "([^"]+)"', b)
-        # Companion only on a device without a second screen of its own, for a game with one (#1013)
-        self.assertEqual([t for _, t in rows], ['Back to the game', 'Pause the game', 'Companion', 'Arrange screens', 'Quick menu', 'Back up the save', 'Controllers', 'Share log', 'Stop the game'])
+        rows = re.findall(r'new GameMenu\.Item\("([\w-]+)", "([\w-]+)", a\.getString\(R\.string\.([\w]+)\)', b)
+        # Companion only on a device without a second screen of its own, for a game with one (#1013); id is canonical, title localized
+        self.assertEqual([i for i, _, _ in rows], ['back', 'pause', 'companion', 'arrange', 'quick', 'backup', 'controllers', 'share-log', 'stop'])
+        self.assertEqual([k for _, _, k in rows], ['game_menu_back_to_game', 'stats_view_pause_game', 'settings_companion', 'home_arrange_screens', 'ingame_quick_menu', 'ingame_back_up_save', 'ingame_controllers', 'home_share_log', 'ingame_stop_game'])
+        self.assertIn('\"quick\".equals(it.id())', b, 'one-menu rows matched by canonical id, not localized title')
         self.assertIn('if (dev.peanuts.companion.Companion.inMenu(a)) {', b)
-        for icon, _ in rows:
+        for _, icon, _ in rows:
             self.assertTrue((RES / 'drawable' / f'pis_{icon.replace("-", "_")}.xml').is_file(), f'the solid icon {icon}')
         gm = (INGAME / 'GameMenu.java').read_text(encoding='utf-8')
         self.assertIn('c.getString(R.string.mods_tab_keep_playing)', gm, 'Stop asks once, the safe choice first')

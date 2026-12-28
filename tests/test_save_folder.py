@@ -168,7 +168,7 @@ class ThirdReview(unittest.TestCase):
         removing = between(k, '@Override public void removing(', '@Override public CharSequence state(')
         self.assertIn('boolean folder = dev.peanuts.app.DefaultSaves.unreachable(a, path) != null;', removing)
         self.assertIn('if (folder) b.setNeutralButton(a.getString(R.string.folder_kinds_turn_off_anyway)', removing)
-        self.assertIn('Fix the saves folder', removing, "one game's missing folder is fixed from its card")
+        self.assertIn('R.string.folder_kinds_fix_saves_folder_note', removing, "one game's missing folder is fixed from its card, in the app's language")
         self.assertIn('public static String unreachable(Context c, String root)', read('DefaultSaves.java'))
 
     def test_lock_check_makes_no_folder(self):

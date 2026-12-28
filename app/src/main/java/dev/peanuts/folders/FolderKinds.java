@@ -108,28 +108,29 @@ public final class FolderKinds {
                     String gone = dev.peanuts.app.DefaultSaves.outOfReach(a, path);
                     if (gone != null) {
                         boolean folder = dev.peanuts.app.DefaultSaves.unreachable(a, path) != null;
-                        android.app.AlertDialog.Builder b = PUi.explain(a, folder ? "Saves folder out of reach" : "A game's save folder is gone",
-                                gone + (folder ? "" : " Its card on Home has \"Fix the saves folder\", which puts its save back first.") + " " + dev.peanuts.app.DefaultSaves.NOT_CHANGED, path)
+                        android.app.AlertDialog.Builder b = PUi.explain(a, a.getString(folder ? R.string.home_saves_folder_out_of_reach : R.string.folder_kinds_game_save_folder_gone),
+                                gone + (folder ? "" : a.getString(R.string.folder_kinds_fix_saves_folder_note)) + " " + dev.peanuts.app.DefaultSaves.NOT_CHANGED, path)
                                 .setPositiveButton(a.getString(R.string.common_ok), null);
                         if (folder) b.setNeutralButton(a.getString(R.string.folder_kinds_turn_off_anyway), (d, w) -> PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_without_copying),
-                                        "The saves in " + path + " cannot be read now, so none is copied back. Each game then plays its copy in the app's storage, which may be "
-                                        + "older, or a new empty save. Nothing is deleted: once the folder is back, set it again, and each game with two different saves is asked about.",
+                                        a.getString(R.string.folder_kinds_turn_off_without_copying_message, path),
                                         a.getString(R.string.folder_kinds_turn_off_anyway), () -> { dev.peanuts.app.DefaultSaves.forget(a, path); remove.run(); }));
                         b.show();
                         return;
                     }
-                    PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_saves_question), "Each game's save is copied back into the app's storage and plays from there. A game with a different "
-                            + "save in each place asks which one to keep. The saves in " + path + " stay as they are: nothing is deleted.", a.getString(R.string.game_common_turn_off),
+                    PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_saves_question), a.getString(R.string.folder_kinds_turn_off_saves_message, path), a.getString(R.string.game_common_turn_off),
                             () -> dev.peanuts.app.DefaultSaves.changed(a, path, null, ok -> { if (ok) remove.run(); }));
                 }
                 @Override public CharSequence state(Context c, String path) {
                     int n = dev.peanuts.app.DefaultSaves.count(path);
-                    return n == 0 ? "No saves in it yet" : n == 1 ? "Saves of 1 game" : "Saves of " + n + " games";
+                    return n == 0 ? c.getString(R.string.folder_kinds_saves_none_yet) : n == 1 ? c.getString(R.string.folder_kinds_saves_of_one_game) : c.getString(R.string.folder_kinds_saves_of_games, n);
                 }
                 @Override public String removeLabel() { return "Turn off"; }
                 @Override public CharSequence removeNote() { return "Turn off copies each game's save back into the app's storage, and asks about a game with two different saves. The saves in this folder stay."; }
-                @Override public CharSequence sheetLine(Context c, String path) { return SAVES.about; }
+                @Override public String removeLabel(Context c) { return c.getString(R.string.game_common_turn_off); }
+                @Override public CharSequence removeNote(Context c) { return c.getString(R.string.folder_kinds_remove_note_saves); }
+                @Override public CharSequence sheetLine(Context c, String path) { return aboutText(c, 3, SAVES.about); }
                 @Override public CharSequence accessNeed(String path) { return "The app needs All files access to keep the saves in " + path + ". Allow it, then pick the folder again."; }
+                @Override public CharSequence accessNeed(Context c, String path) { return c.getString(R.string.folder_kinds_access_need_saves, path); }
             });
 
     /** A frontend's pictures (ES-DE, Cocoon: FrontendMedia): each game's cover and banner come from here, Game options › Pictures can still choose others */
@@ -145,7 +146,7 @@ public final class FolderKinds {
                 @Override public CharSequence state(android.content.Context c, String path) {
                     String l = FrontendMedia.layout(FrontendMedia.systemDir(new java.io.File(path)));
                     if (l != null) return l;
-                    return android.os.Environment.isExternalStorageManager() ? "No ES-DE or Cocoon pictures for the Switch in it" : "Allow all files access to read it";
+                    return c.getString(android.os.Environment.isExternalStorageManager() ? R.string.folder_kinds_media_state_none : R.string.folder_kinds_media_state_allow);
                 }
             });
 
@@ -169,19 +170,28 @@ public final class FolderKinds {
             },
             new FolderKind.Hooks() {
                 @Override public void removing(Activity a, String path, Runnable remove) {
-                    PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_frontend_question), "The app removes the files it wrote in " + path + ", so frontends no longer list these games after their next rescan. Your games, builds and saves stay.",
+                    PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_frontend_question), a.getString(R.string.folder_kinds_turn_off_frontend_message, path),
                             a.getString(R.string.game_common_turn_off), remove);
                 }
                 @Override public CharSequence state(Context c, String path) { return FrontendFolder.state(c); }
                 @Override public String removeLabel() { return "Turn off"; }
                 @Override public CharSequence removeNote() { return "Turn off takes the files the app wrote out of this folder. Your games, builds and saves stay."; }
-                @Override public CharSequence sheetLine(Context c, String path) { return FRONTEND.about; }   // not what the library found in it
+                @Override public String removeLabel(Context c) { return c.getString(R.string.game_common_turn_off); }
+                @Override public CharSequence removeNote(Context c) { return c.getString(R.string.folder_kinds_remove_note_frontend); }
+                @Override public CharSequence sheetLine(Context c, String path) { return aboutText(c, 5, FRONTEND.about); }   // not what the library found in it
                 @Override public void rows(Activity a, Runnable refresh) { FrontendFolder.onRun(refresh); }
                 @Override public void resumed(Activity a) { FrontendFolder.resumed(a); }
                 @Override public CharSequence accessNeed(String path) { return "The app needs All files access to write the games' files into " + path + ". Allow it, then come back."; }
+                @Override public CharSequence accessNeed(Context c, String path) { return c.getString(R.string.folder_kinds_access_need_frontend, path); }
             });
 
     public static final List<FolderKind> ALL = Collections.unmodifiableList(Arrays.asList(GAMES, ADDONS, BUILDS, SAVES, MEDIA, FRONTEND));
+
+    /** A kind's canonical about for display: library_folders_about_pick packs the six abouts then the six pick lines, in ALL's order */
+    private static String aboutText(Context c, int at, String canonical) {
+        String[] packed = c.getString(R.string.library_folders_about_pick).split("\\|", -1);
+        return packed.length == 12 ? packed[at] : canonical;
+    }
 
     /** The kind of this key, else null */
     public static FolderKind of(String key) {

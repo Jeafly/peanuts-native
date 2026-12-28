@@ -69,8 +69,17 @@ public final class TouchPage extends Activity {
     static String gameLabel(Activity a, String titleId) {
         java.util.Map<String, ?> all = Prefs.open(a, "touch_controls").getAll();
         boolean settings = !ControllerSettings.owned(all.keySet(), titleId).isEmpty(), layout = all.containsKey(GameLayouts.key(titleId));
-        return settings && layout ? "Its own settings and layout" : settings ? "Its own settings" : layout ? "Its own layout" : "As for all games";
+        String[] t = a.getString(R.string.touch_page_game_labels).split("\\|", -1);
+        return settings && layout ? t[0] : settings ? t[1] : layout ? t[2] : t[3];
     }
+    /** One segment of a packed |-separated resource (canonical names stay in their tables; these are display forms) */
+    private String text(int res, int at) { return getString(res).split("\\|", -1)[at]; }
+    private static String text(android.content.Context c, int res, int at) { return c.getString(res).split("\\|", -1)[at]; }
+    private String[] names(int res, String[] canonical) {
+        String[] packed = getString(res).split("\\|", -1);
+        return packed.length == canonical.length ? packed : canonical;
+    }
+
     /** Where a row writes: the game's own pref on a game's page, else every game's */
     private String k(String key) { return ControllerSettings.gameKey(key, titleId); }
     /** Where a row reads: the game's own pref when it has one, else every game's */
@@ -96,18 +105,18 @@ public final class TouchPage extends Activity {
         PUi.add(content, box, 8, (LinearLayout.LayoutParams) box.getLayoutParams());   // its own params: centred
         PUi.add(content, PUi.small(this, getString(R.string.touch_page_preview_hint)), 6);
 
-        LinearLayout layout = card(content, "Layout");
-        layout.addView(row("touch-controls", "Edit layout", titleId == null ? "For all games. A game's own layout is edited on its game page or in the game." : "This game's own layout. Its first change starts from the layout for all games.",
+        LinearLayout layout = card(content, getString(R.string.touch_page_section_layout));
+        layout.addView(row("touch-controls", getString(R.string.home_edit_layout), text(R.string.touch_page_edit_layout_descs, titleId == null ? 0 : 1),
                 v -> { if (!oldLayoutWaits()) TouchEditor.open(this, titleId); }).chevron(this).view);
         if (titleId == null) {
-            gamesRow = row("game", "Games with their own layout", null, v -> games()).chevron(this);
+            gamesRow = row("game", getString(R.string.touch_page_games_with_layout), null, v -> games()).chevron(this);
             layout.addView(gamesRow.view);
         }
-        shownRow = row("buttons", "Buttons shown", null, v -> { if (!oldLayoutWaits()) preview.buttons(() -> {}); }).chevron(this);
+        shownRow = row("buttons", getString(R.string.touch_page_buttons_shown), null, v -> { if (!oldLayoutWaits()) preview.buttons(() -> {}); }).chevron(this);
         layout.addView(shownRow.view);
         if (titleId == null) {   // the editor's grid, for every game
-            layout.addView(toggle("view-covers", "Snap to grid", "A moved control lands on the grid", "grid", ControllerSettings.GRID).view);
-            PUi.Setting grid = row("display", "Grid size", getString(R.string.touch_page_grid_dp, prefs().getInt("grid_size", ControllerSettings.GRID_DP)), null).chevron(this);
+            layout.addView(toggle("view-covers", getString(R.string.touch_page_snap_grid), getString(R.string.touch_page_snap_grid_desc), "grid", ControllerSettings.GRID).view);
+            PUi.Setting grid = row("display", getString(R.string.touch_page_grid_size), getString(R.string.touch_page_grid_dp, prefs().getInt("grid_size", ControllerSettings.GRID_DP)), null).chevron(this);
             grid.view.setOnClickListener(v -> {
                 int[] sizes = ControllerSettings.GRID_SIZES;
                 String[] names = new String[sizes.length];
@@ -120,24 +129,24 @@ public final class TouchPage extends Activity {
                 }).setNegativeButton(R.string.common_cancel, null).show();
             });
             layout.addView(grid.view);
-            backdropRow = row("picture", "Editor background", backdropLabel(), v -> backdrop()).chevron(this);   // under the editor and the preview
+            backdropRow = row("picture", getString(R.string.touch_page_editor_background), backdropLabel(), v -> backdrop()).chevron(this);   // under the editor and the preview
             layout.addView(backdropRow.view);
 
-            LinearLayout share = card(content, "Share");   // the file holds everything of the controller (Pnc)
-            share.addView(row("share", "Export layout", "The layouts for all games and each game, the colors, the settings and the skins in use, as a .pnc file", v -> startActivityForResult(
+            LinearLayout share = card(content, getString(R.string.build_log_share_button));   // the file holds everything of the controller (Pnc)
+            share.addView(row("share", getString(R.string.touch_page_export_layout), getString(R.string.touch_page_export_layout_desc), v -> startActivityForResult(
                     new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")   // not JSON: the name keeps .pnc
                             .putExtra(Intent.EXTRA_TITLE, TouchColors.layout(this).name + ".pnc"), EXPORT)).view);
-            share.addView(row("download", "Import layout", "A .pnc file, an ARMSX2 profile or skin, a RetroArch overlay or a skin (.zip); pick a profile and its skin together", v -> startActivityForResult(
+            share.addView(row("download", getString(R.string.touch_page_import_layout), getString(R.string.touch_page_import_layout_desc), v -> startActivityForResult(
                     new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), IMPORT)).view);
         }
 
-        LinearLayout show = card(content, "Show");
-        PUi.Setting mode = row("eye", "Show", modeLabel(this, TouchControls.mode(this, titleId)), null).chevron(this);
+        LinearLayout show = card(content, getString(R.string.touch_page_section_show));
+        PUi.Setting mode = row("eye", getString(R.string.touch_page_section_show), modeLabel(this, TouchControls.mode(this, titleId)), null).chevron(this);
         mode.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_section_show)
-                .setSingleChoiceItems(TouchControls.MODE_NAMES, TouchControls.mode(this, titleId), (d, w) -> { prefs().edit().putInt(k("mode"), w).commit(); mode.value(modeLabel(w)); d.dismiss(); })
+                .setSingleChoiceItems(names(R.string.touch_page_mode_names, TouchControls.MODE_NAMES), TouchControls.mode(this, titleId), (d, w) -> { prefs().edit().putInt(k("mode"), w).commit(); mode.value(modeLabel(w)); d.dismiss(); })
                 .setNegativeButton(R.string.common_cancel, null).show());
         show.addView(mode.view);
-        PUi.Setting after = row("clock", "Hide after no touch", afterLabel(this, prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER)), null).chevron(this);
+        PUi.Setting after = row("clock", getString(R.string.touch_page_hide_after), afterLabel(this, prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER)), null).chevron(this);
         after.view.setOnClickListener(v -> {
             int[] secs = dev.peanuts.touch.AutoHide.AFTER;
             String[] names = new String[secs.length];
@@ -150,38 +159,38 @@ public final class TouchPage extends Activity {
             }).setNegativeButton(R.string.common_cancel, null).show();
         });
         show.addView(after.view);
-        PUi.Setting button = toggle("eye", "Show / hide button", "The small button at the top centre that hides the controls", "button", ControllerSettings.BUTTON);
+        PUi.Setting button = toggle("eye", getString(R.string.touch_page_show_hide_button), getString(R.string.touch_page_show_hide_button_desc), "button", ControllerSettings.BUTTON);
         button.toggle.setOnCheckedChangeListener((b, on) -> { prefs().edit().putBoolean(k("button"), on).commit(); Icons.tile(tile(button), on ? "eye" : "eye-off"); preview.reload(); });
         Icons.tile(tile(button), button.toggle.isChecked() ? "eye" : "eye-off");
         show.addView(button.view);
 
-        LinearLayout look = card(content, "Look");
-        look.addView(slider("scale", "Size", "scale", ControllerSettings.SIZE, ControllerSettings.SIZE_LO, ControllerSettings.SIZE_HI));
-        look.addView(slider("layers", "Opacity", "opacity", ControllerSettings.OPACITY, 10, 100));
-        look.addView(toggle("aspect", "Fit to screen", "Shrinks the controls on a short screen", "fit", ControllerSettings.FIT).view);
+        LinearLayout look = card(content, getString(R.string.touch_page_section_look));
+        look.addView(slider("scale", getString(R.string.overlay_picture_size), "scale", ControllerSettings.SIZE, ControllerSettings.SIZE_LO, ControllerSettings.SIZE_HI));
+        look.addView(slider("layers", getString(R.string.touch_look_opacity), "opacity", ControllerSettings.OPACITY, 10, 100));
+        look.addView(toggle("aspect", getString(R.string.touch_page_fit_screen), getString(R.string.touch_page_fit_screen_desc), "fit", ControllerSettings.FIT).view);
         if (titleId == null) {   // the spacing and the colours are for every game
-            look.addView(row("aim", "Spacing and offset", "Landscape and portrait", v -> spacing()).chevron(this).view);
-            colorsRow = row("prism", "Colors", null, v -> TouchColors.open(this)).chevron(this);
+            look.addView(row("aim", getString(R.string.touch_page_spacing_offset), getString(R.string.touch_page_landscape_portrait), v -> spacing()).chevron(this).view);
+            colorsRow = row("prism", getString(R.string.touch_colors_title), null, v -> TouchColors.open(this)).chevron(this);
             look.addView(colorsRow.view);
         }
-        skinRow = row("picture", "Skin", null, v -> TouchSkins.open(this, titleId, name)).chevron(this);   // for all games, or this game's own
+        skinRow = row("picture", getString(R.string.touch_skin_title), null, v -> TouchSkins.open(this, titleId, name)).chevron(this);   // for all games, or this game's own
         look.addView(skinRow.view);
 
-        LinearLayout feel = card(content, "Feel");
-        feel.addView(toggle("haptics", "Vibrate on press", null, "haptics", ControllerSettings.HAPTICS).view);
-        feelRow = row("haptics", "Vibration", feelLabel(), v -> pressFeel()).chevron(this);
+        LinearLayout feel = card(content, getString(R.string.touch_page_section_feel));
+        feel.addView(toggle("haptics", getString(R.string.touch_page_vibrate_press), null, "haptics", ControllerSettings.HAPTICS).view);
+        feelRow = row("haptics", getString(R.string.touch_page_vibration), feelLabel(), v -> pressFeel()).chevron(this);
         feel.addView(feelRow.view);
-        feel.addView(slider("haptics", "Vibration strength", PressFeel.STRENGTH, PressFeel.STRENGTH_DEFAULT, 10, 100));
-        feel.addView(toggle("beside", "Touch beside the buttons", "Goes to the game's touch screen", "beside", ControllerSettings.BESIDE).view);
+        feel.addView(slider("haptics", getString(R.string.touch_page_vibration_strength), PressFeel.STRENGTH, PressFeel.STRENGTH_DEFAULT, 10, 100));
+        feel.addView(toggle("beside", getString(R.string.touch_page_touch_beside), getString(R.string.touch_page_touch_beside_desc), "beside", ControllerSettings.BESIDE).view);
         feel.addView(stickRow(false));
         feel.addView(stickRow(true));
-        feel.addView(toggle("controller", "Invert right stick up / down", "Up looks down in games", "invert_y", ControllerSettings.INVERT).view);
-        feel.addView(toggle("controller", "Invert right stick left / right", "Left looks right in games", "invert_x", ControllerSettings.INVERT).view);
-        feel.addView(slider("motion", "Swipe sensitivity", "swipe", ControllerSettings.SWIPE, 25, 300));
+        feel.addView(toggle("controller", getString(R.string.touch_page_invert_right_ud), getString(R.string.controller_invert_ud_desc), "invert_y", ControllerSettings.INVERT).view);
+        feel.addView(toggle("controller", getString(R.string.touch_page_invert_right_lr), getString(R.string.controller_invert_lr_desc), "invert_x", ControllerSettings.INVERT).view);
+        feel.addView(slider("motion", getString(R.string.touch_page_swipe_sensitivity), "swipe", ControllerSettings.SWIPE, 25, 300));
 
         if (titleId != null) {   // a game's page: its own settings go, every game's stay
-            LinearLayout reset = card(content, "This game");
-            reset.addView(row("undo", "Use the settings for all games", "Removes what is set here for this game; its own layout stays", v -> PUi.confirmDanger(this, getString(R.string.touch_page_use_all_title),
+            LinearLayout reset = card(content, getString(R.string.touch_tool_this_game));
+            reset.addView(row("undo", getString(R.string.touch_page_use_all_row), getString(R.string.touch_page_use_all_row_desc), v -> PUi.confirmDanger(this, getString(R.string.touch_page_use_all_title),
                     getString(R.string.touch_page_use_all_desc), getString(R.string.touch_page_use_all_button), () -> {
                         SharedPreferences.Editor e = prefs().edit();
                         for (String own : ControllerSettings.owned(prefs().getAll().keySet(), titleId)) e.remove(own);
@@ -192,8 +201,8 @@ public final class TouchPage extends Activity {
             return;
         }
 
-        LinearLayout reset = card(content, "Reset");
-        reset.addView(row("undo", "Reset the controls", "Size, Opacity, Fit, Vibrate and Spacing back to the defaults; the layout stays", v -> PUi.confirmDanger(this, getString(R.string.touch_page_reset_controls_title),
+        LinearLayout reset = card(content, getString(R.string.amiibo_reset));
+        reset.addView(row("undo", getString(R.string.touch_page_reset_controls_row), getString(R.string.touch_page_reset_controls_row_desc), v -> PUi.confirmDanger(this, getString(R.string.touch_page_reset_controls_title),
                 getString(R.string.touch_page_reset_controls_message), getString(R.string.touch_tool_reset), this::resetSettings)).chevron(this).view);
         PadFocus.watch(getWindow());
     }
@@ -225,8 +234,8 @@ public final class TouchPage extends Activity {
     /** Left stick / Right stick: Fixed, Floating, Hidden (and Swipe for the right one), for every game; the line under it says what the mode does */
     private View stickRow(boolean right) {
         int count = right ? 4 : 3;
-        String[] names = java.util.Arrays.copyOf(TouchControls.STICK_NAMES, count);
-        PUi.Setting row = row("controller", right ? "Right stick" : "Left stick", null, null).chevron(this);
+        String[] names = java.util.Arrays.copyOf(names(R.string.touch_page_stick_names, TouchControls.STICK_NAMES), count);
+        PUi.Setting row = row("controller", getString(right ? R.string.touch_name_right_stick : R.string.touch_name_left_stick), null, null).chevron(this);
         Runnable value = () -> row.value(stickLabel(StickFloat.mode(stickNow(right))));
         value.run();
         row.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(right ? R.string.touch_name_right_stick : R.string.touch_name_left_stick)
@@ -246,13 +255,12 @@ public final class TouchPage extends Activity {
     }
 
     /** A stick mode's value: what it does */
-    private static String stickLabel(int m) {
-        return m == StickFloat.FLOATING ? "Floating: it comes to your thumb near it" : m == StickFloat.HIDDEN ? "Hidden: anywhere on its half, drawn under your thumb"
-                : m == StickFloat.SWIPE ? "Swipe: turns the camera as you swipe its half" : "Fixed: where it is drawn";
+    private String stickLabel(int m) {
+        return text(R.string.touch_page_stick_descs, m == StickFloat.FLOATING ? 0 : m == StickFloat.HIDDEN ? 1 : m == StickFloat.SWIPE ? 2 : 3);
     }
 
     /** Games with their own layout's value: how many */
-    private static String gamesLabel(int n) { return n == 0 ? "None" : n == 1 ? "1 game" : n + " games"; }
+    private String gamesLabel(int n) { return n == 0 ? getString(R.string.pad_mapping_none) : n == 1 ? text(R.string.touch_page_games_count, 0) : String.format(text(R.string.touch_page_games_count, 1), n); }
 
     /** Games with their own layout: each by name; open one to reset it, so it uses the layout for all games again */
     private void games() {
@@ -385,13 +393,29 @@ public final class TouchPage extends Activity {
     private String feelLabel() {
         String f = PressFeel.preset(prefs().getString(r(PressFeel.FEEL), PressFeel.SYSTEM));
         java.util.List<PressFeel.Step> steps = PressFeel.steps(f, ownSteps());
-        String s = PressFeel.CUSTOM.equals(f) ? "Your own: " + PressFeel.describe(steps) : PressFeel.name(f);
+        String[] t = getString(R.string.touch_page_feel_texts).split("\\|", -1);
+        String s = PressFeel.CUSTOM.equals(f) ? String.format(t[0], describe(steps))
+                : names(R.string.touch_page_preset_names, PressFeel.PRESET_NAMES)[PressFeel.index(f)];
         int way = PressHaptics.way(PressHaptics.vibrator(this), steps);
-        return way == PressHaptics.PREDEFINED ? s + ". This phone plays each step as its own tick, click, heavy click, thud or pop; Vibration strength does not change them"
-                : way == PressHaptics.PULSES ? s + ". This phone plays each step as a short pulse" : s;
+        return way == PressHaptics.PREDEFINED ? String.format(t[1], s)
+                : way == PressHaptics.PULSES ? String.format(t[2], s) : s;
     }
 
     private String ownSteps() { return prefs().getString(r(PressFeel.OWN), null); }
+
+    /** PressFeel.describe for display: kind names from the packed resource, canonical table untouched */
+    private String describe(java.util.List<PressFeel.Step> steps) {
+        String[] kinds = names(R.string.touch_page_kind_names, PressFeel.KIND_NAMES);
+        String[] t = getString(R.string.touch_page_describe_texts).split("\\|", -1);
+        StringBuilder b = new StringBuilder();
+        for (PressFeel.Step st : steps) {
+            String step = kinds[st.kind];
+            if (st.strength < 100) step += " " + st.strength + " %";
+            if (st.wait > 0) step = String.format(t[1], step, st.wait);
+            if (b.length() == 0) b.append(step); else b.replace(0, b.length(), String.format(t[0], b.toString(), step));
+        }
+        return b.toString();
+    }
 
     /** One press as it would feel now, with the Vibration strength set */
     private void tryFeel(java.util.List<PressFeel.Step> steps) {
@@ -402,7 +426,7 @@ public final class TouchPage extends Activity {
 
     private void pressFeel() {
         new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_vibration)   // no message: a message hides the list
-                .setSingleChoiceItems(PressFeel.PRESET_NAMES, PressFeel.index(prefs().getString(r(PressFeel.FEEL), PressFeel.SYSTEM)), (d, k) -> {
+                .setSingleChoiceItems(names(R.string.touch_page_preset_names, PressFeel.PRESET_NAMES), PressFeel.index(prefs().getString(r(PressFeel.FEEL), PressFeel.SYSTEM)), (d, k) -> {
                     if (PressFeel.CUSTOM.equals(PressFeel.PRESETS[k])) { d.dismiss(); ownFeel(); return; }
                     prefs().edit().putString(k(PressFeel.FEEL), PressFeel.PRESETS[k]).commit();
                     tryFeel(PressFeel.steps(PressFeel.PRESETS[k], null));
@@ -432,17 +456,18 @@ public final class TouchPage extends Activity {
                 int[] s = steps.get(i);
                 int at = i;
                 box.group(dev.peanuts.ui.Sheet.heading(this, getString(R.string.touch_page_vib_step, i + 1)));
-                PUi.Setting kind = row("haptics", "Kind", PressFeel.KIND_NAMES[s[0]], null);
-                kind.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.touch_page_vib_step, at + 1)).setSingleChoiceItems(PressFeel.KIND_NAMES, s[0], (d, w) -> {
-                    s[0] = w; kind.value(PressFeel.KIND_NAMES[w]); d.dismiss(); tryFeel(made.get());
+                String[] kindNames = names(R.string.touch_page_kind_names, PressFeel.KIND_NAMES);
+                PUi.Setting kind = row("haptics", getString(R.string.touch_page_vib_kind), kindNames[s[0]], null);
+                kind.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.touch_page_vib_step, at + 1)).setSingleChoiceItems(kindNames, s[0], (d, w) -> {
+                    s[0] = w; kind.value(kindNames[w]); d.dismiss(); tryFeel(made.get());
                 }).setNegativeButton(R.string.common_cancel, null).show());
                 box.row(kind.view);
-                box.under(dev.peanuts.ui.Sheet.slider(this, "Strength", strengths, Math.max(0, Math.min(9, Math.round(s[1] / 10f) - 1)), null, null, w -> s[1] = (w + 1) * 10));
-                if (i > 0) box.under(dev.peanuts.ui.Sheet.slider(this, "Wait before it", waits, Math.min(waits.length - 1, s[2] / 20), null, null, w -> s[2] = w * 20));
-                if (steps.size() > 1) box.row(row("trash", "Remove step " + (i + 1), null, v -> { steps.remove(at); build[0].run(); }).view);
+                box.under(dev.peanuts.ui.Sheet.slider(this, getString(R.string.touch_page_vib_strength), strengths, Math.max(0, Math.min(9, Math.round(s[1] / 10f) - 1)), null, null, w -> s[1] = (w + 1) * 10));
+                if (i > 0) box.under(dev.peanuts.ui.Sheet.slider(this, getString(R.string.touch_page_vib_wait), waits, Math.min(waits.length - 1, s[2] / 20), null, null, w -> s[2] = w * 20));
+                if (steps.size() > 1) box.row(row("trash", getString(R.string.touch_page_vib_remove_step, i + 1), null, v -> { steps.remove(at); build[0].run(); }).view);
             }
-            if (steps.size() < PressFeel.MAX_STEPS) box.row(row("add", "Add a step", null, v -> { steps.add(new int[] {0, 100, 40}); build[0].run(); }).view);
-            box.row(row("haptics", "Try it", null, v -> tryFeel(made.get())).view);
+            if (steps.size() < PressFeel.MAX_STEPS) box.row(row("add", getString(R.string.touch_page_vib_add_step), null, v -> { steps.add(new int[] {0, 100, 40}); build[0].run(); }).view);
+            box.row(row("haptics", getString(R.string.touch_page_vib_try), null, v -> tryFeel(made.get())).view);
         };
         build[0].run();
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
@@ -518,7 +543,7 @@ public final class TouchPage extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 if (done) dev.peanuts.ui.Toasts.makeText(this, getString(R.string.touch_page_exported), android.widget.Toast.LENGTH_SHORT).show();   // the theme's note, as every screen
-                else failed("The file was not written", "Your controller is as it was. Pick another place and try again.");
+                else failed(text(R.string.touch_page_import_texts, 0), text(R.string.touch_page_import_texts, 1));
             });
         }, "controls-export").start();
     }
@@ -538,85 +563,85 @@ public final class TouchPage extends Activity {
                     byte[] f = bytes(u);
                     if (f == null) {   // over Pnc.MAX_FILE: only an ARMSX2 backup (save states and all) is read, streamed for its touch profiles
                         try (InputStream s = getContentResolver().openInputStream(u)) { f = s == null ? null : Pnc.armsx2Backup(s); }
-                        if (f == null) throw new IllegalArgumentException("It is larger than " + (Pnc.MAX_FILE >> 20) + " MB: not an on-screen controller's file.");
+                        if (f == null) throw new IllegalArgumentException(String.format(text(R.string.touch_page_import_texts, 4), Pnc.MAX_FILE >> 20));
                     }
                     in.add(new Pnc.Input(fileName(u), f));
                 }
                 b = Pnc.read(in, screen, wh[0], wh[1]);
-                room(root, b);
+                room(this, root, b);
                 synchronized (Skins.class) {   // the skins' .installing is shared with a kit's import (keep)
                     for (Map.Entry<String, Map<String, byte[]>> s : b.skins.entrySet()) {
-                        SkinZip.Skin k = skin(root, s.getKey(), s.getValue());   // checked as the skin page checks one, then thrown away until the answer
+                        SkinZip.Skin k = skin(this, root, s.getKey(), s.getValue());   // checked as the skin page checks one, then thrown away until the answer
                         SkinZip.discard(root);
                         skins.put(s.getKey(), k);
-                        if (!k.unused.isEmpty()) b.left.add(k.name + "'s " + String.join(", ", k.unused));
+                        if (!k.unused.isEmpty()) b.left.add(String.format(text(R.string.touch_page_left_texts, 2), k.name, String.join(", ", k.unused)));
                     }
                 }
             } catch (IllegalArgumentException e) {
                 why = e.getMessage();
             } catch (IOException | SecurityException e) {
                 android.util.Log.w("nxnative", "on-screen controls: import failed: " + e);
-                why = "It could not be read.";
+                why = text(R.string.touch_page_import_texts, 5);
             }
             SkinZip.discard(root);
             Pnc.Bundle got = b;
             String w = why;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                if (w != null) failed("The file was not imported", w + " Nothing was changed.");
+                if (w != null) failed(text(R.string.touch_page_import_texts, 2), String.format(text(R.string.touch_page_import_texts, 3), w));
                 else ask(got, skins);
             });
         }, "controls-import").start();
     }
 
     /** A skin of a bundle unpacked into the skins' .installing and checked (SkinZip, Skins.check); throws IllegalArgumentException with the reason */
-    private static SkinZip.Skin skin(File root, String key, Map<String, byte[]> files) throws IOException {
+    private static SkinZip.Skin skin(android.content.Context c, File root, String key, Map<String, byte[]> files) throws IOException {
         try {
             SkinZip.Skin s = SkinZip.unpack(new ByteArrayInputStream(Pnc.skinZip(files)), root, key);
             Skins.check(new File(root, SkinZip.INSTALLING), s);
             return s;
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("The skin " + key + " cannot be used: " + e.getMessage());
+            throw new IllegalArgumentException(String.format(text(c, R.string.touch_page_import_texts, 6), key, e.getMessage()));
         }
     }
 
     /** What the import changes, asked before it is kept */
     private void ask(Pnc.Bundle b, Map<String, SkinZip.Skin> skins) {
         File root = Skins.root(this);
-        String from = b.source.get("from"), title, yes = "Use it";
+        String from = b.source.get("from"), title, yes = text(R.string.touch_page_ask_texts, 0);
+        String[] t = getString(R.string.touch_page_ask_texts).split("\\|", -1);
         StringBuilder m = new StringBuilder();
         if (b.whole) {
-            title = "Replace your layout and colors?";
-            yes = "Replace";
+            title = t[1];
+            yes = getString(R.string.touch_skin_replace);
             java.util.Set<String> games = new java.util.TreeSet<>(b.games.keySet());
             games.addAll(b.gameSettings.keySet());
-            m.append("The layout for all games, the colors and the settings become the file's");
-            if (!games.isEmpty()) m.append(games.size() == 1 ? ", and so do one game's own layout and settings" : ", and so do " + games.size() + " games' own layouts and settings");
-            m.append(". Other games keep theirs.");
+            m.append(t[2]);
+            if (!games.isEmpty()) m.append(games.size() == 1 ? t[3] : String.format(t[4], games.size()));
+            m.append(t[5]);
         } else if (b.layout != null && !b.screensOnly) {   // version 1
-            title = "Replace your layout and colors?";
-            yes = "Replace";
-            m.append("The layout for all games and the colors become the file's. Games with their own layout keep it.");
+            title = t[1];
+            yes = getString(R.string.touch_skin_replace);
+            m.append(t[6]);
         } else if (b.layout != null) {
             boolean ra = "RetroArch".equals(from);
-            title = ra ? "Use the RetroArch layout?" : "Use the " + from + " profile?";
-            m.append("The layout for all games on this screen becomes the ").append(ra ? "overlay's " : "profile's ").append(b.taken)
-                    .append(" controls; the ones it does not have are hidden. The colors, other screens and games with their own layout stay.");
+            title = ra ? t[7] : String.format(t[8], from);
+            m.append(String.format(ra ? t[9] : t[10], b.taken));
         } else {
-            title = skins.size() == 1 ? "Use the skin " + skins.values().iterator().next().name + "?" : "Use these skins?";
-            m.append("It is kept on this device and used for all games.");
+            title = skins.size() == 1 ? String.format(t[11], skins.values().iterator().next().name) : t[12];
+            m.append(t[13]);
         }
         List<String> names = new ArrayList<>();
         for (SkinZip.Skin s : skins.values()) names.add(s.name);
-        if (b.layout != null && !skins.isEmpty()) m.append(b.whole ? " Its skins come with it: " + String.join(", ", names) + "." : " Its skin " + String.join(", ", names) + " is kept on this device and used for all games.");
+        if (b.layout != null && !skins.isEmpty()) m.append(String.format(b.whole ? t[14] : t[15], String.join(", ", names)));
         for (SkinZip.Skin s : skins.values()) {
             SkinZip.Skin old = SkinZip.installed(root, s.folder) ? SkinZip.load(root, s.folder) : null;
-            if (old != null) m.append(" The skin ").append(old.name).append(" on this device is replaced.");
+            if (old != null) m.append(String.format(t[16], old.name));
         }
         List<String> designs = Pnc.replacedDesigns(b, prefs().getAll());
-        if (!designs.isEmpty()) m.append(designs.size() == 1 ? " Your design " + designs.get(0) + " is replaced by the file's." : " Your designs " + String.join(", ", designs) + " are replaced by the file's.");
-        if (!b.left.isEmpty()) m.append(" Left out, as there is no place for them here: ").append(String.join(", ", b.left)).append('.');
-        if (b.revision > Pnc.REVISION) m.append(" Made by a newer Peanuts: what this version does not use is kept and goes out again with Export.");
+        if (!designs.isEmpty()) m.append(String.format(designs.size() == 1 ? t[17] : t[18], designs.size() == 1 ? designs.get(0) : String.join(", ", designs)));
+        if (!b.left.isEmpty()) m.append(String.format(t[19], String.join(", ", b.left)));
+        if (b.revision > Pnc.REVISION) m.append(t[20]);
         Ui.confirmDanger(this, title, m.toString(), yes, () -> keep(b));
     }
 
@@ -627,8 +652,8 @@ public final class TouchPage extends Activity {
             String w = keep(this, b, all, null);
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
-                if (w != null) { failed("The file was not imported", "It could not be kept on this device (" + w + ")."); return; }
-                getIntent().putExtra("import_toast", b.layout == null ? "Skin imported and in use" : "Layout imported");
+                if (w != null) { failed(text(R.string.touch_page_import_texts, 2), String.format(text(R.string.touch_page_import_texts, 7), w)); return; }
+                getIntent().putExtra("import_toast", text(R.string.touch_page_import_texts, b.layout == null ? 8 : 9));
                 recreate();
             });
         }, "controls-import").start();
@@ -646,12 +671,12 @@ public final class TouchPage extends Activity {
             Map<String, ?> now = new LinkedHashMap<>(p.getAll());
             Map<String, String> folders = new LinkedHashMap<>();
             try {
-                room(root, b);
+                room(c, root, b);
                 for (Map.Entry<String, Map<String, byte[]>> s : b.skins.entrySet()) {
-                    SkinZip.Skin k = skin(root, s.getKey(), s.getValue());
+                    SkinZip.Skin k = skin(c, root, s.getKey(), s.getValue());
                     if (kitGame != null && SkinZip.installed(root, k.folder)) {   // a skin of that name is on the device: the game uses it, it is not replaced
                         SkinZip.discard(root);
-                        b.left.add("its skin " + k.name + " (one of that name is on this device)");
+                        b.left.add(String.format(text(c, R.string.touch_page_left_texts, 0), k.name));
                     } else SkinZip.commit(root, k);
                     folders.put(s.getKey(), k.folder);
                 }
@@ -659,7 +684,7 @@ public final class TouchPage extends Activity {
                 if (kitGame != null) {
                     java.util.Set<String> kept = new java.util.TreeSet<>();
                     edits = Pnc.kitEdits(edits, now, kitGame, kept);
-                    if (!kept.isEmpty()) b.left.add("your own " + String.join(", ", kept));
+                    if (!kept.isEmpty()) b.left.add(String.format(text(c, R.string.touch_page_left_texts, 1), String.join(", ", kept)));
                 } else {   // the player's own import of a game's layout: the game draws it, also over a kit layout chosen before
                     for (String g : b.games.keySet()) {
                         String choice = dev.peanuts.touch.KitLayouts.choiceKey(g);
@@ -698,7 +723,7 @@ public final class TouchPage extends Activity {
      */
     public static String keepKitControls(android.content.Context c, File kitDir, String titleId, String kitName) {
         String id = titleId == null ? "" : titleId.toUpperCase(java.util.Locale.ROOT);
-        if (GameLayouts.key(id) == null) return "its controller layout names no game";
+        if (GameLayouts.key(id) == null) return text(c, R.string.touch_page_kit_notes, 0);
         File[] files = new File(kitDir, "ux").listFiles((d, n) -> n.toLowerCase(java.util.Locale.ROOT).endsWith(".pnc"));
         if (files == null || files.length == 0) { dropKitControls(c, id); return null; }   // an update without them: the kit's layouts before go
         java.util.Arrays.sort(files);
@@ -706,15 +731,15 @@ public final class TouchPage extends Activity {
         List<Pnc.Bundle> games = new ArrayList<>();
         for (File f : files) {
             try {   // an untrusted file: whatever it does, the other files and the install go on
-                if (f.length() > KIT_MAX) throw new IllegalArgumentException("larger than " + (KIT_MAX >> 20) + " MB");
+                if (f.length() > KIT_MAX) throw new IllegalArgumentException(String.format(text(c, R.string.touch_page_kit_notes, 1), KIT_MAX >> 20));
                 List<Pnc.Input> in = new ArrayList<>();
                 in.add(new Pnc.Input(f.getName(), java.nio.file.Files.readAllBytes(f.toPath())));
                 Pnc.Bundle read = Pnc.read(in, "", 0f, 0f);
-                if (read.screensOnly) { notes.add(f.getName() + " is a converted layout, not a Peanuts .pnc"); continue; }
+                if (read.screensOnly) { notes.add(String.format(text(c, R.string.touch_page_kit_notes, 2), f.getName())); continue; }
                 games.add(Pnc.forGame(read, id));
             } catch (IOException | RuntimeException e) {
                 android.util.Log.w("nxnative", "on-screen controls: kit layout " + f.getName() + " not read: " + e);
-                notes.add(f.getName() + " could not be read (" + (e.getMessage() != null ? e.getMessage() : String.valueOf(e)) + ")");
+                notes.add(String.format(text(c, R.string.touch_page_kit_notes, 3), f.getName(), e.getMessage() != null ? e.getMessage() : String.valueOf(e)));
             }
         }
         List<ControlsDoc> layouts = KitLayouts.collect(games, id);   // taken out of the bundles: what stays is their settings and skins
@@ -727,7 +752,7 @@ public final class TouchPage extends Activity {
         }
         if (!rest.gameSettings.isEmpty() || !rest.skins.isEmpty()) {
             String why = keep(c, rest, null, id);   // no layout for all games in it: all is not read
-            if (why != null) notes.add("its controller settings were not kept: " + why);
+            if (why != null) notes.add(String.format(text(c, R.string.touch_page_kit_notes, 4), why));
         }
         synchronized (Skins.class) {   // as keep: one writer of the controller prefs at a time
             SharedPreferences p = Prefs.open(c, "touch_controls");
@@ -736,8 +761,8 @@ public final class TouchPage extends Activity {
                 if (x.getValue() == null) e.remove(x.getKey()); else e.putString(x.getKey(), (String) x.getValue());
             e.commit();
         }
-        String done = layouts.isEmpty() ? "no controller layout for this game" : layouts.size() == 1 ? "1 controller layout for this game" : layouts.size() + " controller layouts for this game";
-        if (!rest.left.isEmpty()) notes.add("left as they are: " + String.join(", ", rest.left));
+        String done = layouts.isEmpty() ? text(c, R.string.touch_page_kit_notes, 5) : layouts.size() == 1 ? text(c, R.string.touch_page_kit_notes, 6) : String.format(text(c, R.string.touch_page_kit_notes, 7), layouts.size());
+        if (!rest.left.isEmpty()) notes.add(String.format(text(c, R.string.touch_page_kit_notes, 8), String.join(", ", rest.left)));
         return notes.isEmpty() ? done : done + "; " + String.join("; ", notes);
     }
 
@@ -768,9 +793,9 @@ public final class TouchPage extends Activity {
     }
 
     /** The skins of a bundle fit on the device: twice their size (unpacked to check, then kept) and 64 MB to spare; else IllegalArgumentException */
-    private static void room(File root, Pnc.Bundle b) {
+    private static void room(android.content.Context c, File root, Pnc.Bundle b) {
         long need = 2 * Pnc.skinBytes(b) + (64L << 20), free = (root.isDirectory() ? root : root.getParentFile()).getUsableSpace();
-        if (Pnc.skinBytes(b) > 0 && free < need) throw new IllegalArgumentException("There is not enough free storage for its skins (" + (need >> 20) + " MB needed).");
+        if (Pnc.skinBytes(b) > 0 && free < need) throw new IllegalArgumentException(String.format(text(c, R.string.touch_page_import_texts, 10), need >> 20));
     }
 
     /** A picked file's name ("" when the picker gives none) */
@@ -800,7 +825,7 @@ public final class TouchPage extends Activity {
                         getString(SHIFT_WORDS[k][1]), getString(SHIFT_WORDS[k][2]), i -> { prefs().edit().putFloat(key, (i - max) / 100f).commit(); preview.reload(); }));
             }
         };
-        box.group(dev.peanuts.ui.Sheet.tabs(this, new String[] {"Landscape", "Portrait"}, 0, i -> { land[0] = i == 0; fill.run(); }));
+        box.group(dev.peanuts.ui.Sheet.tabs(this, new String[] {getString(R.string.settings_value_landscape), getString(R.string.touch_page_portrait)}, 0, i -> { land[0] = i == 0; fill.run(); }));
         box.group(sliders);
         fill.run();
         PUi.sheet(this, getString(R.string.touch_page_spacing_offset), box).setPositiveButton(R.string.touch_tool_done, null).show();

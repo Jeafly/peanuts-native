@@ -155,8 +155,13 @@ class Wiring(unittest.TestCase):
         ui = APP / 'src/main/java/dev/peanuts/ui'
         k = read(ui / 'KitsUi.java')
         imp = read(ui / 'KitImportUi.java')
-        for words in ('R.string.kit_import_label_file', 'R.string.kit_import_label_version', 'R.string.kit_import_label_source', 'R.string.kit_import_label_game', 'u.titleId', 'Kits.acceptUnsigned(app, u.sha256)', 'Kits.declineUnsigned(app, u.sha256)'):
+        for words in ('R.string.kit_import_label_file', 'R.string.kit_import_label_version', 'R.string.kit_import_label_source', 'R.string.kit_import_label_game', 'u.titleId', 'Kits.acceptUnsigned(app, u.sha256)', 'Kits.declineUnsigned(app, u.sha256)',
+                      'R.string.kit_import_ask_adds', 'R.string.kit_import_ask_replaces', 'R.string.kit_unsigned_warning'):
             self.assertIn(words, imp)
+        self.assertNotIn('KitsUi.UNSIGNED_WARNING', imp, 'the ask shows the warning resource, not the canonical constant')
+        for words in ('R.string.kit_page_build_kits', 'R.string.kit_build_kit', 'R.string.kit_row_texts', 'R.string.kit_badge_texts',
+                      'static String pnkImpactBadge(Context c, PnkFeedClient.FeedEntry e)'):
+            self.assertIn(words, k, words)
         lib = read(ui / 'Library.java')
         self.assertIn('Kits.mark(', lib)
         sig = lib[lib.index('private String signature('):]

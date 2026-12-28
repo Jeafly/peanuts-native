@@ -57,6 +57,10 @@ final class SidePanel extends FrameLayout {
             case "Controls": return R.string.ingame_tab_controls;
             case "Mods": return R.string.ingame_tab_mods;
             case "Cheats": return R.string.ingame_tab_cheats;
+            case "Players": return R.string.ingame_tab_players;
+            case "Peanuts": return R.string.ingame_tab_peanuts;
+            case "amiibo": return R.string.game_settings_amiibo;
+            case "General": return R.string.ingame_tab_general;
             default: return R.string.ingame_tab_general;
         }
     }

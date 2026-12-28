@@ -23,8 +23,8 @@ class Wiring(unittest.TestCase):
         self.assertIn('AlertDialog d = nameDialog(a, title, initial, done);', p)   # Add and Rename both open this dialog
         self.assertIn('b.performClick();', p)   # the keyboard's Done or Enter is OK
         self.assertIn('count.setText(NameHint.count(s.toString()));', p)   # P9: the counter follows the field
-        self.assertIn('box.note(NameHint.SEEN);', p)
-        self.assertIn('box.note(NameHint.LONG);', p)
+        self.assertIn('box.note(a.getString(R.string.users_name_hint_seen));', p)
+        self.assertIn('box.note(a.getString(R.string.users_name_hint_long));', p)
 
     def test_no_name_question(self):
         # the profile games start with plays under its own name (the root user's "Player" too); the host page's Change renames it
@@ -32,7 +32,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('v -> { d[0].dismiss(); host(a, g); }', t)
         self.assertIn('v -> { d[0].dismiss(); join(a, g); }', t)
         self.assertNotIn('NAME_ASKED', t)
-        self.assertIn('UsersPage.nameDialog(a, LocalText.RENAME, me.name, ', t)
+        self.assertIn('UsersPage.nameDialog(a, LocalTextUi.get(a, LocalText.RENAME), me.name, ', t)
 
 
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')

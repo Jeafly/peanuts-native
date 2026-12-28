@@ -101,6 +101,18 @@ class Mapping(unittest.TestCase):
         self.assertEqual(sorted(set(placed) - set(built)), [], 'rows in the table that Settings no longer builds')
         self.assertEqual(len(placed), len(set(placed)), 'a row in two places')
 
+    def test_collect_matches_canonical_not_localized(self):
+        # Rows are built with localized titles/headings; collect()/adopt()/iconNow() must read them back to canonical
+        # names before place()/ofHeading()/BY_VALUE matching, or zh-CN rows land in "More" with the wrong icon.
+        page = (UI / 'SettingsPage.java').read_text(encoding='utf-8')
+        self.assertIn('SettingsText.canonical(content.getContext(), String.valueOf(((TextView) v).getText()).trim())', page, 'heading read back to canonical')
+        self.assertIn('SettingsText.canonical(content.getContext(), title(k))', page, 'row title read back to canonical')
+        self.assertIn('title = SettingsText.canonical(owner, title);', page, 'adopted rows too')
+        self.assertIn('SettingsText.canonicalValue(owner, v.getText())', page, 'BY_VALUE value starts are canonical')
+        text = (UI / 'SettingsText.java').read_text(encoding='utf-8')
+        self.assertIn('SettingsSections.knownTitle(e.getKey())', text, 'reverse lookup prefers a row title')
+        self.assertIn('SettingsSections.knownHeading(e.getKey())', text, 'then a long-page heading')
+
     def test_icons_are_in_the_resources(self):
         sections, rows = table()
         self.assertEqual([s[1] for s in sections], ['Library', 'Console', 'Graphics', 'Controls', 'Screens', 'Users', 'App', 'Help', 'Developer', 'About'])

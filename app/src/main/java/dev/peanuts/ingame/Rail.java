@@ -81,7 +81,7 @@ public final class Rail {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(0, Look.dp(c, game != null ? 14 : 8), 0, Look.dp(c, 8));
         if (game != null) {
-            gameItem = item("game", "Game");
+            gameItem = item("game", c.getString(R.string.game_settings_section_game));
             gameItem.setOnClickListener(v -> game());
             column.addView(gameItem, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, itemHeight()));
             View sep = new View(c);
@@ -401,7 +401,7 @@ public final class Rail {
             int h = itemHeight();
             for (int i = 0; i < names.length; i++) {
                 int k = i;
-                View item = item(iconOf(names[i]), titleOf(names[i]) + " tab, " + (i + 1) + " of " + names.length);
+                View item = item(iconOf(names[i]), c.getString(R.string.ingame_tab_description, titleOf(names[i]), i + 1, names.length, ""));
                 item.setOnClickListener(v -> { if (this.show != null && (k != selected || onGame)) pick(k); });
                 items.add(item);
                 if (i == names.length - 1) {   // the menu's own settings, at the bottom of the rail
@@ -525,6 +525,19 @@ public final class Rail {
         }
     }
 
-    /** A tab's title in the header ("General", the menu's own settings, reads Menu settings) */
-    public static String titleOf(String tab) { return "General".equals(tab) ? "Menu settings" : tab; }
+    /** A tab's localized title in the header, from its canonical name ("General", the menu's own settings, reads Menu settings) */
+    public String titleOf(String tab) {
+        switch (tab) {
+            case "General": return c.getString(R.string.ingame_menu_settings);
+            case "Performance": return c.getString(R.string.ingame_tab_performance);
+            case "Display": return c.getString(R.string.ingame_tab_display);
+            case "Controls": return c.getString(R.string.ingame_tab_controls);
+            case "Mods": return c.getString(R.string.ingame_tab_mods);
+            case "Cheats": return c.getString(R.string.ingame_tab_cheats);
+            case "Players": return c.getString(R.string.ingame_tab_players);
+            case "Peanuts": return c.getString(R.string.ingame_tab_peanuts);
+            case "amiibo": return c.getString(R.string.game_settings_amiibo);
+            default: return tab;
+        }
+    }
 }

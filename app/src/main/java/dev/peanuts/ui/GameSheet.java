@@ -138,11 +138,14 @@ public final class GameSheet {
     /** The scan says this game is not supported (a page of the Build area's sentence only) */
     boolean unknown() { return title != null && title.status == LibraryScanner.Status.NO_PROFILE; }
 
+    /** A packed string resource's segments (the long-tail notes below share one key each) */
+    private String[] texts(int id) { return a.getString(id).split("\\|", -1); }
+
     // ---- The tile and the page's one button ----
 
     /** The Build tile's line: what happens now, else what was found or how it is built */
     CharSequence tileLine() {
-        if (title == null) return "Rebuild, import again";
+        if (title == null) return a.getString(R.string.game_area_rebuild_import_again);
         if (unknown()) {
             dev.peanuts.build.PnkFeedClient.FeedEntry fe = KitsUi.cachedEntry(titleId);
             if (KitsUi.pnkCanDownload(fe)) return a.getString(R.string.game_sheet_kit_available);
@@ -152,7 +155,7 @@ public final class GameSheet {
         Library lib = Library.now();
         if (lib != null && lib.building(titleId)) {
             BuildSteps.Now n = BuildSteps.now(a);
-            return n != null && !n.mods ? "Building, " + n.percent + " %" : "Building";
+            return n != null && !n.mods ? a.getString(R.string.game_sheet_building_percent, n.percent) : a.getString(R.string.game_sheet_building);
         }
         BuildQueue.Item q = Library.queued(titleId);
         if (q != null) return queuedWords(q);
@@ -160,7 +163,7 @@ public final class GameSheet {
         if (stop != null) return BuildSteps.shortCause(a, stop.code);
         if (title.status == LibraryScanner.Status.READY) {
             UpdateFound.Found f = found();
-            return f != null ? UpdateFound.what(f, updateName(f)) : dev.peanuts.build.PnkStore.changedSince(a, titleId, title.packDir) ? "Build needed" : "Built";
+            return f != null ? UpdateFound.what(f, updateName(f)) : dev.peanuts.build.PnkStore.changedSince(a, titleId, title.packDir) ? a.getString(R.string.library_build_needed) : a.getString(R.string.settings_mods_chip_built);
         }
         return foundLine();
     }
@@ -168,12 +171,12 @@ public final class GameSheet {
     /** "Not built yet. Update 1.0.3 and 1 DLC found." */
     private String foundLine() {
         List<String> items = new ArrayList<>();
-        if (chosenUpdate != null) items.add("update " + versionWords(chosenUpdate.version));
+        if (chosenUpdate != null) items.add(a.getString(R.string.library_found_update, versionWords(chosenUpdate.version)));
         int n = dlcIn();
-        if (n > 0) items.add(n == 1 ? "1 DLC" : n + " DLC");
-        if (items.isEmpty()) return "Not built yet";
-        String s = String.join(" and ", items);
-        return "Not built yet. " + Character.toUpperCase(s.charAt(0)) + s.substring(1) + " found.";
+        if (n > 0) items.add(n == 1 ? a.getString(R.string.library_found_one_dlc) : a.getString(R.string.library_found_many_dlc, n));
+        if (items.isEmpty()) return a.getString(R.string.home_not_built_yet);
+        String joined = String.join(a.getString(R.string.game_sheet_found_and), items);
+        return a.getString(R.string.game_sheet_not_built_found, Character.toUpperCase(joined.charAt(0)) + joined.substring(1));
     }
 
     /** The DLC that go in: the ones found and not left out, and the ones added here */
@@ -212,7 +215,7 @@ public final class GameSheet {
                 return p;
             }
             p.label = a.getString(R.string.game_sheet_import_pnk_kit);
-            p.line = "Add support for this game from a .pnk kit file";
+            p.line = a.getString(R.string.game_sheet_add_support_pnk);
             p.icon = R.drawable.ic_build;
             p.run = () -> KitImportUi.pickPnk(a, titleId, this::afterPnkImported);
             return p;
@@ -232,24 +235,24 @@ public final class GameSheet {
         if (why != null) { p.enabled = false; p.line = why; return p; }
         if (q != null) {
             String place = BuildPipeline.queueNow() == null ? "" : BuildPipeline.queueNow().placeText(q);
-            p.line = "Keeps its place" + (place.isEmpty() ? "" : ", " + place) + ", with the files chosen here";
+            p.line = place.isEmpty() ? a.getString(R.string.game_sheet_keeps_place) : a.getString(R.string.game_sheet_keeps_place_at, place);
         } else {
             String forAll = nupForPrograms();
-            p.line = toQueue ? queueLine() : differs(a, title) ? "Imports the game files again first" : isDirectBuild() ? "Reads your NSP/XCI files directly, no .nup copy"
-                    : forAll != null ? "One .nup for all of its games first, " + forAll : estimate().words();
+            p.line = toQueue ? queueLine() : differs(a, title) ? a.getString(R.string.game_sheet_imports_again_first) : isDirectBuild() ? a.getString(R.string.game_sheet_reads_directly)
+                    : forAll != null ? a.getString(R.string.game_sheet_one_nup_for_all, forAll) : estimate().words();
         }
         return p;
     }
 
     /** Why Build cannot start, in a few words, null when it can */
     private String blocked() {
-        if (title.base == null) return "No base game found";
-        if (probing != null) return "Reading the update you picked";
-        if (probingDlc > 0) return "Reading the DLC you picked";
-        if (!directMissing().isEmpty()) return "Put the missing NSP/XCI file back first";
-        if (fileGone()) return "Pick the file again first";
-        if (title.home == null) return "Add a game folder first in Settings › Library";
-        if (chosenVersionState() == LibraryScanner.VersionState.UNSUPPORTED) return "Untested game version";
+        if (title.base == null) return a.getString(R.string.game_sheet_no_base_game_found);
+        if (probing != null) return texts(R.string.game_sheet_blocked_texts)[0];
+        if (probingDlc > 0) return texts(R.string.game_sheet_blocked_texts)[1];
+        if (!directMissing().isEmpty()) return texts(R.string.game_sheet_blocked_texts)[2];
+        if (fileGone()) return texts(R.string.game_sheet_blocked_texts)[3];
+        if (title.home == null) return texts(R.string.game_sheet_blocked_texts)[4];
+        if (chosenVersionState() == LibraryScanner.VersionState.UNSUPPORTED) return a.getString(R.string.home_untested_game_version);
         return null;
     }
 
@@ -321,7 +324,7 @@ public final class GameSheet {
         if (BuildPipeline.otherPrograms(title.titleId).isEmpty()) return null;
         long bytes = 0;
         for (File f : new java.util.HashSet<>(buildFiles(state()))) if (f != null) bytes += f.length();
-        return "about " + Reimport.size(bytes);
+        return a.getString(R.string.build_page_about_short_long, Reimport.size(bytes));
     }
 
     /** Whether Build reads this game's NSP/XCI files directly (the setting on, uncompressed files, a choice direct gives) instead of importing a .nup */
@@ -348,8 +351,8 @@ public final class GameSheet {
             for (BuildQueue.Item w : q.waiting()) before.add(w.name());
         }
         int place = before.size() + 1;
-        String after = before.isEmpty() ? "" : before.size() <= 2 ? ", after " + String.join(" and ", before) : ", after " + before.size() + " other games";
-        return "Builds " + ordinal(place) + after;
+        String after = before.isEmpty() ? "" : before.size() <= 2 ? a.getString(R.string.game_sheet_queue_after, String.join(a.getString(R.string.game_sheet_found_and), before)) : a.getString(R.string.game_sheet_queue_after_others, before.size());
+        return a.getString(R.string.game_sheet_builds_place, ordinal(place)) + after;
     }
 
     private static String ordinal(int n) {
@@ -357,10 +360,10 @@ public final class GameSheet {
         return n + (t >= 11 && t <= 13 ? "th" : o == 1 ? "st" : o == 2 ? "nd" : o == 3 ? "rd" : "th");
     }
 
-    private static String queuedWords(BuildQueue.Item i) {
+    private String queuedWords(BuildQueue.Item i) {
         BuildQueue q = BuildPipeline.queueNow();
-        String p = q == null ? "" : q.placeText(i);
-        return p.isEmpty() ? "Queued" : "Queued, " + p;
+        String place = q == null ? "" : q.placeText(i);
+        return place.isEmpty() ? a.getString(R.string.library_queued) : a.getString(R.string.library_queued_with, place);
     }
 
     /** The game's last build, when it stopped (a build with mods is Mods &amp; Cheats'), null otherwise */
@@ -410,7 +413,7 @@ public final class GameSheet {
         Library lib = Library.now();
         if (lib != null && lib.building(titleId)) return "building";
         BuildQueue.Item q = Library.queued(titleId);
-        if (q != null) return "queued " + queuedWords(q);
+        if (q != null) return "queued " + q.id;   // canonical: the watch compares states, never localized words
         BuildHistory.Record r = lastStop();
         if (r != null) return "stopped " + r.ended;
         return title == null ? "" : String.valueOf(title.status);
@@ -477,7 +480,7 @@ public final class GameSheet {
         // what is needed first
         boolean needKeys = !PeanutsPrefs.hasKeys(a), needFonts = !PeanutsPrefs.hasFonts(a);
         if (!building && (needKeys || needFonts)) setup(needKeys, needFonts);
-        if (title.base == null) PUi.add(box, info("No base game found. Only an update or DLC is in the folder."), gap());
+        if (title.base == null) PUi.add(box, info(a.getString(R.string.game_sheet_no_base_game)), gap());
         // a built game: what changed since
         if (ready && !building) {
             UpdateFound.Found f = found();
@@ -640,7 +643,7 @@ public final class GameSheet {
         PUi.add(c, buttons, 10);
         PUi.add(box, c, gap());
         explain(c, () -> show(start("setup", "key", what, a.getString(R.string.game_sheet_keys_firmware_note), null),
-                keys(new String[] {"A", needKeys ? "Add keys" : "Choose firmware"}, new String[] {"B", "Back"})));
+                keys(new String[] {"A", a.getString(needKeys ? R.string.game_sheet_add_keys : R.string.game_sheet_choose_firmware)}, new String[] {"B", a.getString(R.string.common_back)})));
     }
 
     // ---- A built game: what changed since ----
@@ -696,12 +699,11 @@ public final class GameSheet {
         PUi.add(c, built, 4);
         boolean direct = title.base != null && title.base.isDirect();
         PUi.add(c, PUi.small(a, a.getString(R.string.game_sheet_rebuild_note_long) + " "
-                + (direct ? "It reads your original NSP/XCI files directly, no .nup copy, and is quick when little changed."
-                + (nupForPrograms() != null ? " It holds other games too, which need a .nup: Rebuild makes one from your files first (" + nupForPrograms()
-                        + ") and removes the direct folder once the build is ready."
-                : directChoiceOk() ? "" : " The update or DLC chosen here needs a .nup: Rebuild makes one from your files first and removes the direct folder once the build is ready.")
-                : title.base != null && title.base.plainNsp ? "It uses your original NSP and is quick when little changed."
-                : "It keeps the game's .nup and is quick when little changed.")), 4);
+                + (direct ? texts(R.string.game_sheet_rebuild_notes)[0]
+                + (nupForPrograms() != null ? " " + String.format(Locale.getDefault(), texts(R.string.game_sheet_rebuild_notes)[1], nupForPrograms())
+                : directChoiceOk() ? "" : " " + texts(R.string.game_sheet_rebuild_notes)[2])
+                : title.base != null && title.base.plainNsp ? texts(R.string.game_sheet_rebuild_notes)[3]
+                : texts(R.string.game_sheet_rebuild_notes)[4])), 4);
         Button b = PUi.button(a, a.getString(BuildPipeline.queueing() ? R.string.game_sheet_add_to_queue : R.string.game_sheet_rebuild), PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> startBuild()));
         b.setEnabled(blocked() == null && PeanutsPrefs.hasKeys(a) && PeanutsPrefs.hasFonts(a));
         PUi.add(c, b, 12, PUi.wrap());
@@ -727,7 +729,7 @@ public final class GameSheet {
     // ---- The game files ----
 
     private void files(long[] without, boolean building) {
-        section("Game files");
+        section(a.getString(R.string.home_game_files));
         boolean wide = GamePage.wide(a);
         LinearLayout row = null;
         if (wide) {
@@ -740,8 +742,8 @@ public final class GameSheet {
         LibraryScanner.VersionState vs = chosenVersionState();
         int markColor = vs == LibraryScanner.VersionState.RECOMMENDED ? R.color.pn_leaf : vs == LibraryScanner.VersionState.SUPPORTED_OTHER ? R.color.pn_text_2
                 : vs == LibraryScanner.VersionState.UNSUPPORTED ? R.color.pn_danger : 0;
-        String mark = vs == LibraryScanner.VersionState.RECOMMENDED ? "Recommended" : vs == LibraryScanner.VersionState.SUPPORTED_OTHER ? "Supported, slower first build"
-                : vs == LibraryScanner.VersionState.UNSUPPORTED ? "Untested" : null;
+        String mark = vs == LibraryScanner.VersionState.RECOMMENDED ? a.getString(R.string.game_area_recommended) : vs == LibraryScanner.VersionState.SUPPORTED_OTHER ? a.getString(R.string.game_sheet_supported_slower)
+                : vs == LibraryScanner.VersionState.UNSUPPORTED ? a.getString(R.string.kit_ask_stage_untested_word) : null;
         Object[] baseMark = chosenUpdate == null && mark != null && probing == null ? new Object[] {mark, markColor} : null;   // probing: no mark until the picked update is read
         Object[] upMark = chosenUpdate != null && mark != null && probing == null ? new Object[] {mark, markColor} : null;
         // Base
@@ -750,21 +752,20 @@ public final class GameSheet {
         boolean baseGone = b != null && (!b.file.exists() || !directMissing.isEmpty());
         boolean directNew = isDirectBuild();
         String baseName = b == null ? null : b.isDirect() ? directBaseName(b) : b.file.getName();
-        String baseValue = b == null ? "None found" : b.isDirect() ? "Direct NSP/XCI" : b.isDump() ? "Dump folder" : b.plainNsp ? "Plaintext NSP" : b.isNup() ? ".nup" : versionText(b.version);
-        String kind = b == null ? "" : b.isDirect() ? "Reads your original NSP/XCI files" : b.isDump() || b.plainNsp ? "Used as it is" : b.isNup() ? "Made from your game files before"
-                : directNew ? "NSP or XCI, read directly" : (dev.peanuts.build.Compressed.kind(b.file).isEmpty() ? "NSP or XCI" : dev.peanuts.build.Compressed.kind(b.file)) + ", imported first";
-        String baseLine = b == null ? "" : baseGone ? (directMissing.isEmpty() ? "No longer where it was found" : dev.peanuts.build.NspDirect.missingSummary(directMissing) + " missing") : kind;
-        View base = fileCard(wide, "game", b != null && (b.isDump() || b.isNup()) && b.version > 0 ? "Base " + versionText(b.version) : "Base", wide ? baseValue : (b == null ? "None found" : baseLine),
+        String baseValue = b == null ? a.getString(R.string.game_sheet_none_found) : b.isDirect() ? a.getString(R.string.game_sheet_direct_nsp_xci) : b.isDump() ? a.getString(R.string.game_sheet_dump_folder) : b.plainNsp ? a.getString(R.string.game_sheet_plaintext_nsp) : b.isNup() ? ".nup" : versionText(b.version);
+        String kind = b == null ? "" : b.isDirect() ? a.getString(R.string.game_sheet_reads_original_files) : b.isDump() || b.plainNsp ? a.getString(R.string.game_sheet_used_as_is) : b.isNup() ? a.getString(R.string.game_sheet_made_from_files)
+                : directNew ? a.getString(R.string.game_sheet_nsp_xci_direct) : a.getString(R.string.game_sheet_imported_first, dev.peanuts.build.Compressed.kind(b.file).isEmpty() ? a.getString(R.string.game_sheet_nsp_or_xci) : dev.peanuts.build.Compressed.kind(b.file));
+        String baseLine = b == null ? "" : baseGone ? (directMissing.isEmpty() ? a.getString(R.string.game_sheet_no_longer_found) : a.getString(R.string.game_sheet_missing_summary, dev.peanuts.build.NspDirect.missingSummary(directMissing))) : kind;
+        View base = fileCard(wide, "game", b != null && (b.isDump() || b.isNup()) && b.version > 0 ? a.getString(R.string.game_sheet_base_version, versionText(b.version)) : a.getString(R.string.game_sheet_base_label), wide ? baseValue : (b == null ? a.getString(R.string.game_sheet_none_found) : baseLine),
                 wide ? baseLine : null, baseGone ? R.color.pn_danger : 0, baseName, baseMark, null);
         place(row, list, base, 0);
         explain(base, () -> show(start("base", "game", a.getString(R.string.game_sheet_base_label), b == null ? a.getString(R.string.game_sheet_no_base_game)
-                : !directMissing.isEmpty() ? dev.peanuts.build.NspDirect.missingSummary(directMissing) + " is no longer where the app found it. "
-                        + "Put the missing original NSP/XCI file back before playing or rebuilding."
-                : baseGone ? b.file.getName() + " is no longer where the app found it. Rescan, or pick the game folder again in Settings › Library."
-                : (b.isDirect() ? "Direct NSP/XCI: the game reads your original NSP/XCI files, with no .nup copy. Keep them where they are."
-                : b.isDump() ? "A dump folder: the build uses it as it is." : b.plainNsp ? "The build uses this plaintext NSP in place." : b.isNup() ? "A .nup made from your game files: Build and Rebuild use it as it is. Import again makes it anew."
-                : directNew ? "An NSP or XCI: the build reads it directly, with no .nup copy (Settings › Library › Load NSP / XCI directly). Keep the original files where they are."
-                : "An NSP or XCI: the build imports it into one .nup file first.") , baseName), keys(new String[] {"B", "Back"})));
+                : !directMissing.isEmpty() ? a.getString(R.string.game_sheet_missing_put_back, dev.peanuts.build.NspDirect.missingSummary(directMissing))
+                : baseGone ? a.getString(R.string.game_sheet_base_gone_note, b.file.getName())
+                : (b.isDirect() ? texts(R.string.game_sheet_base_notes)[0]
+                : b.isDump() ? texts(R.string.game_sheet_base_notes)[1] : b.plainNsp ? texts(R.string.game_sheet_base_notes)[2] : b.isNup() ? texts(R.string.game_sheet_base_notes)[3]
+                : directNew ? texts(R.string.game_sheet_base_notes)[4]
+                : texts(R.string.game_sheet_base_notes)[5]) , baseName), keys(new String[] {"B", a.getString(R.string.common_back)})));
         if (b != null && b.plainNsp) {
             plaintextAddOns(row, list, wide, b);
             return;
@@ -772,29 +773,29 @@ public final class GameSheet {
         // Update
         boolean updateGone = chosenUpdate != null && !chosenUpdate.file.exists();
         LibraryScanner.Source newest = title.updates.isEmpty() ? null : title.updates.get(0);
-        String upValue = probing != null ? "Reading…" : chosenUpdate == null ? (title.updates.isEmpty() ? "None found" : "None") : versionWords(chosenUpdate.version);
+        String upValue = probing != null ? a.getString(R.string.game_sheet_reading_ellipsis) : chosenUpdate == null ? (title.updates.isEmpty() ? a.getString(R.string.game_sheet_none_found) : a.getString(R.string.game_settings_none)) : versionWords(chosenUpdate.version);
         boolean out = chosenUpdate == null && !title.updates.isEmpty();   // left out by the player
         boolean again = updateDiffers(a, title);
-        String upLine = probing != null ? probing.getName() : updateGone ? "No longer where it was found"
-                : again ? (title.status == LibraryScanner.Status.READY ? "Import again " + (out ? "takes it out" : "puts it in") : "Build imports again to " + (out ? "take it out" : "put it in"))
-                : out ? "Left out by you" : chosenUpdate == null ? "" : newest != null && chosenUpdate.version == newest.version ? "The newest found" : "Picked by you";
+        String upLine = probing != null ? probing.getName() : updateGone ? a.getString(R.string.game_sheet_no_longer_found)
+                : again ? texts(R.string.game_sheet_import_again_texts)[title.status == LibraryScanner.Status.READY ? (out ? 0 : 1) : (out ? 2 : 3)]
+                : out ? a.getString(R.string.game_sheet_left_out_by_you) : chosenUpdate == null ? "" : newest != null && chosenUpdate.version == newest.version ? a.getString(R.string.game_sheet_newest_found) : a.getString(R.string.game_sheet_picked_by_you);
         View.OnClickListener pick = building ? null : v -> { Haptics.play(v, Haptics.Word.TICK); chooseUpdate(); };
         // a list's row: "Update 1.2.0" over its line, else "Update" over "None found" (as Base and DLC)
-        View up = fileCard(wide, "update", wide || chosenUpdate == null || probing != null ? "Update" : "Update " + upValue,
-                wide ? upValue : probing != null ? "Reading " + upLine : chosenUpdate == null ? (out ? upValue + ". " + upLine : upValue) : upLine, wide ? upLine : null, updateGone && probing == null ? R.color.pn_danger : 0, null,
-                upMark, pick == null ? null : new Object[] {chosenUpdate == null ? "Choose" : "Choose another", pick});
+        View up = fileCard(wide, "update", wide || chosenUpdate == null || probing != null ? a.getString(R.string.game_sheet_update) : a.getString(R.string.game_sheet_update_label, upValue),
+                wide ? upValue : probing != null ? a.getString(R.string.game_sheet_reading_file, upLine) : chosenUpdate == null ? (out ? upValue + ". " + upLine : upValue) : upLine, wide ? upLine : null, updateGone && probing == null ? R.color.pn_danger : 0, null,
+                upMark, pick == null ? null : new Object[] {a.getString(chosenUpdate == null ? R.string.game_sheet_choose : R.string.game_sheet_choose_another), pick});
         place(row, list, up, 1);
         explain(up, () -> {
-            if (probing != null) { show(start("update", "update", a.getString(R.string.game_sheet_update), a.getString(R.string.game_sheet_update_reading)
-                    + "for it.", probing.getName()), keys(yKey(), new String[] {"B", "Back"})); return; }
-            String text = (chosenUpdate == null ? (title.updates.isEmpty() ? "No update was found for this game. The base builds on its own." : "No update goes in, as you chose. Choose has the ones found.")
-                    : updateGone ? chosenUpdate.file.getName() + " is no longer where the app found it. Pick it again."
-                    : (newest != null && chosenUpdate.version == newest.version ? "The newest update found in your folders." : "The update you picked."))
-                    + (again ? " The game's .nup holds " + (inside(title) == 0 ? "no update" : "update " + versionWords(inside(title))) + " now: " + upLine + "." : "") + (title.supportedBuilds.isEmpty() ? ""
-                    : " This app version builds " + supportedShortText() + "." + (vs == LibraryScanner.VersionState.SUPPORTED_OTHER ? " Its first build is slower: it looks at every shader."
-                    : vs == LibraryScanner.VersionState.UNSUPPORTED ? " " + (out ? "Choose" : "Choose another") + " has the others found and No update, or Build anyway below tries this one." : ""));
+            if (probing != null) { show(start("update", "update", a.getString(R.string.game_sheet_update), a.getString(R.string.game_sheet_update_reading),
+                    probing.getName()), keys(yKey(), new String[] {"B", a.getString(R.string.common_back)})); return; }
+            String text = (chosenUpdate == null ? a.getString(title.updates.isEmpty() ? R.string.game_sheet_no_update_found_note : R.string.game_sheet_no_update_goes_in_note)
+                    : updateGone ? a.getString(R.string.game_sheet_update_gone_note, chosenUpdate.file.getName())
+                    : a.getString(newest != null && chosenUpdate.version == newest.version ? R.string.game_sheet_newest_update_note : R.string.game_sheet_picked_update_note))
+                    + (again ? " " + a.getString(R.string.game_sheet_nup_holds_now, inside(title) == 0 ? a.getString(R.string.game_sheet_no_update_word) : a.getString(R.string.library_found_update, versionWords(inside(title))), upLine) : "") + (title.supportedBuilds.isEmpty() ? ""
+                    : " " + a.getString(R.string.game_sheet_builds_versions_note, supportedShortText()) + (vs == LibraryScanner.VersionState.SUPPORTED_OTHER ? " " + a.getString(R.string.game_sheet_first_build_slower_note)
+                    : vs == LibraryScanner.VersionState.UNSUPPORTED ? " " + a.getString(out ? R.string.game_sheet_choose_others_note : R.string.game_sheet_choose_another_others_note) : ""));
             show(start("update", "update", a.getString(R.string.game_sheet_update_label, upValue), text, chosenUpdate == null ? null : chosenUpdate.file.getName()), keys(building ? null : new String[] {"A", a.getString(chosenUpdate == null ? R.string.game_sheet_choose : R.string.game_sheet_choose_another)},
-                    yKey(), new String[] {"B", "Back"}));
+                    yKey(), new String[] {"B", a.getString(R.string.common_back)}));
         });
         // DLC
         List<String> names = new ArrayList<>();
@@ -805,18 +806,18 @@ public final class GameSheet {
         List<File> added = new ArrayList<>();
         for (File f : extraDlc) { boolean known = false; for (LibraryScanner.Source d : title.dlcs) if (d.file.equals(f)) known = true; if (!known) { names.add(f.getName()); added.add(f); } }
         int dlcAll = names.size() + left.size();
-        String dlcValue = dlcAll == 0 ? "None found" : left.isEmpty() ? (dlcAll == 1 ? "1 found" : dlcAll + " found") : names.isEmpty() ? "None of " + dlcAll : names.size() + " of " + dlcAll;
-        String dlcLine = dlcAll == 0 ? "" : names.isEmpty() ? "Left out by you" : String.join(", ", names);
-        String dlcAct = found.isEmpty() ? "Add" : "Choose";
+        String dlcValue = dlcAll == 0 ? a.getString(R.string.game_sheet_none_found) : left.isEmpty() ? (dlcAll == 1 ? a.getString(R.string.game_sheet_one_found) : a.getString(R.string.game_sheet_n_found, dlcAll)) : names.isEmpty() ? a.getString(R.string.game_sheet_none_of, dlcAll) : a.getString(R.string.hud_count, names.size(), dlcAll);
+        String dlcLine = dlcAll == 0 ? "" : names.isEmpty() ? a.getString(R.string.game_sheet_left_out_by_you) : String.join(", ", names);
+        String dlcAct = a.getString(found.isEmpty() ? R.string.mods_add : R.string.game_sheet_choose);
         View.OnClickListener add = building ? null : v -> { Haptics.play(v, Haptics.Word.TICK); chooseDlc(); };
-        String note = without == null ? null : String.format(Locale.getDefault(), "Built without %,d of its %,d shaders", without[0], without[1]);
-        View dlc = fileCard(wide, "dlc", wide ? "DLC" : "DLC", wide ? dlcValue : (dlcAll == 0 ? "None found" : left.isEmpty() ? dlcLine : dlcValue + ". " + dlcLine), wide ? dlcLine : null, 0, null,
+        String note = without == null ? null : a.getString(R.string.game_sheet_built_without_shaders, without[0], without[1]);
+        View dlc = fileCard(wide, "dlc", a.getString(R.string.game_sheet_dlc), wide ? dlcValue : (dlcAll == 0 ? a.getString(R.string.game_sheet_none_found) : left.isEmpty() ? dlcLine : dlcValue + ". " + dlcLine), wide ? dlcLine : null, 0, null,
                 note == null ? null : new Object[] {note, R.color.pn_danger}, add == null ? null : new Object[] {dlcAct, add});
         place(row, list, dlc, 2);
-        explain(dlc, () -> show(start("dlc", "dlc", a.getString(R.string.game_sheet_dlc), (dlcAll == 0 ? "No DLC was found for this game." : names.isEmpty() ? "No DLC goes in, as you chose." : (left.isEmpty() ? "Found: " : "Goes in: ") + String.join(", ", names) + ".")
-                + (left.isEmpty() ? "" : " Left out: " + String.join(", ", left) + ".") + (note == null ? "" : " " + note + ". They come with DLC that was not imported: the base game runs, and what the DLC adds is drawn without them. "
-                + "Import again takes the DLC found now.") + (found.isEmpty() ? " Add picks a DLC file yourself." : " Choose leaves one out or adds a file."), null),
-                keys(building ? null : new String[] {"A", dlcAct}, yKey(), new String[] {"B", "Back"})));
+        explain(dlc, () -> show(start("dlc", "dlc", a.getString(R.string.game_sheet_dlc), (dlcAll == 0 ? a.getString(R.string.game_sheet_no_dlc_found_note) : names.isEmpty() ? a.getString(R.string.game_sheet_no_dlc_goes_in_note) : a.getString(left.isEmpty() ? R.string.game_sheet_found_list : R.string.game_sheet_goes_in_list, String.join(", ", names)))
+                + (left.isEmpty() ? "" : " " + a.getString(R.string.game_sheet_left_out_list, String.join(", ", left))) + (note == null ? "" : " " + note + ". " + a.getString(R.string.game_sheet_without_shaders_note))
+                + " " + a.getString(found.isEmpty() ? R.string.game_sheet_add_dlc_note : R.string.game_sheet_choose_dlc_note), null),
+                keys(building ? null : new String[] {"A", dlcAct}, yKey(), new String[] {"B", a.getString(R.string.common_back)})));
         // the DLC added here: each can be taken out again
         for (File f : added) {
             LinearLayout r = PUi.row(a);
@@ -834,11 +835,11 @@ public final class GameSheet {
     }
 
     private void plaintextAddOns(LinearLayout row, LinearLayout list, boolean wide, LibraryScanner.Source base) {
-        String version = base.version < 0 ? "Next to this file" : versionWords(base.version);
-        String updates = "Build uses the versions found next to this file.";
-        place(row, list, fileCard(wide, "update", "Update", wide ? version : updates, wide ? updates : null, 0, null, null, null), 1);
-        String dlc = "DLC files next to it are read too.";
-        place(row, list, fileCard(wide, "dlc", "DLC", wide ? "From the same folder" : dlc, wide ? dlc : null, 0, null, null, null), 2);
+        String version = base.version < 0 ? a.getString(R.string.game_sheet_next_to_file) : versionWords(base.version);
+        String updates = a.getString(R.string.game_sheet_versions_next_to_file);
+        place(row, list, fileCard(wide, "update", a.getString(R.string.game_sheet_update), wide ? version : updates, wide ? updates : null, 0, null, null, null), 1);
+        String dlc = a.getString(R.string.game_sheet_dlc_next_to_it);
+        place(row, list, fileCard(wide, "dlc", a.getString(R.string.game_sheet_dlc), wide ? a.getString(R.string.game_sheet_same_folder) : dlc, wide ? dlc : null, 0, null, null, null), 2);
     }
 
     // ---- What goes in (issue #867) ----
@@ -903,11 +904,11 @@ public final class GameSheet {
     /** ", recommended", ", supported" or ", untested" for a version, when the profile names its builds */
     private String stateWord(long version) {
         java.util.Set<Long> known = title.supportedBuilds.isEmpty() ? title.profileBuilds.keySet() : title.supportedBuilds.keySet();   // a built game has the second only
-        return known.isEmpty() ? "" : !known.contains(version) ? ", untested" : version == title.recommendedVersion ? ", recommended" : ", supported";
+        return known.isEmpty() ? "" : texts(R.string.game_sheet_state_words)[!known.contains(version) ? 0 : version == title.recommendedVersion ? 1 : 2];
     }
 
-    private void pickUpdateFile() { LibrarySettings.pickFile(a, REQ_UPDATE, "Pick the update (.nsp, .nsz, .xci or .xcz)"); }
-    private void pickDlcFile() { LibrarySettings.pickFile(a, REQ_DLC, "Pick a DLC (.nsp, .nsz, .xci or .xcz)"); }
+    private void pickUpdateFile() { LibrarySettings.pickFile(a, REQ_UPDATE, a.getString(R.string.game_sheet_pick_update_file)); }
+    private void pickDlcFile() { LibrarySettings.pickFile(a, REQ_DLC, a.getString(R.string.game_sheet_pick_dlc_file)); }
 
     /** Which update goes in: each one found with whether this app knows it, none, or a file; the file picker at once when none was found */
     private void chooseUpdate() {
@@ -1066,15 +1067,15 @@ public final class GameSheet {
 
     /** The game's build kit and companion, each in a row of the same parts (KitRows): which version, whether a newer one is there, and what to do now */
     private void kitAndCompanion(boolean building) {
-        section("Kit and companion");
+        section(a.getString(R.string.game_sheet_kit_and_companion));
         LinearLayout list = PUi.add(box, PUi.listCard(a), 6);
         View old = KitsUi.sheetRow(a, titleId, title.name, title.packDir);   // an APK that downloads its own kits: the one it builds with and its What's new
         if (old != null) list.addView(old);
         KitRows rows = new KitRows(a, list, titleId, title.name, true, building ? null : this::afterPnkImported);
-        explain(((ViewGroup) rows.kit()).getChildAt(0), () -> show(start("kit", "kit", "Build kit", "What the app needs to know of this game to build it: its settings, its shader list and its fixes. Kits get better "
-                + "without an app update.", null), keys(new String[] {"A", "Versions"}, yKey(), new String[] {"B", "Back"})));
-        explain(((ViewGroup) rows.companion()).getChildAt(0), () -> show(start("companion", "companion", "Companion", "A page made for this game on the second screen while it plays: a map, stats, items.", null),
-                keys(new String[] {"A", "Versions"}, yKey(), new String[] {"B", "Back"})));
+        explain(((ViewGroup) rows.kit()).getChildAt(0), () -> show(start("kit", "kit", a.getString(R.string.kit_build_kit), a.getString(R.string.game_sheet_build_kit_note), null),
+                keys(new String[] {"A", a.getString(R.string.game_sheet_versions)}, yKey(), new String[] {"B", a.getString(R.string.common_back)})));
+        explain(((ViewGroup) rows.companion()).getChildAt(0), () -> show(start("companion", "companion", a.getString(R.string.settings_companion), a.getString(R.string.game_sheet_companion_note), null),
+                keys(new String[] {"A", a.getString(R.string.game_sheet_versions)}, yKey(), new String[] {"B", a.getString(R.string.common_back)})));
         if (companion == null || title.status == LibraryScanner.Status.READY) return;
         PUi.Setting with = new PUi.Setting(a, "", a.getString(R.string.game_sheet_install_companion_too), null).value(companionLine());   // not built yet: it goes beside the build
         with.toggle(a, installCompanion, (v, on) -> {
@@ -1090,31 +1091,31 @@ public final class GameSheet {
     // ---- Where and how ----
 
     private void whereAndHow(boolean building) {
-        section("Where and how");
+        section(a.getString(R.string.game_sheet_where_and_how));
         LinearLayout list = PUi.add(box, PUi.listCard(a), 6);
         // Destination
         String chosenFolder = PeanutsPrefs.chosenBuildDir(a, titleId);
         String defaultFolder = PeanutsPrefs.buildDir(a);
-        CharSequence dest = chosenFolder != null ? chosenFolder : defaultFolder != null ? "Default: " + defaultFolder : "Default location";
-        PUi.Setting destination = new PUi.Setting(a, "🗂️", "Destination", building ? null : Haptics.on(Haptics.Word.TICK, v -> pickBuildFolder())).value(dest);
+        CharSequence dest = chosenFolder != null ? chosenFolder : defaultFolder != null ? a.getString(R.string.game_sheet_default_prefix, defaultFolder) : a.getString(R.string.game_sheet_default_location);
+        PUi.Setting destination = new PUi.Setting(a, "🗂️", a.getString(R.string.game_sheet_destination), building ? null : Haptics.on(Haptics.Word.TICK, v -> pickBuildFolder())).value(dest);
         if (!building) destination.chevron(a);
         destination.view.setEnabled(!building);
         tile(destination, "folder");
         list.addView(destination.view);
-        explain(destination.view, () -> show(start("destination", "folder", "Destination", "Where the build goes: its .nup and its pack. The default is Settings › Library's first build "
-                + "folder; Add folder there adds another.", dest), keys(building ? null : new String[] {"A", "Change"}, yKey(), new String[] {"B", "Back"})));
+        explain(destination.view, () -> show(start("destination", "folder", a.getString(R.string.game_sheet_destination), a.getString(R.string.game_sheet_destination_note), dest),
+                keys(building ? null : new String[] {"A", a.getString(R.string.game_common_change)}, yKey(), new String[] {"B", a.getString(R.string.common_back)})));
         // Space
-        PUi.Setting space = new PUi.Setting(a, "💾", "Space", null);
+        PUi.Setting space = new PUi.Setting(a, "💾", a.getString(R.string.game_sheet_space_label), null);
         tile(space, "storage");
         list.addView(space.view);
         space(space);
         // Time
         BuildTime.Estimate e = estimate();
-        PUi.Setting time = new PUi.Setting(a, "⏱️", "Time", null).value(e.sentence());
+        PUi.Setting time = new PUi.Setting(a, "⏱️", a.getString(R.string.stats_view_time), null).value(e.sentence());
         tile(time, "clock");
         list.addView(time.view);
-        explain(time.view, () -> show(start("time", "clock", "Time", "How long builds of this size took on this device, step by step. The shader step takes the most: a game's "
-                + "shaders are made for this phone. It goes on with the screens off.", e.sentence()), keys(yKey(), new String[] {"B", "Back"})));
+        explain(time.view, () -> show(start("time", "clock", a.getString(R.string.stats_view_time), a.getString(R.string.game_sheet_time_note), e.sentence()),
+                keys(yKey(), new String[] {"B", a.getString(R.string.common_back)})));
     }
 
     private static void tile(PUi.Setting s, String icon) {
@@ -1124,10 +1125,10 @@ public final class GameSheet {
     /** The Companion row's line, as the choice and the disk are now */
     private CharSequence companionLine() {
         String installed = companion == null ? null : CompanionPort.installedVersion(title.companionRoot(), companion.packageName);
-        return companion == null ? "None for this game yet"
-                : installed == null ? "Version " + companion.version + ", " + size(companion.size) + (installCompanion ? ", after the build" : ", not installed")
-                : installed.equals(companion.version) ? "Version " + installed + " installed, up to date"
-                : "Version " + installed + " installed, version " + companion.version + " " + (installCompanion ? "after the build" : "available");
+        return companion == null ? a.getString(R.string.game_sheet_no_companion_yet)
+                : installed == null ? String.format(Locale.getDefault(), texts(R.string.game_sheet_companion_lines)[installCompanion ? 0 : 1], companion.version, size(companion.size))
+                : installed.equals(companion.version) ? String.format(Locale.getDefault(), texts(R.string.game_sheet_companion_lines)[2], installed)
+                : String.format(Locale.getDefault(), texts(R.string.game_sheet_companion_lines)[installCompanion ? 3 : 4], installed, companion.version);
     }
 
     /**
@@ -1184,7 +1185,7 @@ public final class GameSheet {
         long need = SpaceEstimate.totalNeeded(copyBytes, packBasis, needsImport);
         long free = SpaceEstimate.freeBytes(packVolume);
         boolean known = free > 0 && free != Long.MAX_VALUE;   // (MAX_VALUE: the volume is not known)
-        String words = "Needs about " + SpaceEstimate.words(need) + (known ? ". " + SpaceEstimate.words(free) + " are free there." : ", a rough estimate.");
+        String words = known ? a.getString(R.string.game_sheet_needs_free, SpaceEstimate.words(need), SpaceEstimate.words(free)) : a.getString(R.string.game_sheet_needs_rough, SpaceEstimate.words(need));
         row.value(warn != null ? warn + unpack + " " + a.getString(R.string.game_sheet_space_warning) : words + unpack);
         if (warn != null) row.value.setTextColor(PUi.col(a, R.color.pn_danger));
         if (known) {
@@ -1198,8 +1199,8 @@ public final class GameSheet {
             col.addView(bar, lp);
         }
         String said = row.value.getText().toString();
-        explain(row.view, () -> show(start("space", "storage", warn != null ? a.getString(R.string.game_sheet_low_disk_space) : a.getString(R.string.game_sheet_space_label), "What the build needs: the .nup it imports and the pack it makes, a rough "
-                + "estimate. A warning never stops Build: the build checks the space itself before it imports.", said), keys(yKey(), new String[] {"B", "Back"})));
+        explain(row.view, () -> show(start("space", "storage", warn != null ? a.getString(R.string.game_sheet_low_disk_space) : a.getString(R.string.game_sheet_space_label),
+                a.getString(R.string.game_sheet_space_note), said), keys(yKey(), new String[] {"B", a.getString(R.string.common_back)})));
     }
 
     // ---- The quiet ways, each with its reason ----
@@ -1208,7 +1209,7 @@ public final class GameSheet {
         boolean unsupported = chosenVersionState() == LibraryScanner.VersionState.UNSUPPORTED && !fileGone();
         boolean any = unsupported && !building && probing == null && probingDlc == 0 || nupBase || PackImportUi.offered(title);
         if (!any) return;
-        section("More ways");
+        section(a.getString(R.string.game_sheet_more_ways));
         if (unsupported && !building && probing == null && probingDlc == 0 && title.status != LibraryScanner.Status.READY) quietWay(a.getString(R.string.game_sheet_build_anyway), a.getString(R.string.game_sheet_build_anyway_note)
                 + "", v -> startBuild(), "build");
         if (nupBase) {
@@ -1268,18 +1269,14 @@ public final class GameSheet {
         Primary p = primary();
         if (p == null || title == null) return;
         BottomScreen.Explain e = start("primary", "build", p.label, p.enabled ? (p.label.equals(a.getString(R.string.game_sheet_build)) || p.label.equals(a.getString(R.string.game_sheet_add_to_queue))
-                ? (isDirectBuild() ? "Reads your NSP/XCI files directly (no .nup copy), then builds the game. Keep the original files where they are. "
-                        + "It goes on in the background and with the screens off."
-                        : title.base != null && title.base.plainNsp ? "Builds the game from this plaintext NSP as it is, with no copy. Keep the file where it is. "
-                        + "It goes on in the background and with the screens off."
-                        : "Makes one .nup file from these files, then the game. It goes on in the background and with the screens off.") : p.line) : p.line, null);
+                ? texts(R.string.game_sheet_primary_notes)[isDirectBuild() ? 0 : title.base != null && title.base.plainNsp ? 1 : 2] : p.line) : p.line, null);
         e.rows = new ArrayList<>();
-        if (title.base != null) e.rows.add(new CharSequence[] {"Base", title.base.isDirect() ? "Direct NSP/XCI" : title.base.isDump() ? "Dump folder" : title.base.plainNsp ? "Plaintext NSP" : title.base.isNup() ? ".nup" : versionText(title.base.version)});
-        if (chosenUpdate != null) e.rows.add(new CharSequence[] {"Update", versionWords(chosenUpdate.version)});
+        if (title.base != null) e.rows.add(new CharSequence[] {a.getString(R.string.game_sheet_base_label), title.base.isDirect() ? a.getString(R.string.game_sheet_direct_nsp_xci) : title.base.isDump() ? a.getString(R.string.game_sheet_dump_folder) : title.base.plainNsp ? a.getString(R.string.game_sheet_plaintext_nsp) : title.base.isNup() ? ".nup" : versionText(title.base.version)});
+        if (chosenUpdate != null) e.rows.add(new CharSequence[] {a.getString(R.string.game_sheet_update), versionWords(chosenUpdate.version)});
         int dlcs = dlcIn();
-        if (dlcs > 0) e.rows.add(new CharSequence[] {"DLC", dlcs == 1 ? "1" : String.valueOf(dlcs)});
-        if (companion != null) e.rows.add(new CharSequence[] {"Companion", installCompanion ? "Installs after the build" : "Not installed"});
-        if (!unknown() && p.enabled) e.rows.add(new CharSequence[] {"Time", estimate().words()});
+        if (dlcs > 0) e.rows.add(new CharSequence[] {a.getString(R.string.game_sheet_dlc), dlcs == 1 ? "1" : String.valueOf(dlcs)});
+        if (companion != null) e.rows.add(new CharSequence[] {a.getString(R.string.settings_companion), a.getString(installCompanion ? R.string.game_sheet_installs_after_build : R.string.update_problem_not_installed)});
+        if (!unknown() && p.enabled) e.rows.add(new CharSequence[] {a.getString(R.string.stats_view_time), estimate().words()});
         show(e, keys(p.enabled ? new String[] {"A", p.label} : null, new String[] {"B", a.getString(R.string.common_back)}, new String[] {"L", ""}, new String[] {"R", a.getString(R.string.common_area_label)}));
     }
 
@@ -1303,19 +1300,19 @@ public final class GameSheet {
 
     private void explainLive() {
         BuildSteps.Now n = BuildSteps.now(a);
-        String step = n == null || n.stage < 0 ? "Starting" : BuildSteps.name(a, n.stage);
+        String step = n == null || n.stage < 0 ? a.getString(R.string.game_sheet_starting) : BuildSteps.name(a, n.stage);
         BottomScreen.Explain e = start("live", "build", a.getString(R.string.game_sheet_building), step + a.getString(R.string.game_sheet_queue_goes_on), null);
         if (n != null) {
             e.rows = new ArrayList<>();
-            e.rows.add(new CharSequence[] {"Done", n.percent + " %"});
+            e.rows.add(new CharSequence[] {a.getString(R.string.home_done), n.percent + " %"});
             String left = BuildTime.leftWords(n.left);
-            if (!left.isEmpty()) e.rows.add(new CharSequence[] {"Left", left.replace(" left", "")});
+            if (!left.isEmpty()) e.rows.add(new CharSequence[] {a.getString(R.string.game_sheet_time_left), left.replace(" left", "")});   // BuildTime.leftWords is canonical English; only its suffix is stripped
         }
-        show(e, keys(new String[] {"A", "Stop"}, new String[] {"B", "Back"}));
+        show(e, keys(new String[] {"A", a.getString(R.string.game_sheet_stop)}, new String[] {"B", a.getString(R.string.common_back)}));
     }
 
     private String[] yKey() {
-        if (title != null && title.status == LibraryScanner.Status.READY) return new String[] {"Y", "Play"};
+        if (title != null && title.status == LibraryScanner.Status.READY) return new String[] {"Y", a.getString(R.string.library_play)};
         Primary p = primary();
         return p != null && p.enabled ? new String[] {"Y", p.label} : null;
     }
@@ -1325,7 +1322,7 @@ public final class GameSheet {
         e.key = "build:" + titleId + ":" + key;
         e.icon = icon;
         e.title = head;
-        e.place = "Build, " + name;
+        e.place = a.getString(R.string.game_sheet_place_build, name);
         e.text = text == null ? "" : text;
         e.value = value;
         return e;
@@ -1443,9 +1440,9 @@ public final class GameSheet {
         List<String> parts = new ArrayList<>();
         for (Map.Entry<Long, String> e : title.supportedBuilds.entrySet()) {
             String d = e.getValue() != null ? e.getValue() : versionText(e.getKey());
-            parts.add(d + (e.getKey() == title.recommendedVersion ? " (recommended)" : ""));
+            parts.add(e.getKey() == title.recommendedVersion ? a.getString(R.string.game_sheet_version_recommended, d) : d);
         }
-        return parts.isEmpty() ? "nothing known" : String.join(", ", parts);
+        return parts.isEmpty() ? a.getString(R.string.game_sheet_nothing_known) : String.join(", ", parts);
     }
 
     /** "1.0.3" when the profile names the version, else "v5" */

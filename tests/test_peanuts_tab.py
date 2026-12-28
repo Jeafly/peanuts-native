@@ -45,10 +45,8 @@ class Wiring(unittest.TestCase):
     def test_first_on_the_rail(self):
         mp = read(LAUNCHER / 'ModsPanel.java')
         assert_string(self, 'ingame_tab_performance', 'Performance')
-        # ingame_tab_display: key present in both locales (its values/ text is currently Chinese, not 'Display')
-        self.assertTrue(EN.get('ingame_tab_display'), 'ingame_tab_display: values missing')
-        self.assertTrue(ZH.get('ingame_tab_display'), 'ingame_tab_display: zh-CN missing')
-        self.assertIn('asList(InGamePeanuts.TAB, a.getString(R.string.ingame_tab_performance), a.getString(R.string.ingame_tab_display))', mp)
+        assert_string(self, 'ingame_tab_display', 'Display')
+        self.assertIn('asList(InGamePeanuts.TAB, "Performance", "Display")', mp, 'canonical tab names; localized only for display')
         self.assertIn('SidePanel.TAB_PERF = names.indexOf("Performance");', mp, "Performance's live lines follow its tab")
         self.assertIn('SidePanel.TAB_DISPLAY = names.indexOf("Display");', mp)
         self.assertIn('return InGamePeanuts.build(a, box, name);', mp)

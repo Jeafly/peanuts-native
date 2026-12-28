@@ -153,6 +153,10 @@ class Wiring(unittest.TestCase):
         sheet = read(APP / 'main/java/dev/peanuts/ui/GameSheet.java')
         self.assertIn('R.string.game_sheet_add_to_queue', sheet)
         self.assertIn('a.getString(R.string.game_sheet_remove_from_queue)', sheet)
+        # the queue watch compares canonical states, never localized words (7A2)
+        self.assertIn('return "queued " + q.id;', sheet)
+        self.assertNotIn('"queued " + queuedWords(q)', sheet)
+        self.assertIn('a.getString(R.string.library_queued)', sheet)
         mods = read(APP / 'main/java/dev/peanuts/settings/ModsSection.java')
         self.assertIn('dev.peanuts.build.BuildPipeline.busy()', mods, 'a build with mods waits while the queue builds or waits')
 
