@@ -20,7 +20,8 @@ class Docs(unittest.TestCase):
     def test_labels_are_the_apps(self):
         r = read(README)
         app = read(LOCAL / 'LocalText.java') + read(LOCAL / 'PlayTogether.java') + read(LOCAL / 'RoomsView.java') + \
-            read(REPO / 'app/src/main/java/dev/peanuts/ingame/PlayersTab.java') + read(REPO / 'app/src/main/java/dev/peanuts/ingame/PlayersList.java')
+            read(REPO / 'app/src/main/java/dev/peanuts/ingame/PlayersTab.java') + read(REPO / 'app/src/main/java/dev/peanuts/ingame/PlayersList.java') + \
+            read(REPO / 'app/src/main/res/values/strings.xml')   # display labels live in resources now (canonical text mapped)
         for label in re.findall(r'\*\*([^*]+)\*\*', r):
             if label in ('Users', 'Share log'):   # the app's own Settings section and log button, not Peanuts Local's
                 continue

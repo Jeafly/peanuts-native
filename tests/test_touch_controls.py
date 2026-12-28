@@ -109,7 +109,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('preview.onTap = () -> { if (!oldLayoutWaits()) TouchEditor.open(this, titleId); };', page)
         self.assertIn('if (e.getActionMasked() == MotionEvent.ACTION_UP && onTap != null) onTap.run();', t)
         # there, Try (the first button without a game) lights the controls instead of moving them; a game keeps This game / All games there
-        self.assertIn('String label = k != T_SCOPE ? TOOL[k] : !host ? "Try" : forGame ? "This game" : "All games";', t)
+        self.assertIn('String label = k != T_SCOPE ? toolNames()[k] : !host ? getResources().getString(R.string.touch_try) : forGame ? getResources().getString(R.string.touch_tool_this_game) : getResources().getString(R.string.touch_layout_for_all);', t)
         self.assertIn('if (trying) {   // Try:', t)
         # Try and the preview take the game's own path (play) to the host's touch code (input_map.c in libpntouch.so), not a hit test of their own
         self.assertIn('return play(e);', t.split('if (trying) {   // Try:')[1][:400])
@@ -148,7 +148,7 @@ class Wiring(unittest.TestCase):
         # in a game, This game / All games opens the layouts: for all games, or one of the game's own by name (Presets), Save as..., Remove
         self.assertIn('} else if (k == T_SCOPE) layoutsDialog();', t)
         self.assertIn('usePresets(Presets.use(s, names.get(k - 1)));', t)
-        self.assertIn('.setNeutralButton("Save as…", (d, w) -> saveAsDialog())', t)
+        self.assertIn('.setNeutralButton(R.string.touch_layout_save_as, (d, w) -> saveAsDialog())', t)
         # the one in use stays the game's own layout (every reader unchanged), the others in presets@<title ID>
         self.assertIn('(s.active == null ? e.remove(gameKey) : e.putString(gameKey, s.active.write())).putString(KitLayouts.choiceKey(titleId), KitLayouts.OWN).commit();', t)
         self.assertIn('(others == null ? e.remove(Presets.key(titleId)) : e.putString(Presets.key(titleId), others)).commit();', t)
@@ -204,7 +204,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('case 7: lookDialog(s); break;', t)
         # the Look sheet leaves the game clear (no blur or dim behind it), so the slider's opacity is seen on the control while it moves
         self.assertIn('lp.setBlurBehindRadius(0);', t)
-        self.assertIn('"Buttons", "Colors", "Reset", "Done"', t)
+        self.assertIn('getResources().getString(R.string.touch_tool_buttons), getResources().getString(R.string.touch_tool_colors), getResources().getString(R.string.touch_tool_reset), getResources().getString(R.string.touch_tool_done)', t)
         # a control under the editor's top bar can be dragged out from under it; a tap there stays the bar's button (#3320)
         self.assertIn('else if (toolHeld >= 0 && !moved) { if (up) toolTap(toolHeld); }', t)
         # the picture's place is no part of this view: Arrange screens moves it, from the in-game Picture rows and Settings › Screens, and a layout's Reset leaves it
@@ -224,8 +224,8 @@ class Wiring(unittest.TestCase):
         self.assertNotIn('"Share"', colors)
         self.assertLess(page.index("if (titleId == null) {   // the editor's grid"), page.index('card(content, "Share")'))
         self.assertLess(page.index('card(content, "Share")'), page.index('card(content, "Show")'))
-        self.assertIn('"On-screen controller", "For all games", null)', page)
-        self.assertIn('"Colors", "For all games", null)', colors)
+        self.assertIn('getString(R.string.touch_page_header), getString(R.string.touch_layout_for_all), null)', page)
+        self.assertIn('getString(R.string.touch_colors_title), getString(R.string.touch_colors_for_all), null)', colors)
         # an import (Pnc: a .pnc, an ARMSX2 profile or skin, a RetroArch overlay, a skin) is read and its skins checked before the question, the prefs are
         # written only after yes, and the rows read their values again after it
         read, ask, keep = page.index('b = Pnc.read(in, screen, wh[0], wh[1]);'), page.index('Ui.confirmDanger(this, title, m.toString(), yes, () -> keep(b));'), page.index('Pnc.edits(b, now, all, folders)')
@@ -240,8 +240,8 @@ class Wiring(unittest.TestCase):
         self.assertNotIn('".json"', page)
         self.assertNotIn('OverlayImport', page)   # read into our format by Pnc, never kept as it came
         # the editor says which layout a change goes to, in Settings and in a game
-        self.assertIn("forGame ? \"Editing this game's own layout\" : \"Editing the layout for all games\"", t)
-        self.assertIn('setTitle("Colors for all games")', t)
+        self.assertIn('getResources().getString(forGame ? R.string.touch_editing_this_game : R.string.touch_editing_all_games)', t)
+        self.assertIn('setTitle(R.string.touch_colors_for_all)', t)
         self.assertIn('android:name=".TouchColors"', (ROOT / 'app/src/main/AndroidManifest.xml').read_text(encoding='utf-8'))
 
     def test_skins(self):
@@ -275,7 +275,7 @@ class Wiring(unittest.TestCase):
         # checked before anything is kept, and a skin of the same name replaced only after a question
         self.assertLess(page.index('s = SkinZip.unpack(in, root, file);'), page.index('Skins.check(new File(root, SkinZip.INSTALLING), s);'))
         self.assertIn('SkinZip.Skin old = SkinZip.installed(root, s.folder) ? SkinZip.load(root, s.folder) : null;', page)
-        self.assertIn('.setPositiveButton("Replace", (d, b) -> keep(s))', page)
+        self.assertIn('.setPositiveButton(R.string.touch_skin_replace, (d, b) -> keep(s))', page)
         # the row on the page for all games and on a game's page, and the page itself
         self.assertIn('skinRow = row("picture", "Skin", null, v -> TouchSkins.open(this, titleId, name))', (android / 'TouchPage.java').read_text(encoding='utf-8'))
         self.assertIn('android:name=".TouchSkins"', (ROOT / 'app/src/main/AndroidManifest.xml').read_text(encoding='utf-8'))
@@ -333,7 +333,7 @@ class Wiring(unittest.TestCase):
         # the page: the choice, its strength, your own; a game may have its own, a .pnc carries them
         self.assertIn('feelRow = row("haptics", "Vibration", feelLabel(), v -> pressFeel()).chevron(this);', page)
         self.assertIn('slider("haptics", "Vibration strength", PressFeel.STRENGTH, PressFeel.STRENGTH_DEFAULT, 10, 100)', page)
-        self.assertIn('new dev.peanuts.ui.Sheet(this).setTitle("Your own vibration")', page)
+        self.assertIn('new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_vib_own_title)', page)
         cs = (TOUCH / 'ControllerSettings.java').read_text(encoding='utf-8')
         pnc = (TOUCH / 'Pnc.java').read_text(encoding='utf-8')
         self.assertIn('PressFeel.FEEL, PressFeel.OWN, PressFeel.STRENGTH', cs)

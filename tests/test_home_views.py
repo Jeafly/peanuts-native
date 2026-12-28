@@ -104,11 +104,11 @@ class Library(unittest.TestCase):
         self.assertLess(lib.index('headerTools.find, headerTools.sort, headerTools.view, headerTools.buildAll'), lib.index('bar.addView(UpdateHint.button(a));'))
         main = (REPO / 'app/src/main/java/dev/peanuts/app/MainActivity.java').read_text(encoding='utf-8')
         buttons = main[main.index('private void headerButtons(LinearLayout bar) {'):main.index('private void buildHome(LinearLayout content) {')]
-        order = [buttons.index(w) for w in ('"FAQ"', '"Settings"', 'ProfileButton.make(this')]
+        order = [buttons.index(w) for w in ('R.string.home_faq', 'R.string.home_settings', 'ProfileButton.make(this')]
         self.assertEqual(order, sorted(order), 'Find, Sort, View, Build all, the update, then FAQ, Settings and the user playing now')
         self.assertNotIn('HEADER_GAP', main + self.src, 'no margins to keep in step: the bar spaces its buttons')
         update = (UI / 'UpdateHint.java').read_text(encoding='utf-8')
-        self.assertIn('HomeBar.Item b = HomeBar.item(a, R.drawable.ic_build, "Update"', update)
+        self.assertIn('HomeBar.Item b = HomeBar.item(a, R.drawable.ic_build, a.getString(R.string.game_sheet_update)', update)
         dock = (UI / 'HomeDock.java').read_text(encoding='utf-8')
         self.assertIn('HomeBar.lines(bar, 14);', dock, "the phone's dock: the same capsule with a line between two buttons")
         tool = method(self.src, 'private static View tool(Activity a, boolean dock, int icon, String label, String description, View.OnClickListener l) {')
@@ -145,7 +145,7 @@ class Library(unittest.TestCase):
         sec = (UI / 'SettingsSections.java').read_text(encoding='utf-8')
         self.assertIn('new Group("Look", r("Home view", "library"), r("Theme", "contrast")),', sec)
         lib = (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
-        self.assertIn('"Home view"', lib)
+        self.assertIn('a.getString(R.string.settings_home_view)', lib)
         self.assertIn('Library.chooseView(a, LibrarySettings::refreshRows)', lib)
 
     def test_marks(self):

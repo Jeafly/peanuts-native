@@ -33,16 +33,16 @@ class ImportGoesThroughIt(unittest.TestCase):
 
     def test_the_staged_import_looks_for_the_games_folder(self):
         stage = self.src[self.src.index('private static void stage('):self.src.index('private static String name(')]
-        self.assertIn('emulator(a, g, (File) r, tree ? "the picked folder" : "the picked zip", () -> SaveStore.deleteTree(st));', stage)
+        self.assertIn('emulator(a, g, (File) r, a.getString(tree ? R.string.settings_folder : R.string.settings_zip_file), () -> SaveStore.deleteTree(st));', stage)
         self.assertNotIn('confirm(a, g, (File) r', stage)
 
     def test_a_picked_folder_is_listed_before_it_is_copied(self):
         stage = self.src[self.src.index('private static void stage('):self.src.index('private static String name(')]
-        self.assertIn('if (tree) emulatorCopy(cr, doc, ', stage)
+        self.assertIn('if (tree) emulatorCopy(a, cr, doc, ', stage)
         self.assertNotIn('if (tree) copyTree(', stage)
         copy = self.src[self.src.index('private static void emulatorCopy('):self.src.index('private static File under(')]
-        self.assertIn('if (!s.narrow()) { copyTree(cr, tree, to); return; }', copy)   # the save itself: copied whole, as before
-        self.assertIn('for (List<EmulatorSave.Node> p : s.found) copyTree(cr, tree, ', copy)
+        self.assertIn('if (!s.narrow()) { copyTree(ctx, cr, tree, to); return; }', copy)   # the save itself: copied whole, as before
+        self.assertIn('for (List<EmulatorSave.Node> p : s.found) copyTree(ctx, cr, tree, ', copy)
 
     def test_every_way_out_removes_the_staging_folder_once(self):
         body = self.src[self.src.index('private static void emulator('):self.src.index('private static String name(')]

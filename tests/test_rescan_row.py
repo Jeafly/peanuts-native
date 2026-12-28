@@ -16,9 +16,10 @@ class RescanRow(unittest.TestCase):
         self.assertNotIn('Looking in the folders again', self.settings, 'no toast: the row says it')
         value = self.settings[self.settings.index('private static String rescanValue('):self.settings.index('static CharSequence keysValue(')]
         self.assertIn('lib.scanningNow()', value)
-        self.assertIn('"Looking in " + n + (n == 1 ? " folder…" : " folders…")', value, "Home's own words while it reads")
-        self.assertIn('int n = lib.gamesShown();', value, "the number Home's All shows, not only what the folders hold")
-        self.assertIn('if (!rescanAsked || lib == null) return "Reads the folders again";', value)
+        self.assertIn('a.getString(n == 1 ? R.string.settings_rescan_looking_one : R.string.settings_rescan_looking_many, n)', value, "Home's own words while it reads")
+        self.assertIn('int n = PeanutsPrefs.roots(a).size();', value, 'while it reads, the folders it looks in')
+        self.assertIn('int n = lib.gamesShown();', value, "done: the number Home's All shows, not only what the folders hold")
+        self.assertIn('if (!rescanAsked || lib == null) return a.getString(R.string.settings_rescan_reads_again);', value)
         self.assertIn('int gamesShown() { return rows().size(); }', self.library)
 
     def test_library_says_when_a_scan_ends(self):

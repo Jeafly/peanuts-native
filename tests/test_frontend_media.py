@@ -66,7 +66,9 @@ class Wiring(unittest.TestCase):
     def test_game_options(self):
         src = read(JAVA / 'ui/GamePictures.java')
         self.assertIn('"Fetch from the frontend again"', src)
-        self.assertIn('"From " + cf', src)
+        self.assertIn('a.getString(R.string.game_pictures_from, cf)', src)
+        self.assertIn('<string name="game_pictures_from">From %1$s</string>', read(APP / 'main/res/values/strings.xml'))
+        self.assertIn('<string name="game_pictures_from">来自 %1$s</string>', read(APP / 'main/res/values-b+zh+CN/strings.xml'))
         # the player's own picture, "From the game" and "Remove" each stop the frontend's from replacing it
         self.assertRegex(src, r'setBanner\(a, id, in\);\s*mark\(from\(a, id, request == REQ_COVER \? "cover" : "banner"\), "own"\);')
         self.assertIn('mark(from(c, id, "cover"), "game");', src)

@@ -38,11 +38,13 @@ class Names(unittest.TestCase):
 
     def test_one_name_wherever_settings_spells_it(self):
         """Renaming a setting is its NAME and these three places (Settings finds its rows by their title)"""
-        for cls, icon in (('SmoothItems', 'peanut'), ('DevView', 'terminal')):
+        en = read(REPO / 'app/src/main/res/values/strings.xml')
+        for cls, icon, key in (('SmoothItems', 'peanut', 'settings_smooth_experience'), ('DevView', 'terminal', 'settings_developer_view')):
             n = self.name(cls)
             self.assertIn(f'r("{n}", "{icon}")', read(UI / 'SettingsSections.java'))
             self.assertIn(f'put(m, "{n}", ', read(UI / 'SettingsHelp.java'))
-            self.assertIn(f'new PUi.Setting(a, "", "{n}", ', read(UI / 'LibrarySettings.java'))
+            self.assertIn(f'new PUi.Setting(a, "", a.getString(R.string.{key}), ', read(UI / 'LibrarySettings.java'))
+            self.assertIn(f'name="{key}">{n}<', en, 'the resource keeps the canonical name')
         self.assertEqual(self.name('SmoothItems'), 'Smooth Experience')
         self.assertNotIn('Just the game', ''.join(read(f) for f in SMOOTH.glob('*.java')))
 
@@ -53,9 +55,13 @@ class Names(unittest.TestCase):
         self.assertEqual(titles, ['Start screen', 'Preparing graphics notice', 'Graphics driver notice'])
         extras = re.search(r'new Group\("Extras", (.*?)\)\)\),', table, re.S).group(1)
         self.assertEqual(re.findall(r'r\("([^"]+)"', extras), ['Smooth Experience'] + titles + ["Play with other apps' sound"])   # #819's row after the parts
+        keys = {'Start screen': 'settings_start_screen', 'Preparing graphics notice': 'settings_preparing_graphics_notice',
+                'Graphics driver notice': 'settings_graphics_driver_notice'}
+        en = read(REPO / 'app/src/main/res/values/strings.xml')
         for t in titles:
             self.assertIn(f'put(m, "{t}", "Part of Smooth Experience: ', help_)
-            self.assertIn(f'smoothPart(a, smoothBox, new PUi.Setting(a, "", "{t}", null)', lib)
+            self.assertIn(f'smoothPart(a, smoothBox, new PUi.Setting(a, "", a.getString(R.string.{keys[t]}), null)', lib)
+            self.assertIn(f'name="{keys[t]}">{t}<', en)
         # the parts sit in one block right after the switch's row in its card (SettingsPage carries a non-row view with the row before it), set in
         # under the switch's title, and the block shows while the switch is on
         self.assertRegex(lib, r'card\.addView\(smoothRow\.view\);\s*smoothBox = new LinearLayout\(a\);')
@@ -99,8 +105,8 @@ class Hooks(unittest.TestCase):
                                    'dev.peanuts.ui.StartCover.takesPad() && gamepad(e.getSource())',
                                    'dev.peanuts.smooth.Smooth.hides(this, dev.peanuts.smooth.SmoothItems.SKIP)',
                                    '{ String t = dev.peanuts.smooth.DevView.startToast(this, unknownNotes); if (t != null) android.widget.Toast.makeText(',
-                                   'if (!dev.peanuts.smooth.DevView.plain(this)) android.widget.Toast.makeText(this, "Environment lines "'],
-        UP / 'MainActivity.java': ['if (!dev.peanuts.smooth.DevView.plain(this)) dev.peanuts.ui.Toasts.makeText(this, "A command from another app'],
+                                   'if (!dev.peanuts.smooth.DevView.plain(this)) android.widget.Toast.makeText(this, getString(testApp() ? R.string.game_activity_env_lines_not_taken_test : R.string.game_activity_env_lines_not_taken'],
+        UP / 'MainActivity.java': ['if (!dev.peanuts.smooth.DevView.plain(this)) dev.peanuts.ui.Toasts.makeText(this, getString(R.string.home_adb_ignored)'],
         UP / 'SidePanel.java': ['rateRow.sub(line == null ? null : dev.peanuts.smooth.DevView.panel(act, line));',
                                 'fgRow.sub(Lsfg.on(act, game()) ? dev.peanuts.smooth.DevView.frameGen(act, st, '],
         UP / 'Lsfg.java': ['t.setText(dev.peanuts.smooth.DevView.panel(c, "Not in this build (built with -PnxLsfg=false)."));',
@@ -175,8 +181,13 @@ class StartScreen(unittest.TestCase):
 
     def test_failure_card(self):
         s = read(UI / 'StartCover.java')
-        for t in ('"The game stopped while starting"', '"Share log"', '"Close"'):
+        for t in ('a.getString(afterFirstFrame ? R.string.start_cover_game_stopped : R.string.start_cover_game_stopped_starting)',
+                  'PUi.button(a, a.getString(R.string.home_share_log)', 'PUi.button(a, a.getString(R.string.game_sheet_close)'):
             self.assertIn(t, s)
+        en = read(REPO / 'app/src/main/res/values/strings.xml')
+        for key, label in (('start_cover_game_stopped_starting', 'The game stopped while starting'), ('home_share_log', 'Share log'),
+                           ('game_sheet_close', 'Close')):
+            self.assertIn(f'name="{key}">{label}<', en, key)
         ga = read(UP / 'GameActivity.java')
         self.assertIn('if (LogDigest.runFailed(text, from > 0)) failed = true;', ga)   # what tail() calls a failure (a host FATAL or a crash report, not a game's own FATAL text)
 

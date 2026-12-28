@@ -313,7 +313,7 @@ class IssueForms(unittest.TestCase):
         forms = '\n'.join(forms_mod.render(f) for f in self.forms.values())
         for w in APP_WORDS:
             self.assertTrue(w in forms, f'{w!r} is no longer in the forms: drop it from APP_WORDS')
-            self.assertTrue(f'"{w}' in app or f'>{w}<' in app, f'the forms name {w!r}, which the app no longer shows')
+            self.assertTrue(f'"{w}' in app or f'>{w}<' in app or f'>{w}|' in app or f'|{w}|' in app, f'the forms name {w!r}, which the app no longer shows')
 
     def test_pyyaml_reads_what_was_meant(self):
         try:

@@ -76,8 +76,14 @@ class SaveUiTakesThePickedUser(unittest.TestCase):
         us = read('UserSaves.java')
         body = us[us.index('static String saveOf('):]
         body = body[:body.index('\n    }\n')]
-        self.assertIn('if (!several(a, g)) return g.name + "\'s " + word;', body)
-        self.assertIn(': "Your current save"', us)
+        self.assertIn('if (!several(a, g)) return a.getString(R.string.user_saves_save_of, g.name, w);', body)
+        self.assertIn('parts(a, R.string.user_saves_names)', us)   # the packed names, "Your current save" among them
+        en = (REPO / 'app/src/main/res/values/strings.xml').read_text(encoding='utf-8')
+        zh = (REPO / 'app/src/main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8')
+        self.assertIn("<string name=\"user_saves_save_of\">%1$s\\'s %2$s</string>", en)
+        self.assertIn('Your current save', en)
+        self.assertIn('name="user_saves_save_of"', zh)
+        self.assertIn('name="user_saves_names"', zh)
 
 
 class Hooks(unittest.TestCase):
@@ -86,8 +92,8 @@ class Hooks(unittest.TestCase):
         src = read('MainActivity.java')
         tab = src[src.index('void gameTab(LinearLayout content, Game g, boolean savesTab)'):]
         tab = tab[:tab.index('            return;\n        }')]
-        order = ['UserSaves.picker(this, content, g);', 'LinearLayout saves = Ui.add(content, Ui.listCard(this), 16);', '"Import save"',
-                 'UserSaves.copyRow(this, saves, g);', '"Delete save data"', 'File save = UserSaves.save(this, g);', 'UserSaves.where(where, g);']
+        order = ['UserSaves.picker(this, content, g);', 'LinearLayout saves = Ui.add(content, Ui.listCard(this), 16);', 'getString(R.string.home_import_save)',
+                 'UserSaves.copyRow(this, saves, g);', 'getString(R.string.home_delete_save_data)', 'File save = UserSaves.save(this, g);', 'UserSaves.where(where, g);']
         at = [tab.index(s) for s in order]
         self.assertEqual(at, sorted(at), list(zip(order, at)))
         self.assertNotIn('Folders.save(this, g)', tab)
@@ -97,13 +103,13 @@ class Hooks(unittest.TestCase):
         cannot be finished is left and noted (UserSaveDirs.recoverUsers catches it), the game's own still stops the start"""
         src = read('GameActivity.java')
         a = src.index('if (SaveStore.recoverLocked(dir))')
-        b = src.index('String users = UserSaveDirs.recoverUsers(dir); if (users != null) saveNote = users;')
+        b = src.index('{ String users = UserSaveDirs.recoverUsers(dir); if (users != null) saveNote = users; }')
         dirs = read('UserSaveDirs.java')
         body = dirs[dirs.index('static String recoverUsers(File base) {'):]
         self.assertIn('catch (IOException | RuntimeException e)', body[:body.index('\n    }\n')])
         self.assertLess(a, b)
         self.assertLess(b, src.index('} catch (IOException e) {', a))
-        self.assertLess(src.index('holdLock(dir);'), a)
+        self.assertLess(src.index('holdLock(this, dir);'), a)
 
 
 class SettingsUsers(unittest.TestCase):
@@ -125,7 +131,7 @@ class SettingsUsers(unittest.TestCase):
 
     def test_show_saves_opens_the_saves_tab_with_the_user_picked(self):
         page = (self.USERS / 'UsersPage.java').read_text(encoding='utf-8')
-        self.assertIn('View saves = mine.isEmpty() ? null : PUi.button(a, "Show saves"', page)   # only with a save
+        self.assertIn('View saves = mine.isEmpty() ? null : PUi.button(a, a.getString(R.string.users_page_show_saves)', page)   # only with a save
         us = read('UserSaves.java')
         op = us[us.index('public static boolean open(android.app.Activity a, String titleId, String uid)'):]
         op = op[:op.index('\n    }\n')]
@@ -175,11 +181,15 @@ class Words(unittest.TestCase):
     def test_a_removed_users_save_is_said_as_such(self):
         """a removed user's card reads "Removed user", a sentence "a removed user's save"; and nothing says the game starts again for them"""
         src = read('UserSaves.java')
-        self.assertIn('"Removed user"', src)
-        self.assertIn('"a removed user"', src)
+        self.assertIn('parts(a, R.string.user_saves_names)', src)   # "Removed user" and "a removed user" are its first segments
+        en = (REPO / 'app/src/main/res/values/strings.xml').read_text(encoding='utf-8')
+        zh = (REPO / 'app/src/main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8')
+        self.assertIn('>Removed user|', en)
+        self.assertIn('|a removed user|', en)
+        self.assertIn('name="user_saves_names"', zh)
         body = src[src.index('static String forWhom('):]
         body = body[:body.index('\n    }\n')]
-        self.assertIn('return w.removed ? "" : " for " + w.name;', body)
+        self.assertIn('return w.removed ? "" : a.getString(R.string.user_saves_for_whom, w.name);', body)
         for helper in ('static String saveOf(', 'static String noSave(', 'static String yours('):
             h = src[src.index(helper):]
             h = h[:h.index('\n')] + h[h.index('\n'):][:400]

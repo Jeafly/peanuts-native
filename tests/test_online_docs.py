@@ -18,7 +18,7 @@ class Docs(unittest.TestCase):
 
     def test_labels_are_the_apps(self):
         app = ''.join(read(p) for p in sorted((JAVA / 'online').glob('*.java'))) + read(JAVA / 'ingame/PlayersTab.java') + \
-            read(JAVA / 'ingame/OnlineCard.java')
+            read(JAVA / 'ingame/OnlineCard.java') + read(REPO / 'app/src/main/res/values/strings.xml')   # display labels in resources
         for label in re.findall(r'\*\*([^*]+)\*\*', read(README)):
             self.assertNotIn('\n', label, f'"{label}" is broken over two lines')
             self.assertIn(label.rstrip('.'), app, f'"{label}" is not a label of the app')

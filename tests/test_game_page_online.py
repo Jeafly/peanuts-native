@@ -32,7 +32,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('new GameAreas.Area("local", dev.peanuts.local.LocalText.TILE, "peanuts_local", dev.peanuts.local.LocalText.TILE_TEXT)', p)
         self.assertIn('case GameAreas.ONLINE: return dev.peanuts.online.OnlineArea.offered(f.titleId);', p)
         self.assertIn('return dev.peanuts.online.OnlineArea.tileLine(a, f.titleId, f.again);', p)
-        self.assertIn('return again != null && read.get(titleId) == null && say.way == NextendoText.Way.BUILD ? NextendoText.READING_VERSION : say.tile;',
+        self.assertIn('return again != null && read.get(titleId) == null && say.way == NextendoText.Way.BUILD ? NextendoTextUi.get(a, NextendoText.READING_VERSION) : localizedSay(a, titleId).tile;',
                       src('online/OnlineArea.java'), 'before the first read the tile waits for the version instead of asking for a build')
         self.assertIn('dev.peanuts.online.OnlineArea.area(a, body, f.titleId, f.name, wide, f.again, GamePage::open);', p)
         for icon in ('pi_globe.xml', 'pi_peanuts_local.xml', 'pi_peanuts_online.xml'):
@@ -49,7 +49,7 @@ class Wiring(unittest.TestCase):
 
     def test_area(self):
         a = src('online/OnlineArea.java')
-        self.assertIn('PUi.add(body, PUi.section(a, NextendoText.SECTION), 18);', a, 'Nextendo is a section of Peanuts Online')
+        self.assertIn('PUi.add(body, PUi.section(a, NextendoTextUi.get(a, NextendoText.SECTION)), 18);', a, 'Nextendo is a section of Peanuts Online')
         self.assertIn('public static boolean offered(String titleId) { return anyProvider() && Nextendo.offered(titleId); }', a)   # the game's profile (online_play)
         self.assertIn('Nextendo.installed(app, titleId, l.display);', a, 'the version read here is the one status compares with the catalog')
         read = a[a.index('    private static void readFiles('):]

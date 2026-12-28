@@ -50,12 +50,15 @@ class SharedInstaller(unittest.TestCase):
         self.assertIn('"application/zip"', f)
         self.assertIn('"application/octet-stream"', f)
         self.assertIn('setType("*/*")', f)
-        self.assertIn('"This companion is older"', f)
+        for key, en in (('kit_file_companion_older', 'This companion is older'), ('kit_file_companion_not_checked', 'This companion is not checked'), ('kit_file_install', 'Install')):
+            self.assertIn(f'R.string.{key}', f)
+            self.assertIn(f'<string name="{key}">{en}</string>', read(APP / 'main/res/values/strings.xml'))
+            self.assertIn(f'<string name="{key}">', read(APP / 'main/res/values-b+zh+CN/strings.xml'))
         self.assertIn('CompanionFile.Refused.OLDER.equals(e.code)', f)
         known = f[f.index('if (known != null) {   // the catalog'):]
         self.assertIn('CompanionPort.install(known, t.root,', known[:known.index('return;')], 'the catalog\'s own file counts as checked')
-        unknown = f[f.index('"This companion is not checked"'):]
-        self.assertIn('.trust()', unknown[:unknown.index('.show("Install"')], 'a file nobody checked needs the player\'s word')
+        unknown = f[f.index('R.string.kit_file_companion_not_checked'):]
+        self.assertIn('.trust()', unknown[:unknown.index('.show(a.getString(R.string.kit_file_install)')], 'a file nobody checked needs the player\'s word')
         cmd = read(PKG / 'ctl/CompanionCmd.java')
         self.assertIn('CompanionImport.install(c, f, f.getName(), id, confirm, null)', cmd)
 

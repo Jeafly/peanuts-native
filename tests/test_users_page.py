@@ -10,6 +10,13 @@ REPO = Path(__file__).resolve().parents[1]
 USERS = REPO / 'app/src/main/java/dev/peanuts/users'
 TEST = REPO / 'app/src/jvmtest/java/dev/peanuts/users/UserPicturesJvmTest.java'
 SOURCES = [USERS / 'UserPictures.java', USERS / 'WhoPlays.java']
+EN = (REPO / 'app/src/main/res/values/strings.xml').read_text(encoding='utf-8')
+ZH = (REPO / 'app/src/main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8')
+
+
+def assert_string(case, key, english):
+    case.assertIn(f'<string name="{key}">{english}</string>', EN, key)
+    case.assertIn(f'<string name="{key}">', ZH, key + ': no zh-CN')
 
 
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
@@ -36,15 +43,18 @@ class AlwaysSaysWhatItDoes(unittest.TestCase):
         self.assertIn('if (always) UsersPrefs.whoMode(this, WhoPlays.DONT_ASK);', play[:play.index('return;')])
 
     def test_the_switch_names_both_questions(self):
-        self.assertIn('"Skips this question and the one before games from shortcuts or frontends"', self.activity)
+        self.assertIn('getString(game == null ? R.string.who_plays_skips_all : R.string.who_plays_skips_game)', self.activity)
+        assert_string(self, 'who_plays_skips_all', 'Skips this question and the one before games from shortcuts or frontends')
         self.assertNotIn('"Skips this question when the app opens"', self.activity)
+        self.assertNotIn('Skips this question when the app opens', EN)
 
     def test_the_setting_names_both_questions(self):
         self.assertIn('return "Asks when the app opens and before games from shortcuts";', self.page)
         self.assertIn('{"Ask when the app opens and before games from shortcuts or frontends", "Don\'t ask"}', self.page)
 
     def test_the_question_for_one_game_keeps_its_own_line(self):
-        self.assertIn('"Skips this question for this game"', self.activity)
+        self.assertIn('R.string.who_plays_skips_game', self.activity)
+        assert_string(self, 'who_plays_skips_game', 'Skips this question for this game')
 
 
 YAZ0_TEST = REPO / 'app/src/jvmtest/java/dev/peanuts/users/Yaz0JvmTest.java'
@@ -116,8 +126,14 @@ class OneScreen(unittest.TestCase):
     def test_the_box_is_on_the_page(self):
         users = (USERS / 'UsersPage.java').read_text(encoding='utf-8')
         self.assertIn('View focus = wide ? cardsAndBox() : list();', users)   # a wide screen: cards and the box under them; a phone: the list, the chosen one open
-        for button in ('"Change picture"', '"Rename"', '"Show saves"', '"Switch to " + u.name', '"Remove user"'):
-            self.assertIn(button, users[users.index('private View box(UsersPort.User u)'):users.index('private void buttons(')])
+        box = users[users.index('private View box(UsersPort.User u)'):users.index('private void buttons(')]
+        for key, english, button in (('users_page_change_picture', 'Change picture', 'a.getString(R.string.users_page_change_picture)'),
+                                     ('local_rename', 'Rename', 'a.getString(R.string.local_rename)'),
+                                     ('users_page_show_saves', 'Show saves', 'a.getString(R.string.users_page_show_saves)'),
+                                     ('users_page_switch_to', 'Switch to %1$s', 'a.getString(R.string.users_page_switch_to, u.name)'),
+                                     ('users_page_remove_user', 'Remove user', 'a.getString(R.string.users_page_remove_user)')):
+            self.assertIn(button, box, key)
+            assert_string(self, key, english)
         who = (USERS / 'WhoPlaysActivity.java').read_text(encoding='utf-8')
         self.assertIn('col.addView(alwaysHolder, alp);', who)   # Always under the cards, on every screen
         pic = (USERS / 'PictureActivity.java').read_text(encoding='utf-8')

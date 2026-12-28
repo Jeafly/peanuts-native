@@ -20,7 +20,8 @@ APP = REPO / 'app/src'
 UI = APP / 'main/java/dev/peanuts/ui'
 SRC = [UI / 'PopupQueue.java']
 TEST = APP / 'jvmtest/java/dev/peanuts/ui/PopupQueueJvmTest.java'
-ROWS = ['Pop-ups', 'Place in games', 'Pop-up time', 'Pop-up size', 'Pop-ups at once', 'Pop-up sound']
+ROWS = [('Pop-ups', 'settings_group_popups'), ('Place in games', 'settings_place_in_games'), ('Pop-up time', 'settings_popup_time'),
+        ('Pop-up size', 'settings_popup_size'), ('Pop-ups at once', 'settings_popups_at_once'), ('Pop-up sound', 'settings_popup_sound')]
 
 
 def read(p):
@@ -86,7 +87,7 @@ class Wiring(unittest.TestCase):
         self.assertNotIn('mark.h + gap', p, 'the pop-ups do not make room for the mark')
         mark = p[p.index('private static final class Mark'):]
         self.assertNotIn('frame(', mark, 'the mark has no line')
-        self.assertIn('setContentDescription("Weak connection")', p, 'TalkBack says the mark once')
+        self.assertIn('setContentDescription(a.getString(R.string.popups_weak_connection))', p, 'TalkBack says the mark once')
 
     def test_launcher_look(self):
         # in the launcher Peanuts' own look (David 2026-12-05: look A, pills that join into one shape, a top size per device; E2-E4 as recommended)
@@ -120,8 +121,12 @@ class Wiring(unittest.TestCase):
         sec = read(UI / 'SettingsSections.java')
         helps = read(UI / 'SettingsHelp.java')
         self.assertIn('new Group("Pop-ups", ', sec, 'a group of its own in App')
-        for r in ROWS:
-            self.assertIn('"%s"' % r, p, r)
+        en = read(REPO / 'app/src/main/res/values/strings.xml')
+        zh = read(REPO / 'app/src/main/res/values-b+zh+CN/strings.xml')
+        for r, key in ROWS:
+            self.assertIn('a.getString(R.string.%s)' % key, p, r)
+            self.assertIn('name="%s">%s<' % (key, r), en, r)
+            self.assertIn('name="%s">' % key, zh, r)
             self.assertIn('r("%s", ' % r, sec, r)
             self.assertIn('put(m, "%s", ' % r, helps, r)
         self.assertIn('Popups.rows(a, card);', read(UI / 'LibrarySettings.java'))

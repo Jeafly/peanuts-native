@@ -98,12 +98,12 @@ class SettingsAndFeedUi(unittest.TestCase):
     def test_every_file_question_has_a_way_on(self):
         """A file that cannot be used is no dead end: another file, the app's update, peanuts-kits, or the wait for the running game"""
         f = read_ui('KitFile.java')
-        for word in ('"Pick another file"', '"Try again"', '"Open peanuts-kits"', '"Add to the mod"', '"Install when it closes"', '"Update the app"'):
-            self.assertIn(word, f)
+        for key in ('kit_file_pick_another', 'kit_page_try_again', 'kit_file_open_peanuts_kits', 'kit_file_add_to_mod', 'kit_file_install_when_closes', 'kit_file_update_the_app'):
+            self.assertIn('R.string.' + key, f, key)   # the words live in the string resources now
         install = f[f.index('        private void install(File f'):]
         self.assertLess(install.index('Installer.gameRunning(app)'), install.index('CompanionPort.install('), 'a running game is waited for before anything is installed')
-        self.assertIn('ask("folder", "This is a mod kit"', f)   # asked before it is added
-        self.assertLess(f.index('ask("folder", "This is a mod kit"'), f.index('Kits.importFile(app, in)'))
+        self.assertIn('ask("folder", a.getString(R.string.kit_file_mod_kit)', f)   # asked before it is added
+        self.assertLess(f.index('ask("folder", a.getString(R.string.kit_file_mod_kit)'), f.index('Kits.importFile(app, in)'))
         self.assertIn('w.stop = true', read_ui('KitAsk.java'))   # the switch to the signed kit can be stopped while it downloads
 
 
@@ -116,10 +116,16 @@ class AboutEntries(unittest.TestCase):
 
     def test_about_page_explains_signed_verification(self):
         page = read_ui('AboutPage.java')
-        self.assertIn('Signed build kits', page)
-        self.assertIn('root keys', page)
-        self.assertIn('delegation', page)
-        self.assertIn('revocation', page)
+        self.assertIn('R.string.about_signed_kits', page)
+        self.assertIn('R.string.about_signed_kits_note', page)
+        en = (REPO / 'app/src/main/res/values/strings.xml').read_text(encoding='utf-8')
+        zh = (REPO / 'app/src/main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8')
+        note = en[en.index('name="about_signed_kits_note"'):]
+        note = note[:note.index('</string>')]
+        for word in ('root keys', 'delegation', 'revocation'):
+            self.assertIn(word, note)
+        self.assertIn('name="about_signed_kits"', zh)
+        self.assertIn('name="about_signed_kits_note"', zh)
 
 
 class UpdateBadges(unittest.TestCase):
@@ -180,21 +186,21 @@ class UpdateBadges(unittest.TestCase):
         self.assertIn('if (!k.building && st == NO_PROFILE && !feedFresh)', lib)
         self.assertIn('if (!feedNewerApp)', lib)
         self.assertIn('private void askPnkInstall(Row r, dev.peanuts.build.PnkFeedClient.FeedEntry fe)', lib)
-        self.assertIn('.setTitle("Kit available for " + r.name())', lib)
-        self.assertIn('.setPositiveButton("Get kit", (x, w) -> KitsUi.downloadPnkUpdate(a, fe, this::kits))', lib)
-        self.assertIn('if (feedFresh) return "Get kit";', lib)
+        self.assertIn('.setTitle(a.getString(R.string.library_kit_available, r.name()))', lib)
+        self.assertIn('.setPositiveButton(R.string.library_get_kit, (x, w) -> KitsUi.downloadPnkUpdate(a, fe, this::kits))', lib)
+        self.assertIn('if (feedFresh) return a.getString(R.string.library_get_kit);', lib)
         self.assertIn('k.primary = tap;', lib)
-        self.assertIn('k.primaryLabel = "Get kit";', lib)
+        self.assertIn('k.primaryLabel = a.getString(R.string.library_get_kit);', lib)
 
         sheet = read_ui('GameSheet.java')
-        self.assertIn('if (KitsUi.pnkCanDownload(fe)) return "Kit available";', sheet)
-        self.assertIn('p.label = "Get kit";', sheet)
+        self.assertIn('if (KitsUi.pnkCanDownload(fe)) return a.getString(R.string.game_sheet_kit_available);', sheet)
+        self.assertIn('p.label = a.getString(R.string.game_sheet_get_kit);', sheet)
         self.assertIn('p.run = () -> KitsUi.downloadPnkUpdate(a, fe, this::afterPnkImported);', sheet)
 
         page = read_ui('GamePage.java')
         self.assertIn('KitsUi.pnkHasLibraryNotice(entry)', page)
         self.assertIn('if ((f.sheet != null && f.sheet.unknown()) || !KitsUi.pnkCanDownload(entry))', page)
-        self.assertIn('? "Get kit"', page)
+        self.assertIn('? R.string.game_sheet_get_kit', page)
         self.assertIn('entry.impact == dev.peanuts.build.PnkFeedClient.UpdateImpact.FRESH_INSTALL', page)
 
     def test_sync_icon_button_first_start_prompt_and_ui_polishes(self):
@@ -230,9 +236,9 @@ class UpdateBadges(unittest.TestCase):
             'WeakReference<Activity>',
             '} finally {',
             'UI.post(',
-            'Build kit catalog synced',
-            'Enable auto sync',
-            'Build kit sync failed',
+            'R.string.kit_sync_title',          # "Build kit catalog synced" in the resources
+            'R.string.kit_sync_enable_auto',    # "Enable auto sync"
+            'R.string.kit_sync_failed',         # "Build kit sync failed"
         ):
             self.assertIn(token, kits, f'KitsUi.java missing {token}')
         self.assertLess(kits.index('cacheSnapshot(snap);'), kits.index('Activity act = aRef.get();'))

@@ -17,7 +17,8 @@ class Wiring(unittest.TestCase):
         lib = (APP / 'main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8')
         self.assertIn('return GameSheet.found(a, r.title);', lib)
         self.assertIn('askFound(', lib)
-        self.assertIn('k.update = UpdateFound.what(', lib)   # the bottom screen's card says it too, and its A asks first
+        self.assertIn('String what = UpdateFound.what(f, updateName(r, f));', lib)   # the bottom screen's card says it too, and its A asks first
+        self.assertIn('k.update = ask ? what :', lib)
         panel = (APP / 'main/java/dev/peanuts/ui/BottomPanel.java').read_text(encoding='utf-8')
         self.assertIn('k.update != null ? k.update', panel)
         sheet = (APP / 'main/java/dev/peanuts/ui/GameSheet.java').read_text(encoding='utf-8')
@@ -29,8 +30,11 @@ class Wiring(unittest.TestCase):
         # UI-RULES 1: no separator glyph between values (the cover's mark and the second screen's card had a middle dot before "later")
         lib = (APP / 'main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8')
         self.assertNotIn('· later', lib)
-        self.assertIn('(k.askFound ? "" : ", for later")', lib)   # the cover's words (its mark is the round update arrow, quieter when seen)
-        self.assertIn('", for later"', lib)
+        self.assertIn('k.askFound ? PUi.joined(k.state, UpdateFound.what(k.found, updateName(r, k.found))) : a.getString(R.string.library_found_for_later,', lib)   # the cover's words (its mark is the round update arrow, quieter when seen)
+        en = (APP / 'main/res/values/strings.xml').read_text(encoding='utf-8')
+        zh = (APP / 'main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8')
+        self.assertIn('<string name="library_found_for_later">%1$s, for later</string>', en)
+        self.assertIn('name="library_found_for_later"', zh)
 
     def test_the_cover_knows_the_profiles_updates(self):
         # the cover asks for a READY title, whose supportedBuilds the scanner never fills (a BUILD title's only): an update was never counted (found in review)

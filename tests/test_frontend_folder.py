@@ -146,8 +146,11 @@ class Settings(unittest.TestCase):
         result = result[result.index('public static boolean result('):]
         self.assertLess(result.index('FolderKinds.ofRequest(request);'), result.index('if (request < REQ_KEYS || request > REQ_MOD_ZIP) return false;'))
         # All files access is asked for with the kind's own line (it writes into the folder)
-        self.assertIn('LibrarySettings.askAccess(a, k.hooks.accessNeed(', read(UI / 'LibraryFolders.java'))
-        self.assertIn("to write the games' files into", kinds)
+        folders = read(UI / 'LibraryFolders.java')
+        self.assertIn('LibrarySettings.askAccess(a, accessNeed(a, k, FolderList.clean(path)))', folders)
+        self.assertIn('if ("frontend".equals(k.key)) return more(a, 3).replace("{path}", path);', folders, 'the frontend kind\'s own access line, localized')
+        self.assertIn("to write the games' files into", kinds, 'the canonical line the packed resource mirrors')
+        self.assertIn(r"to write the games\' files into {path}", read(APP / 'main/res/values/strings.xml'), 'library_folders_more_texts[3]')
         sections = read(UI / 'SettingsSections.java')
         self.assertRegex(sections, r'r\("Build folder", "folder-build"\),\s+r\("Saves folder", "folder-saves"\),\s+r\("Frontend pictures", "picture"\),\s+r\("Frontend folder", "external"\)')
         self.assertIn('put(m, "Frontend folder", ', read(UI / 'SettingsHelp.java'))

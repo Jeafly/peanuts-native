@@ -72,8 +72,8 @@ class Wiring(unittest.TestCase):
         rm = body(t, 'private void remove(')
         self.assertLess(rm.index('PlayersList.same(now.node(w.node.index), w.node)'), rm.index('Bridge.localKick('), 'a node index another player took is not kicked')
         self.assertIn('catch (UnsatisfiedLinkError e)', rm)
-        self.assertIn('"Cancel"', t)
-        self.assertLess(t.index('button(c, "Cancel"'), t.index('button(c, "Remove"'), 'the safe choice first')
+        self.assertIn('R.string.common_cancel', t)
+        self.assertLess(t.index('button(c, c.getString(R.string.common_cancel)'), t.index('button(c, c.getString(R.string.library_remove)'), 'the safe choice first')
         self.assertIn('findViewWithTag("cancel")', body(t, 'private void ask(PlayersList.Row w)'), "the controller's focus on Cancel")
 
     def test_the_room_code_on_the_hosts_card(self):
@@ -88,7 +88,7 @@ class Wiring(unittest.TestCase):
         show = body(t, 'private void show(RoomState r)')
         self.assertLess(show.index('PlayersList.seen(r, now)'), show.index('PlayersList.rows(r)'), 'the room noted before its rows are made')
         self.assertIn('+ joined;', show, 'the tab is built again when a join time changes (once a minute)')
-        self.assertIn('LinearLayout r = entry(c, initial(name), w.name(), name.isEmpty(), w.self ? "This device" : joined);', t, 'under the name, never on this device\'s own row')
+        self.assertIn('LinearLayout r = entry(c, initial(name), w.name(), name.isEmpty(), w.self ? c.getString(R.string.game_area_group_on_this_device) : joined);', t, 'under the name, never on this device\'s own row')
 
     def test_the_hosts_notification(self):
         g = HOLD.read_text(encoding='utf-8')
@@ -99,7 +99,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('PlayersList.hosting(r, r.host && r.inRoom() ? PlayersTab.roomCode(this, r) : null)', room)
         self.assertIn('if (!Objects.equals(line, hosting))', room, 'the notification is posted again only when its text changed')
         self.assertIn('ui.removeCallbacks(room);', body(g, 'public void onDestroy()'), 'no reads after the hold ends')
-        self.assertIn('"Hosting " + name', g)
+        self.assertIn('getString(R.string.game_hold_hosting_name, name)', g)
         self.assertIn('"Keep this screen on, or everyone leaves the room."', LIST.read_text(encoding='utf-8'), 'P8')
 
     def test_texts(self):

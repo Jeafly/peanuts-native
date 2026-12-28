@@ -143,11 +143,11 @@ class PlayOnTheTv(unittest.TestCase):
         row = src[src.index('if (tvRow != null) tvRow.value('):]
         row = row[:row.index(';') + 1]
         texts = ''.join(re.findall(r'"([^"]*)"', row))
-        self.assertIn('Play on the TV', texts)
-        self.assertIn('System:', texts)
+        self.assertIn('R.string.settings_tv_play_on_value', row)
+        self.assertIn('R.string.settings_tv_system_value', row)
         for bad in ('—', '–', '·', '•', '!'):
             self.assertNotIn(bad, texts)
-        self.assertIn('new PUi.Setting(a, "", "TV and monitors"', src)   # no emoji: the tile is an icon of Peanuts' set
+        self.assertIn('new PUi.Setting(a, "", a.getString(R.string.settings_tv_and_monitors)', src)   # no emoji: the tile is an icon of Peanuts' set
         self.assertTrue((ROOT / 'app/src/main/res/drawable/pi_tv.xml').is_file())
         sections = read('dev/peanuts/ui/SettingsSections.java')
         self.assertIn('new Group("TV", r("TV and monitors", "tv"))', sections)   # Settings › Screens
@@ -164,7 +164,7 @@ class CompanionsWithoutASecondScreen(unittest.TestCase):
         row = row[:row.index('refreshRows();')]
         self.assertIn('PeanutsPrefs.tvPlay(a, !PeanutsPrefs.tvPlay(a));', row)
         self.assertNotIn('tvCompanion', row)
-        self.assertIn('new PUi.Setting(a, "", "Companion on a TV", null)', src)
+        self.assertIn('new PUi.Setting(a, "", a.getString(R.string.settings_companion_on_tv), null)', src)
         self.assertIn('.toggle(a, PeanutsPrefs.tvCompanion(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.tvCompanion(a, on); refreshRows(); });', src)
         self.assertIn('r("Companion on a TV", "tv-companion")', read('dev/peanuts/ui/SettingsSections.java'))
         self.assertIn('put(m, "Companion on a TV",', read('dev/peanuts/ui/SettingsHelp.java'))

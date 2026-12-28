@@ -204,7 +204,7 @@ class Tool(Base):
         self.assertIn(f'D  games/{GID}/{MAP}', status); self.assertIn(f'A  kits/tables/{GID}.tsv', status)
         store = self.root / '.git' / 'peanuts-tables'
         self.assertTrue(all((store / blob(b) / n).read_bytes() == b for g in self.data for n, b in self.data[g].items()))
-        self.assertFalse(os.access(store / blob(self.data[GID][MAP]) / MAP, os.W_OK), 'read-only')
+        self.assertEqual((store / blob(self.data[GID][MAP]) / MAP).stat().st_mode & 0o222, 0, 'read-only (mode bits: os.access says writable for root)')
         self.assertEqual(tables.check(self.root, say=lambda *a: None), [])
         git(self.root, 'commit', '-q', '-m', 'sweep')
         self.assertEqual(tables.restore(self.root, say=lambda *a: None), 0)

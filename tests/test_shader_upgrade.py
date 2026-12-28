@@ -239,7 +239,7 @@ class Words(unittest.TestCase):
         self.assertNotIn('note += " " + lp;', add)
         f = read(APP / 'main/java/dev/peanuts/app/Folders.java')
         self.assertNotIn('setMessage(dir + "\\n\\n"', f)
-        self.assertIn('Ui.explain(a, "Build folder set", lp == null ? "It has this app version\'s shaders. The game is ready to play." : Pack.libraryText(dir, p.titleId),', f)
+        self.assertIn('Ui.explain(a, a.getString(R.string.folders_build_folder_set), lp == null ? a.getString(R.string.folders_build_ready_shaders) : Pack.libraryText(dir, p.titleId),', f)
 
 
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')

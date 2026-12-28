@@ -40,7 +40,7 @@ class Page(unittest.TestCase):
             self.assertIn(folder, self.src)
         self.assertIn('am.clearApplicationUserData()', self.src, "Android's own clear, only after Delete all")
         self.assertEqual(self.src.count('clearApplicationUserData()'), 1)
-        self.assertIn('.setPositiveButton("Delete all", (x, w) -> clear())', self.src)
+        self.assertIn('.setPositiveButton(getString(R.string.clear_data_page_delete_all), (x, w) -> clear())', self.src)
         self.assertIn('no.requestFocus()', self.src, 'Cancel is the default, for a controller too')
         self.assertIn('finish()', self.src)
 
@@ -52,7 +52,7 @@ class Page(unittest.TestCase):
         self.assertLess(on_create.index('counting.dismiss();'), on_create.index('ask(saves, backups, builds);'))
         counting = self.src[self.src.index('private AlertDialog counting()'):self.src.index('/** What a clear deletes')]
         self.assertIn('bar.setIndeterminate(true);', counting)
-        self.assertIn('.setNegativeButton("Cancel", (x, w) -> finish())', counting)
+        self.assertIn('.setNegativeButton(getString(R.string.common_cancel), (x, w) -> finish())', counting)
         self.assertIn('d.setOnCancelListener(x -> finish());', counting, 'Back leaves as Cancel does')
         self.assertNotIn('setOnDismissListener', counting, 'the dismiss before the question leaves the page open')
 

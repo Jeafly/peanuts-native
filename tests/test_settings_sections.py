@@ -4,6 +4,7 @@ default rows it adds, LibrarySettings.add) has its place in the table and the ta
 resources; the one upstream hook; the control interface's section names; the new text keeps UI-RULES.md."""
 import re
 import shutil
+import xml.etree.ElementTree as ET
 import subprocess
 import tempfile
 import unittest
@@ -14,7 +15,24 @@ APP = REPO / 'app/src'
 UI = APP / 'main/java/dev/peanuts/ui'
 MAIN = APP / 'main/java/dev/peanuts/app/MainActivity.java'
 TABLE = UI / 'SettingsSections.java'
-ROW = re.compile(r'new P?Ui\.Setting\((?:this|a), "[^"]*", "([^"]+)"')
+ROW = re.compile(r'new P?Ui\.Setting\((?:this|a), "[^"]*", (?:"([^"]+)"|(?:\w+\.)?getString\(R\.string\.(\w+)\))')
+POPUP_ROW = re.compile(r'(?:toggle|choice)\(a, card, (?:"([^"]+)"|a\.getString\(R\.string\.(\w+)\))')
+
+
+def en_strings():
+    """The English resources by key: a row built with getString(R.string.x) has the canonical English title the table places"""
+    out = {}
+    for f in sorted((APP / 'main/res/values').glob('*.xml')):
+        for e in ET.parse(f).getroot().findall('string'):
+            out[e.get('name')] = ''.join(e.itertext()).replace("\\'", "'").replace('\\"', '"')
+    return out
+
+
+EN = en_strings()
+
+
+def titles(pattern, text):
+    return [lit or EN[key] for lit, key in pattern.findall(text)]
 
 
 def between(text, start, end):
@@ -25,26 +43,26 @@ def between(text, start, end):
 def built_rows():
     main = MAIN.read_text(encoding='utf-8')
     body = between(main, 'private void buildSettings(LinearLayout content)', '/** A settings group\'s card of rows')
-    rows = ROW.findall(body)
+    rows = titles(ROW, body)
     for owner in ('ScreenMode', 'ResScale'):   # perf.addView(ScreenMode.defaultRow(this).view): the row is built in its own file
         if f'{owner}.defaultRow(this)' in body:
             src = (MAIN.parent / f'{owner}.java').read_text(encoding='utf-8')
-            rows += ROW.findall(between(src, 'static Ui.Setting defaultRow(', '\n    }\n'))
+            rows += titles(ROW, between(src, 'static Ui.Setting defaultRow(', '\n    }\n'))
     lib = (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
-    rows += ROW.findall(between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue'))
+    rows += titles(ROW, between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue'))
     if 'card.addView(KitsUi.row(a))' in lib:   # Build kits: the row is built in its own file (an APK that downloads kits only)
         kits = (UI / 'KitsUi.java').read_text(encoding='utf-8')
-        rows += ROW.findall(between(kits, 'static View row(Activity a) {', '\n    }\n'))
-        rows += ROW.findall(between(kits, 'static View modRow(Activity a) {', '\n    }\n'))   # in its place in an APK that brings its build kits
+        rows += titles(ROW, between(kits, 'static View row(Activity a) {', '\n    }\n'))
+        rows += titles(ROW, between(kits, 'static View modRow(Activity a) {', '\n    }\n'))   # in its place in an APK that brings its build kits
     # the folder rows (LibraryFolders.rows, called from add): Add folder, and one row of each folder titled by its kind (FolderKinds, issue #546)
     folders = (UI / 'LibraryFolders.java').read_text(encoding='utf-8')
-    rows += ROW.findall(between(folders, 'static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
+    rows += titles(ROW, between(folders, 'static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
     kinds = (APP / 'main/java/dev/peanuts/folders/FolderKinds.java').read_text(encoding='utf-8')
     rows += re.findall(r'new FolderKind\("\w+", "([^"]+)"', kinds)
     # the pop-ups' rows (Popups.rows, called from add): each a switch or a choice
     if 'Popups.rows(a, card);' in lib:
         popups = (UI / 'Popups.java').read_text(encoding='utf-8')
-        rows += re.findall(r'(?:toggle|choice)\(a, card, "([^"]+)"', between(popups, 'public static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
+        rows += titles(POPUP_ROW, between(popups, 'public static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
     return rows
 
 
@@ -114,10 +132,16 @@ class Values(unittest.TestCase):
             title, pairs = r[0], list(zip(r[1::2], r[2::2]))
             self.assertIn(title, built, f'{title} is a row Settings builds')
             if [p for p, _ in pairs] == ['on', 'off']:
-                self.assertRegex(src, re.escape(f'"{title}"') + r'[^\n]*\.toggle\(', f'{title} has a switch')
+                # the row is built with its title resource and a switch on the same statement
+                keys = [k for k, v in EN.items() if v == title and f'R.string.{k}' in src]
+                self.assertTrue(any('.toggle(' in src[src.index(f'R.string.{k}'):][:300] for k in keys), f'{title} has a switch')
                 continue
             for start, _ in pairs:
-                self.assertRegex(src, '"' + re.escape(start) + '(?![A-Za-z])', f'{title}: Settings writes a value that starts "{start}"')
+                # Settings writes the value from a resource whose English starts with it (or the literal itself)
+                literal = re.search('"' + re.escape(start) + '(?![A-Za-z])', src)
+                resource = any(v.startswith(start) and not v[len(start):len(start) + 1].isalpha() and f'R.string.{k}' in src
+                               for k, v in EN.items())
+                self.assertTrue(literal or resource, f'{title}: Settings writes a value that starts "{start}"')
 
 
 class Wiring(unittest.TestCase):
@@ -189,9 +213,13 @@ class Wiring(unittest.TestCase):
         """The phone's Controls card: how many controllers are connected, in words that fit a card (the Controllers row names each one)"""
         g = between((UI / 'SettingsPage.java').read_text(encoding='utf-8'), 'private static CharSequence glance(', '\n    }\n')
         self.assertIn('} else if (s.key.equals("controls")) {', g)
-        self.assertIn('ControllersActivity.connectedShort(dev.peanuts.controllers.ControllersActivity.connected(a))', g)
+        self.assertIn('ControllersActivity.connectedShort(a, dev.peanuts.controllers.ControllersActivity.connected(a))', g)
         act = (APP / 'main/java/dev/peanuts/controllers/ControllersActivity.java').read_text(encoding='utf-8')
-        self.assertIn('public static String connectedShort(int n) { return n <= 0 ? "None connected" : n + " connected"; }', act)
+        self.assertIn('public static String connectedShort(Context c, int n) {', act)
+        self.assertIn('c.getString(R.string.controllers_activity_none_connected)', act)
+        self.assertIn('c.getString(R.string.controllers_activity_connected_count, n)', act)
+        self.assertEqual(EN['controllers_activity_none_connected'], 'None connected')
+        self.assertEqual(EN['controllers_activity_connected_count'], '%1$d connected')
         self.assertIn('List<InputDevice> all = gamepads(a);', between(act, 'public static String summary(Activity a) {', '\n    }\n'))   # the same count as the row
         page = (UI / 'SettingsPage.java').read_text(encoding='utf-8')
         self.assertIn('if (s.key.equals("controls")) followControllers(a, t, g);', page, 'the card follows controllers that come and go')

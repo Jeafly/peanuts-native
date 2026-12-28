@@ -160,7 +160,7 @@ class Wiring(unittest.TestCase):
         # "too hot, goes on when cooled" for good (BuildWatch.Watch.paused; BuildWatchJvmTest runs the rule)
         self.assertNotIn('w.changed(SystemClock.uptimeMillis());', prep[prep.index('p.on(pct, pausedLine(reason, o)'):][:400])
         for mods in ('false', 'true'):
-            at = prep.index('w.paused(SystemClock.uptimeMillis(), packerHolds());', prep.index('p.on(pct, pausedLine(reason, o)') if mods == 'false' else prep.index('MODS_AGAIN, BuildListener.CANCELLED);'))
+            at = prep.index('w.paused(SystemClock.uptimeMillis(), packerHolds());', prep.index('p.on(pct, pausedLine(reason, o)') if mods == 'false' else prep.index('modsAgain(), BuildListener.CANCELLED);'))
             self.assertIn(f'watch(w, file, step, stage, startedAt, {mods});', prep[at:at + 300])
         self.assertIn('boolean waited = why.equals("thermal") || why.equals("battery");', prep)   # the watchdog's end keeps such a job as paused for its own reason
         lib = (REPO / 'app/src/main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8')

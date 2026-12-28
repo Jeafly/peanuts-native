@@ -117,7 +117,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('LocalText.nearby(RoomBrowser.nearby(rooms, titleId))', sheet)
         self.assertIn('d[0].setOnDismissListener(x -> browse.stop());', sheet)
         self.assertIn('browse.start();', sheet)
-        self.assertIn('PUi.chip(a, LdnGames.tested(titleId) ? "Tested" : "Not tested yet")', sheet)
+        self.assertIn('PUi.chip(a, a.getString(LdnGames.tested(titleId) ? R.string.online_tested : R.string.online_not_tested_yet))', sheet)   # "Tested" / "Not tested yet" in the resources
         n = body(src('RoomBrowser.java'), 'public static int nearby(', '\n    }\n')
         self.assertIn('f.txt.version == RoomTxt.VERSION && f.txt.titleId != null && f.txt.titleId.equalsIgnoreCase(titleId)', n)   # whatever version or mods
 
@@ -200,7 +200,7 @@ class Controller(unittest.TestCase):
         self.assertIn('if (reached) PUi.add(card, LocalPage.check(a, LocalText.REACHED, LocalText.JUST_NOW), 12);', room)
         self.assertIn('else PUi.add(card, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name)), 12);', room)
         self.assertIn('room(a, g, list, RoomsView.find(list, to.host(), to.port), true, to, closeJoin)', p)   # a code that answered is reached
-        self.assertIn('.setNeutralButton("Start anyway", (x, w) -> start(a, p, g, to, closeJoin))', p)   # a code that does not answer keeps its choice
+        self.assertIn('.setNeutralButton(a.getString(R.string.local_start_and_join), (x, w) -> start(a, p, g, to, closeJoin))', p)   # a code that does not answer keeps its choice
 
 
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')

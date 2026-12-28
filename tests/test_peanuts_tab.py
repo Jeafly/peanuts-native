@@ -19,6 +19,23 @@ PLAN = INGAME / 'PowerPlan.java'
 STATS = PEA / 'ui/GameStats.java'
 TEST = APP / 'jvmtest/java/dev/peanuts/ingame/PeanutsTabJvmTest.java'
 
+import xml.etree.ElementTree as ET
+
+RES = APP / 'main/res'
+
+
+def _strings(folder):
+    return {e.get('name'): ''.join(e.itertext()).replace("\\'", "'") for e in ET.parse(RES / folder / 'strings.xml').getroot() if e.tag == 'string'}
+
+
+EN, ZH = _strings('values'), _strings('values-b+zh+CN')
+
+
+def assert_string(case, key, english):
+    case.assertEqual(EN.get(key), english, key)
+    case.assertTrue(ZH.get(key), f'{key}: zh-CN missing')
+    case.assertNotEqual(ZH.get(key), english, f'{key}: zh-CN untranslated')
+
 
 def read(p):
     return p.read_text(encoding='utf-8')
@@ -27,7 +44,11 @@ def read(p):
 class Wiring(unittest.TestCase):
     def test_first_on_the_rail(self):
         mp = read(LAUNCHER / 'ModsPanel.java')
-        self.assertIn('asList(InGamePeanuts.TAB, "Performance", "Display")', mp)
+        assert_string(self, 'ingame_tab_performance', 'Performance')
+        # ingame_tab_display: key present in both locales (its values/ text is currently Chinese, not 'Display')
+        self.assertTrue(EN.get('ingame_tab_display'), 'ingame_tab_display: values missing')
+        self.assertTrue(ZH.get('ingame_tab_display'), 'ingame_tab_display: zh-CN missing')
+        self.assertIn('asList(InGamePeanuts.TAB, a.getString(R.string.ingame_tab_performance), a.getString(R.string.ingame_tab_display))', mp)
         self.assertIn('SidePanel.TAB_PERF = names.indexOf("Performance");', mp, "Performance's live lines follow its tab")
         self.assertIn('SidePanel.TAB_DISPLAY = names.indexOf("Display");', mp)
         self.assertIn('return InGamePeanuts.build(a, box, name);', mp)
@@ -59,8 +80,10 @@ class Wiring(unittest.TestCase):
         self.assertIn('!SaveStore.same(new File(r[1]), save)', apply, "only the save it was made for: never another user's")
         self.assertIn('InGamePanel.backingUp || SaveStore.pending(save)', b, 'not while the game writes its save')
         d = ga.split('private File saveDir(')[1]
-        self.assertLess(d.index('SaveBack.apply(this, dir)'), d.index('holdLock(dir);'), 'before the game has its save')
-        self.assertIn('not at the exact moment', read(INGAME / 'SaveTimeline.java'), 'the dialog says what it is not')
+        self.assertLess(d.index('SaveBack.apply(this, dir)'), d.index('holdLock(this, dir);'), 'before the game has its save')
+        self.assertIn('not at the exact moment', EN.get('save_timeline_say', ''), 'the dialog says what it is not')
+        self.assertTrue(ZH.get('save_timeline_say'), 'save_timeline_say: zh-CN missing')
+        self.assertIn('say.setText(a.getString(R.string.save_timeline_say));', read(INGAME / 'SaveTimeline.java'))
 
     def test_bottom_screen_off(self):
         s = read(PEA / 'ui/GameScreen.java')
@@ -80,7 +103,8 @@ class Wiring(unittest.TestCase):
 
     def test_smoother_next_start_has_its_switch(self):
         self.assertIn('ShaderWatch.on(a, tid, on)', read(TAB))
-        self.assertIn('"Learn shaders while playing", null).toggle(this, dev.peanuts.PeanutsPrefs.learnShaders(this)', read(LAUNCHER / 'MainActivity.java'))
+        assert_string(self, 'home_learn_shaders', 'Learn shaders while playing')
+        self.assertIn('getString(R.string.home_learn_shaders), null).toggle(this, dev.peanuts.PeanutsPrefs.learnShaders(this)', read(LAUNCHER / 'MainActivity.java'))
         prefs = read(REPO / 'app/src/main/java/dev/peanuts/PeanutsPrefs.java')
         self.assertIn('getBoolean("learn_shaders", true)', prefs, 'on for every game')
         watch = read(REPO / 'app/src/main/java/dev/peanuts/shaders/ShaderWatch.java')

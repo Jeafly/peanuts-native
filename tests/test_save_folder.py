@@ -81,10 +81,10 @@ class DifferentSavesAreAsked(unittest.TestCase):
 
     def test_question(self):
         ask = between(self.s, 'private static void ask(', 'private static void copyChosen(')
-        self.assertIn('setPositiveButton("Keep the newer one", (x, w) -> (fromNewer ? keepFrom : keepThere).run())', ask, 'the newer one first')
-        self.assertIn('" stays as it is."', ask, 'the other one stays as it is')
-        self.assertIn('when(d.from)', ask)
-        self.assertIn('when(d.there)', ask)
+        self.assertIn('setPositiveButton(a.getString(R.string.default_saves_keep_newer), (x, w) -> (fromNewer ? keepFrom : keepThere).run())', ask, 'the newer one first')
+        self.assertIn('a.getString(R.string.default_saves_ask_more, where(a, to), where(a, from))', ask, 'the other one stays as it is (default_saves_ask_more)')
+        self.assertIn('when(a, d.from)', ask)
+        self.assertIn('when(a, d.there)', ask)
         self.assertIn('if (ok && !r.differ.isEmpty()) ask(', self.s)
 
     def test_backup_before_a_copy_over(self):
@@ -109,7 +109,7 @@ class OutOfReach(unittest.TestCase):
 
     def test_game_start_refuses(self):
         g = read('GameActivity.java')
-        d = between(g, 'private File saveDir(', 'holdLock(dir);')
+        d = between(g, 'private File saveDir(', 'holdLock(this, dir);')
         self.assertIn('String why = AppStorage.saveFolderProblem(this, id); if (why != null) throw new IOException(why + " " + DefaultSaves.NOT_STARTED);', d)
         self.assertIn('if (chosen == null) DefaultSaves.played(this, id, dir);', g, 'a game that played from the saves folder is remembered')
 
@@ -131,7 +131,7 @@ class OutOfReach(unittest.TestCase):
         m = read('MainActivity.java')
         problem = between(m, 'private Problem problem(Game g) {', 'String gone = gone(g);')
         self.assertIn('Folders.savesFolderProblem(this, g)', problem)
-        self.assertIn('play.setText("Fix the saves folder");', m)
+        self.assertIn('play.setText(getString(R.string.home_fix_saves_folder));', m)
         self.assertIn('if (savesFolder != null) { Folders.savesFolderDialog(this, g, savesFolder); return; }', m)
 
 
@@ -167,7 +167,7 @@ class ThirdReview(unittest.TestCase):
         k = (PEANUTS / 'folders/FolderKinds.java').read_text(encoding='utf-8')
         removing = between(k, '@Override public void removing(', '@Override public CharSequence state(')
         self.assertIn('boolean folder = dev.peanuts.app.DefaultSaves.unreachable(a, path) != null;', removing)
-        self.assertIn('if (folder) b.setNeutralButton("Turn off anyway"', removing)
+        self.assertIn('if (folder) b.setNeutralButton(a.getString(R.string.folder_kinds_turn_off_anyway)', removing)
         self.assertIn('Fix the saves folder', removing, "one game's missing folder is fixed from its card")
         self.assertIn('public static String unreachable(Context c, String root)', read('DefaultSaves.java'))
 
@@ -185,10 +185,10 @@ class ThirdReview(unittest.TestCase):
 
     def test_card_title_and_no_private_fallback(self):
         m = read('MainActivity.java')
-        self.assertIn('DefaultSaves.unreachable(this, dev.peanuts.PeanutsPrefs.saveDir(this)) != null ? "Saves folder out of reach" : "Game\'s save folder gone"', m)
+        self.assertIn('DefaultSaves.unreachable(this, dev.peanuts.PeanutsPrefs.saveDir(this)) != null ? getString(R.string.home_saves_folder_out_of_reach) : getString(R.string.home_game_save_folder_gone)', m)
         g = read('GameActivity.java')
         i = g.index("using the app's private folder")
-        self.assertIn('throw new IOException("The save folder " + dir + " in the saves folder cannot be used', g[i - 900:i])
+        self.assertIn('throw new IOException(getString(R.string.game_activity_save_folder_unusable, dir, e.getMessage(), DefaultSaves.NOT_STARTED));', g[i - 900:i])
 
     def test_readme_names_what_a_sync_app_leaves_out(self):
         r = (REPO / 'README.md').read_text(encoding='utf-8')
@@ -222,7 +222,7 @@ class Words(unittest.TestCase):
         self.assertIn('DefaultSaves.refuseLibraryDir(a, path, label)', kinds, 'checks overlap with saves folder when adding library folders')
         self.assertIn('put(m, "Saves folder", ', (PEANUTS / 'ui/SettingsHelp.java').read_text(encoding='utf-8'))
         folders = read('Folders.java')
-        self.assertIn('" (default: in the saves folder set in Settings › Library)"', folders)
+        self.assertIn('a.getString(R.string.folders_save_state_saves_folder)', folders)
         picked = between(folders, 'private static void savePicked(', 'private static boolean isEmpty(')
         self.assertIn('SavesFolder.gameOverlap(dir, gameFile)', picked, 'per-game save picker refuses overlapping game files')
         self.assertIn('SavesFolder.gameOverlap(dir, packFile)', picked, 'per-game save picker refuses overlapping pack folder')
@@ -230,11 +230,11 @@ class Words(unittest.TestCase):
         self.assertIn('File old = save(a, g);', picked, "the save offered to copy is the one the game plays (save: a collection's for its games)")
         self.assertIn('static String saveOverlap(', folders, 'launcher helper detects overlapping save folders')
         ga = read('GameActivity.java')
-        sd = between(ga, 'private File saveDir(', 'holdLock(dir);')
+        sd = between(ga, 'private File saveDir(', 'holdLock(this, dir);')
         self.assertNotIn('SavesFolder.gameOverlap(', sd, 'existing overlapping save folders are still allowed to launch')
         ma = read('MainActivity.java')
         self.assertIn('String saveOverlap = Folders.saveOverlap(this, g);', ma, 'launcher checks save folder overlap on the card')
-        self.assertIn('Ui.warnChip(this, "Save folder overlaps game"', ma, 'launcher warns about overlapping save folder without blocking Play')
+        self.assertIn('Ui.warnChip(this, getString(R.string.home_save_folder_overlaps_game)', ma, 'launcher warns about overlapping save folder without blocking Play')
         ds = read('DefaultSaves.java')
         self.assertIn('if (SavesFolder.holdsGameFiles(src)) { r.overlapped.add(label(e)); continue; }', ds, 'copyAll records overlapping game folders in Result instead of skipping silently')
         self.assertIn('if (!r.overlapped.isEmpty())', ds, 'summary names games skipped due to overlapping game files')

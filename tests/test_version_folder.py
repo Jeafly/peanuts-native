@@ -76,7 +76,13 @@ class Source(unittest.TestCase):
         prep = (BUILD / 'Prepare.java').read_text(encoding='utf-8')
         self.assertIn('String flat = other ? null : VersionFolder.why(dump);', prep)
         self.assertIn('String head = flat != null ? flat :', prep)
-        self.assertLess(prep.index('VersionFolder.why(dump)'), prep.index('"Checking the game files stopped. The app cannot use these game files as they are."'))
+        # the refusal's head is the packed prepare_failure_texts[6] ("Checking the game files stopped..."), chosen after VersionFolder.why
+        self.assertIn('other ? texts(R.string.prepare_failure_texts)[5] : texts(R.string.prepare_failure_texts)[6]', prep)
+        en = (REPO / 'app/src/main/res/values/strings.xml').read_text(encoding='utf-8')
+        packed = en.split('name="prepare_failure_texts">', 1)[1].split('</string>', 1)[0].split('|')
+        self.assertEqual(packed[6], 'Checking the game files stopped. The app cannot use these game files as they are.')
+        zh = (REPO / 'app/src/main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8')
+        self.assertEqual(len(zh.split('name="prepare_failure_texts">', 1)[1].split('</string>', 1)[0].split('|')), len(packed))
         # the build card adds no "dump the game again" to it: the folder is whole, its files are one folder too high
         lib = (REPO / 'app/src/main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8')
         self.assertIn('BuildListener.INVALID_DUMP.equals(b.code) ? (bt != null && bt.base != null && dev.peanuts.build.VersionFolder.is(bt.base.file) ? ""', lib)

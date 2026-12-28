@@ -19,7 +19,7 @@ PAGE = CTL / 'ControllersActivity.java'
 class Source(unittest.TestCase):
     def test_settings_has_one_way_in(self):
         main = (NX / 'MainActivity.java').read_text(encoding='utf-8')
-        self.assertIn('"Controllers", v -> dev.peanuts.controllers.ControllersActivity.open(this)', main)
+        self.assertIn('getString(R.string.home_controllers), v -> dev.peanuts.controllers.ControllersActivity.open(this)', main)
         self.assertIn('ControllersActivity.summary(this)', main, 'the row says who is connected')
         self.assertNotIn('"Button mapping"', main, 'each controller has its own buttons on the page')
         self.assertNotIn('"Rumble", null).toggle', main, 'rumble lives on the page')
@@ -79,7 +79,7 @@ class Source(unittest.TestCase):
         self.assertIn('((View) content.getParent()).setFocusable(false);', src, 'a controller press never frames the whole screen (the scroll view) when nothing is focusable')
         self.assertIn('at >= settleUntil && now - at < HELD_MS', src, 'a press held, repeated or begun before the step is no answer')
         self.assertIn('SETTLE_MS = 700', src)
-        self.assertIn('"Button mapping for every game"', src, "the mapping every game starts from stays visible and can be reset")
+        self.assertIn('getString(R.string.controller_mapping_every_game)', src, "the mapping every game starts from stays visible and can be reset")
         self.assertIn('static void forDefault(Activity a, Runnable done)', (NX / 'PadMapUi.java').read_text(encoding='utf-8'))
         self.assertIn('static void padMapReset(Context c)', (NX / 'Prefs.java').read_text(encoding='utf-8'))
         self.assertIn('.tilt(shoulders ? SHOULDER_STEPS_TILT : PadView.PAGE_TILT)', src, 'the shoulder steps tip the drawing until the shoulders show')
@@ -94,12 +94,12 @@ class Source(unittest.TestCase):
     def test_test_every_button(self):
         src = PAGE.read_text(encoding='utf-8')
         self.assertIn('case TEST: renderTest(); break;', src)
-        self.assertIn('"Test every button", "Every press only lights up, also B, L and R"', src, 'a row on the page leads to it')
+        self.assertIn('item(getString(R.string.controller_test_every_button), getString(R.string.controller_test_only_lights)', src, 'a row on the page leads to it')
         self.assertIn('if (mode == TEST) {   // every press of the shown controller only lights up', src)
         self.assertIn('pageDown.contains(KeyEvent.KEYCODE_BUTTON_START) && pageDown.contains(KeyEvent.KEYCODE_BUTTON_SELECT)', src, '+ and \u2212 held together leave it')
         self.assertIn('back.setFocusable(false);   // touch: every press of the controller is being tried', src, 'its arrow is touch only')
         self.assertIn('else if (mode != DONE && mode != TEST) { sticksMoved(e); hatNav(e); }', src, 'a D-pad sent as a hat moves nothing there')
-        self.assertIn('"Rumble to find"', src, 'the button says what it does')
+        self.assertIn('PUi.button(this, getString(R.string.home_find)', src, 'the button says what it does')
         self.assertIn('d.getVendorId() == PadKind.AYN && PadPrefs.kind(d) != PadKind.HANDHELD', src, "a controller AYN's service sends on says why it cannot rumble")
 
     def test_host_lays_the_controllers_map_over(self):

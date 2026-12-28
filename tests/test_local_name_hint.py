@@ -18,8 +18,8 @@ TEST = APP / 'jvmtest/java/dev/peanuts/users/NameHintJvmTest.java'
 class Wiring(unittest.TestCase):
     def test_both_dialogs_have_the_hint(self):
         p = PAGE.read_text(encoding='utf-8')
-        self.assertIn('name("Add a user", "",', p)
-        self.assertIn('name("Rename", u.name,', p)
+        self.assertIn('name(a.getString(R.string.users_page_add), "",', p)   # "Add a user" in the resources
+        self.assertIn('name(a.getString(R.string.local_rename), u.name,', p)
         self.assertIn('AlertDialog d = nameDialog(a, title, initial, done);', p)   # Add and Rename both open this dialog
         self.assertIn('b.performClick();', p)   # the keyboard's Done or Enter is OK
         self.assertIn('count.setText(NameHint.count(s.toString()));', p)   # P9: the counter follows the field

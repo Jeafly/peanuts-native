@@ -12,8 +12,8 @@ class Busy(unittest.TestCase):
 
     def test_free_up_space_row(self):
         free = self.src[self.src.index('static void freeUpSpace('):self.src.index('static void error(')]
-        delete = free[free.index('"Delete", () -> {'):free.index('new Thread(() -> {')]
-        self.assertIn('row[0].value("Deleting " + f.getName() + "…");', delete, 'the row says it deletes before the thread starts')
+        delete = free[free.index('a.getString(R.string.home_delete_confirm_action), () -> {'):free.index('new Thread(() -> {')]
+        self.assertIn('row[0].value(a.getString(R.string.settings_deleting_file, f.getName()));', delete, 'the row says it deletes before the thread starts')
         self.assertIn('row[0].view.setEnabled(false);', delete, 'and takes no second tap')
         self.assertIn('box.row(row[0].view);', free)
 

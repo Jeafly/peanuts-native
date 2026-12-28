@@ -82,7 +82,9 @@ class Wiring(unittest.TestCase):
 
     def test_settings(self):
         lib = (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
-        self.assertIn('soundsRow = new PUi.Setting(a, "", "Sounds", v -> {', lib)
+        self.assertIn('soundsRow = new PUi.Setting(a, "", a.getString(R.string.settings_sounds), v -> {', lib)
+        self.assertIn('<string name="settings_sounds">Sounds</string>', (REPO / 'app/src/main/res/values/strings.xml').read_text(encoding='utf-8'))
+        self.assertIn('<string name="settings_sounds">声音</string>', (REPO / 'app/src/main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8'))
         self.assertIn('Sounds.on(a, !Sounds.on(a));', lib)
         sections = (UI / 'SettingsSections.java').read_text(encoding='utf-8')
         self.assertIn('new Group("Feel", r("Haptics", "haptics"), r("Motion", "motion"), r("Sounds", "sound")),', sections)

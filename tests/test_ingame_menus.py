@@ -91,7 +91,7 @@ class Menus(unittest.TestCase):
     def test_the_rail(self):
         mp = (LAUNCHER / 'ModsPanel.java').read_text(encoding='utf-8')
         order = re.findall(r'names\.add\((\w+|"\w+")\)', mp)
-        self.assertIn('asList(InGamePeanuts.TAB, "Performance", "Display")', mp, 'Peanuts first, then Performance and Display')
+        self.assertIn('asList(InGamePeanuts.TAB, a.getString(R.string.ingame_tab_performance), a.getString(R.string.ingame_tab_display))', mp, 'Peanuts first, then Performance and Display')
         self.assertEqual(order, ['CHEATS', 'MODS', 'PLAYERS', '"Controls"', '"General"'], 'then Cheats, Mods, Players, Controls, the settings at the bottom')
         rail = (INGAME / 'Rail.java').read_text(encoding='utf-8')
         for tab, ic in (('Peanuts', 'peanut'), ('Performance', 'bolt'), ('Display', 'display'), ('Cheats', 'cheats'), ('Mods', 'mods'), ('Players', 'players'), ('Controls', 'controller')):
@@ -107,7 +107,7 @@ class Menus(unittest.TestCase):
         for icon, _ in rows:
             self.assertTrue((RES / 'drawable' / f'pis_{icon.replace("-", "_")}.xml').is_file(), f'the solid icon {icon}')
         gm = (INGAME / 'GameMenu.java').read_text(encoding='utf-8')
-        self.assertIn('"Keep playing"', gm, 'Stop asks once, the safe choice first')
+        self.assertIn('c.getString(R.string.mods_tab_keep_playing)', gm, 'Stop asks once, the safe choice first')
         self.assertIn('c.getDrawable(dev.peanuts.app.R.drawable.ic_chevron)', gm, "a row that opens a page shows the launcher's chevron")
         self.assertNotIn('"chevron-right"', gm, "there is no pi_chevron_right: Icons.get gave null, an empty space at the row's end")
         tab = (APP / 'main/java/dev/peanuts/mods/ModsTab.java').read_text(encoding='utf-8')
@@ -143,7 +143,7 @@ class Feel(unittest.TestCase):
         for line in ('MenuFeel.move(now)', 'MenuFeel.open(sheet)', 'MenuFeel.tab(box)'):
             self.assertIn(line, b)
         side = (LAUNCHER / 'SidePanel.java').read_text(encoding='utf-8')
-        for line in ('"Vibrate on each step"', '"Menu sounds"', '"Reduced motion"'):
+        for line in ('R.string.ingame_vibrate_each_step', 'R.string.ingame_menu_sounds', 'R.string.ingame_reduced_motion'):
             self.assertIn(line, side)
         gm = (INGAME / 'GameMenu.java').read_text(encoding='utf-8')
         for line in ('MenuFeel.move(this)', 'MenuFeel.select(this)', 'MenuFeel.open(this)', 'MenuFeel.back(this)'):
@@ -153,7 +153,7 @@ class Feel(unittest.TestCase):
         stop = (RES / 'drawable/pis_stop.xml').read_text(encoding='utf-8')
         self.assertIn('M7.1 6.9a7.6 7.6 0 1 0 9.8 0', stop, 'Stop the game has the power sign')
         tab = (APP / 'main/java/dev/peanuts/mods/ModsTab.java').read_text(encoding='utf-8')
-        self.assertIn('host.action("X", "All off"', tab, 'All off in the header with its button')
+        self.assertIn('host.action("X", a.getString(R.string.mods_all_off)', tab, 'All off in the header with its button')
         pp = (APP / 'main/java/dev/peanuts/ui/PanelPolish.java').read_text(encoding='utf-8')
         self.assertIn('private static void inset(View v, float dp)', pp, 'the focus frame keeps clear of the first letter')
         self.assertIn('b.setMaxLines(1);', pp, 'a short choice: one line without the scroll that hides the frame')
@@ -265,7 +265,7 @@ class Bottom(unittest.TestCase):
         self.assertIn('new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)', q, 'side by side, the cards are one size')
         self.assertIn('Math.round(PICTURE_DP * dp)', q, 'every picture in a box of one height, so the names line up')
         self.assertNotIn('setAdjustViewBounds', q, "no picture sets its card's height")
-        self.assertIn('private static final String[] NAMES = {"Two menus", "One menu at the right", "Bottom screen"};', q, "the question's names fit a line of their card each")
+        self.assertIn('private static final int[] NAMES = {R.string.ingame_menu_layout_two, R.string.ingame_menu_layout_right, R.string.ingame_menu_layout_bottom};', q, "the question's names fit a line of their card each")
         self.assertIn('box.post(() -> LayoutChoice.offer(a));', (APP / 'main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8'), "Home's list asks")
         for name in ('two', 'right', 'bottom'):
             x = (RES / f'drawable/pil_layout_{name}.xml').read_text(encoding='utf-8')
@@ -290,7 +290,7 @@ class Bottom(unittest.TestCase):
         self.assertIn('if (cachedRightMode(a)) vis = View.GONE;', b, "the left edge is the game's")
         self.assertIn('rightRows = gameRows(a, () -> rightPanel);', b, 'Game first on its rail, its rows closing it')
         self.assertIn('{ openRight(a, onGame, pad); return; }', b, 'the bottom screen gone: the one at the right')
-        self.assertIn('String[] names = {"Two menus", "One menu at the right", "Bottom screen"};', b, "Layout's choices have the question's names")
+        self.assertIn('String[] names = {a.getString(R.string.ingame_menu_layout_two), a.getString(R.string.ingame_menu_layout_right), a.getString(R.string.ingame_menu_layout_bottom)};', b, "Layout's choices have the question's names")
         rows = (INGAME / 'GameRows.java').read_text(encoding='utf-8')
         self.assertIn('c.getDrawable(dev.peanuts.app.R.drawable.ic_chevron)', rows, "Game's rows that open a page show the launcher's chevron")
         self.assertIn('int n = second ? 3 : 2,', b, 'the bottom screen only with a second display')
@@ -405,7 +405,10 @@ class ReviewFixes(unittest.TestCase):
             self.assertIn(s, side)
         self.assertIn('the quick menu has **Cheats** and **Mods** tabs', (REPO / 'peanuts-docs/players/faq/mods-and-cheats.md').read_text(encoding='utf-8'))
         self.assertIn('## Quick menu button', (REPO / 'peanuts-docs/players/Settings-Controls.md').read_text(encoding='utf-8'))
-        self.assertIn('an extra button on the back of the controller', (APP / 'main/java/dev/peanuts/ui/QuickButton.java').read_text(encoding='utf-8'))
+        self.assertIn('R.string.quick_button_games_use_warning', (APP / 'main/java/dev/peanuts/ui/QuickButton.java').read_text(encoding='utf-8'))
+        strings = (RES / 'values/strings.xml').read_text(encoding='utf-8')
+        self.assertIn('name="quick_button_games_use_warning">', strings)
+        self.assertIn('an extra button on the back of the controller', strings)
 
 
 class QuickMenuButton(unittest.TestCase):
@@ -430,7 +433,7 @@ class QuickMenuButton(unittest.TestCase):
         p = (LAUNCHER / 'InGamePanel.java').read_text(encoding='utf-8')
         self.assertIn('if (open && dev.peanuts.ui.QuickButton.moves(quickKey)) return false;', p, 'a button the menus move with keeps that job in them')
         self.assertIn('else if (oneMode(a)) openOne(a, false, true);', p, 'one menu: on the tab shown last')
-        self.assertIn('quickRow.value(dev.peanuts.ui.QuickButton.name(qk), false);', p, "the game menu's Quick menu row names the button")
+        self.assertIn('quickRow.value(dev.peanuts.ui.QuickButton.name(a, qk), false);', p, "the game menu's Quick menu row names the button")
 
 
 if __name__ == '__main__':

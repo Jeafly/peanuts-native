@@ -104,7 +104,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(a.count('Kits.allowed(c)'), 3, 'the daily check, a check now and the check at the start wait for the yes')
         self.assertIn('if (!allowed(c))', read(BUILD / 'Kits.java'))
         lib = read(APP / 'src/main/java/dev/peanuts/ui/Library.java')
-        self.assertIn('"Allow build kit downloads"', lib, 'the build card asks')
+        self.assertIn('R.string.library_allow_kit_downloads', lib, 'the build card asks')
         self.assertIn('{"off", "Off", ', read(APP / 'src/main/java/dev/peanuts/ui/KitsPage.java'), 'and Settings has the choice')
 
     def test_a_pending_fix_waits_for_its_kit(self):
@@ -140,7 +140,7 @@ class Wiring(unittest.TestCase):
     def test_card_and_settings(self):
         lib = read(APP / 'src/main/java/dev/peanuts/ui/Library.java')
         self.assertIn('case BuildListener.NO_KIT:', lib)
-        self.assertIn('"Use a kit file…"', lib)
+        self.assertIn('R.string.library_kit_file_title', lib)
         self.assertIn('if (KitImportUi.result(a, request, result, data)) return true;', read(APP / 'src/main/java/dev/peanuts/ui/LibrarySettings.java'))
         self.assertIn('r("Build kits", "kit")', read(APP / 'src/main/java/dev/peanuts/ui/SettingsSections.java'))
         self.assertIn('dev.peanuts.build.KitsAhead', read(APP / 'src/main/AndroidManifest.xml'))
@@ -155,7 +155,7 @@ class Wiring(unittest.TestCase):
         ui = APP / 'src/main/java/dev/peanuts/ui'
         k = read(ui / 'KitsUi.java')
         imp = read(ui / 'KitImportUi.java')
-        for words in ('"File: "', '"Version: "', '"Source: "', '"Game: "', 'u.titleId', 'Kits.acceptUnsigned(app, u.sha256)', 'Kits.declineUnsigned(app, u.sha256)'):
+        for words in ('R.string.kit_import_label_file', 'R.string.kit_import_label_version', 'R.string.kit_import_label_source', 'R.string.kit_import_label_game', 'u.titleId', 'Kits.acceptUnsigned(app, u.sha256)', 'Kits.declineUnsigned(app, u.sha256)'):
             self.assertIn(words, imp)
         lib = read(ui / 'Library.java')
         self.assertIn('Kits.mark(', lib)
@@ -183,7 +183,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('Library.kitButtons(a, () -> lib.resumeBuild(t), t.titleId)', case[:case.index('break;')], "the Builds page and the game's Build area")
         helper = lib[lib.index('static View[] kitButtons('):]
         helper = helper[:helper.index('\n    }\n')]
-        self.assertIn('KitsAhead.allow(a, true)', helper[helper.index('"Allow build kit downloads"'):], 'the button allows downloads')
+        self.assertIn('KitsAhead.allow(a, true)', helper[helper.index('R.string.library_allow_kit_downloads'):], 'the button allows downloads')
         self.assertIn('resume.run();', helper[helper.index('KitsAhead.allow(a, true)'):], 'and then the build goes on')
         self.assertIn('Tap Allow build kit downloads', read(BUILD / 'Kits.java'), 'the message names the button')
 

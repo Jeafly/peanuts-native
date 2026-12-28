@@ -52,12 +52,12 @@ class Page(unittest.TestCase):
 
     def test_second_screen_rows_only_with_a_second_screen(self):
         add = body(read('LibrarySettings.java'), 'public static void add(Activity a, LinearLayout content)')
-        for title in ('Swap screens', 'Bottom screen', 'Games without a companion'):
-            at = add.index(f'"{title}"')
+        for title in ('settings_swap_screens', 'settings_bottom_screen', 'settings_games_without_companion'):
+            at = add.index(f'R.string.{title}')
             guard = add.rfind('if (dev.peanuts.companion.Companion.hasSecondDisplay(a)) {', 0, at)
             self.assertGreater(guard, 0, f'{title} only with a second screen')
             self.assertEqual(add.count('\n        }\n', guard, at), 0, f'{title} inside the guard')
-        self.assertIn('"Companion beside the game"', add[add.index('if (!dev.peanuts.companion.Companion.hasSecondDisplay(a)) {'):])
+        self.assertIn('R.string.settings_companion_beside_game', add[add.index('if (!dev.peanuts.companion.Companion.hasSecondDisplay(a)) {'):])
 
     def test_picture_follows_settings_and_a_tv(self):
         self.assertIn('ScreensCard.refresh();', body(read('LibrarySettings.java'), 'static void refreshRows() {'))
@@ -83,7 +83,7 @@ class Page(unittest.TestCase):
         card = read('ScreensCard.java')
         self.assertIn('SettingsPage.toGroup(b.group)', card)
         self.assertIn('t.setFocusable(true);', card, 'a controller reaches each screen')
-        self.assertIn('t.setContentDescription(b.says', card)
+        self.assertIn('t.setContentDescription(c.getString(R.string.screens_card_goes_to, says(c, b.says), group(c, b.group)))', card)
         to = body(read('SettingsPage.java'), 'static void toGroup(String group) {')
         self.assertIn('flash(card);', to)
         self.assertIn('firstClickable(card)', to)

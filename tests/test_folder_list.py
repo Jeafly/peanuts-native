@@ -79,19 +79,43 @@ class Keep(unittest.TestCase):
         add = between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue')
         self.assertIn('LibraryFolders.rows(a, card);', add)
         folders = src('ui/LibraryFolders.java')
-        self.assertIn('SettingsPage.adopt(r, titleOf(r));', folders, 'a row added later has its icon and explanation')
+        # adopted by its canonical title (the tag), not the shown one, so a translated row is still placed
+        self.assertIn('row.setTag(k.title);', folders)
+        self.assertIn('SettingsPage.adopt(r, r.getTag() instanceof String ? (String) r.getTag() : titleOf(r));', folders,
+                      'a row added later has its icon and explanation')
         self.assertIn('SettingsPage.drop(r);', folders)
-        self.assertIn('k.hooks.removeNote()', folders)
-        self.assertIn('Remove takes the folder off the list. The files in it stay where they are.', (FOLDERS / 'FolderKind.java').read_text(encoding='utf-8'))
+        self.assertIn('k.hooks.removeNote(a)', folders)
+        kind = (FOLDERS / 'FolderKind.java').read_text(encoding='utf-8')
+        self.assertIn('Remove takes the folder off the list. The files in it stay where they are.', kind)   # the canonical note
+        self.assertIn('c.getString(R.string.folder_kind_remove_note)', kind)   # shown through its resource
+        en = (APP / 'main/res/values/strings.xml').read_text(encoding='utf-8')
+        zh = (APP / 'main/res/values-b+zh+CN/strings.xml').read_text(encoding='utf-8')
+        self.assertIn('<string name="folder_kind_remove_note">Remove takes the folder off the list. The files in it stay where they are.</string>', en)
+        self.assertIn('<string name="folder_kind_remove_note">', zh)
         self.assertNotRegex(folders, r'\.delete\(\)', 'removing a folder never deletes a file')
 
 
 class Text(unittest.TestCase):
     def test_ui_rules(self):
         saves = APP / 'main/java/dev/peanuts/app/DefaultSaves.java'   # the saves folder's dialogs (#1770)
+        resources = [dict(re.findall(r'<string name="([^"]+)">(.*?)</string>', (APP / rel).read_text(encoding='utf-8'), re.S))
+                     for rel in ('main/res/values/strings.xml', 'main/res/values-b+zh+CN/strings.xml')]
         for f in (PEANUTS / 'ui/LibraryFolders.java', FOLDERS / 'FolderKinds.java', FOLDERS / 'FolderKind.java', saves):
             text = f.read_text(encoding='utf-8')
-            strings = ' '.join(re.findall(r'"((?:[^"\\]|\\.)*)"', text))
+            # a lone "—" is DefaultSaves.when's language-neutral no-value glyph for an unknown time, not prose punctuation;
+            # an em dash inside any longer literal is still banned below
+            if f == saves:
+                self.assertIn('return t <= 0 ? "—" :', text)
+            strings = ' '.join(s for s in re.findall(r'"((?:[^"\\]|\\.)*)"', text) if s != '—')
+            # the words themselves now live in strings.xml: the resources these files reference, in English and zh-CN alike
+            keys = sorted(set(re.findall(r'R\.string\.(\w+)', text)))
+            self.assertTrue(keys, f.name)
+            shown = []
+            for values in resources:
+                for key in keys:
+                    self.assertIn(key, values, f'{f.name}: {key} missing from a strings.xml')
+                    shown.append(values[key])
+            strings += ' ' + ' '.join(shown)
             for bad in ('·', '•', ' - ', '–', '—', '!', '…'):
                 self.assertNotIn(bad, strings, f'{f.name}: {bad!r} in its text')
             self.assertIsNone(re.search('[\U0001F300-\U0001FAFF☀-➿]', strings), f'{f.name}: an emoji in its text')

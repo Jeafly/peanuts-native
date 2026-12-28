@@ -316,12 +316,12 @@ class Wiring(unittest.TestCase):
     def test_a_reimported_pack_is_not_already_prepared(self):
         src = (BUILD / 'Prepare.java').read_text(encoding='utf-8')
         run = src[src.index('private File run0('):src.index('File runModded(')]
-        read, drop, already = run.index('reimported = PackNote.stale(Upstream.jobPack(existing));'), run.index('if (reimported) existing = null;'), run.index('"Already built");')
+        read, drop, already = run.index('reimported = PackNote.stale(Upstream.jobPack(existing));'), run.index('if (reimported) existing = null;'), run.index('texts(R.string.prepare_step_texts)[4]')   # "Already built" in the packed resource
         self.assertLess(read, drop)
         self.assertLess(drop, already, 'the old job is left before it can answer Already prepared')
         self.assertIn('boolean stale = reimported || PackNote.stale(packDir);', run)
         self.assertIn('sh = shaders != null || stale', run, 'the shaders are made again, so the pack is never taken as it is')
-        self.assertLess(run.index('sh = shaders != null || stale'), run.index('"The game\'s build is up to date, nothing to do");'))
+        self.assertLess(run.index('sh = shaders != null || stale'), run.index('texts(R.string.prepare_step_texts)[5]'))   # "The game's build is up to date, nothing to do" packed
         self.assertIn('if (reimported) { anyBuild = false;', run, 'the old job\'s Try anyway is not carried to the new file')
         self.assertIn('if (!consent && !had) {', run, 'a version the player already agreed to build is not asked about again')
         self.assertIn('note(Upstream.jobPack(j), o);', run, 'a finished build clears the mark and records what it lacks')
@@ -356,20 +356,20 @@ class Wiring(unittest.TestCase):
     def test_sheet_and_card(self):
         sheet = (JAVA / 'main/java/dev/peanuts/ui/GameSheet.java').read_text(encoding='utf-8')
         self.assertNotIn('makes the .nup and the pack again', sheet, 'Rebuild keeps the .nup')
-        self.assertIn('"Import again…"', sheet)
-        self.assertIn('PUi.confirmDanger(a, "Import again?", Reimport.confirm(p, t.name), "Import again"', sheet)
+        self.assertIn('a.getString(R.string.game_sheet_import_again_ellipsis)', sheet)
+        self.assertIn('PUi.confirmDanger(a, a.getString(R.string.game_sheet_import_again_question), Reimport.confirm(p, t.name), a.getString(R.string.game_sheet_import_again_title)', sheet)
         ask = sheet[sheet.index('static void importAgain('):sheet.index('static String reimport(')]
         self.assertLess(ask.index('if (p.missing != null)'), ask.index('if (p.lowSpace())'))
-        self.assertLess(ask.index('if (p.lowSpace())'), ask.index('"Import again?"'))
-        self.assertIn('if (p.fitsWithoutOld()) b.setNeutralButton("Delete the old file first…", (d, w) -> PUi.confirmDanger(a, "Delete the old game file first?", Reimport.deleteFirst(p, t.name),', ask,
+        self.assertLess(ask.index('if (p.lowSpace())'), ask.index('R.string.game_sheet_import_again_question'))
+        self.assertIn('if (p.fitsWithoutOld()) b.setNeutralButton(R.string.game_sheet_delete_old_first, (d, w) -> PUi.confirmDanger(a, a.getString(R.string.game_sheet_delete_old_game_title), Reimport.deleteFirst(p, t.name),', ask,
                       'deleting first is offered only when it makes room, and asks again with its risk')
         self.assertIn('PackNote.without(title.packDir)', sheet)
         lib = (JAVA / 'main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8')
         card = lib[lib.index('case BuildListener.ADDON_MISSING: {'):lib.index('case BuildListener.FILE_MISSING:')]
-        self.assertIn('"Add a DLC folder"', card)
+        self.assertIn('a.getString(R.string.library_add_dlc_folder)', card)
         self.assertIn('LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.ADDONS, false)', card, 'the picker of an update and DLC folder (#546)')
-        self.assertIn('"Import again with DLC"', card)
-        self.assertIn('PUi.confirmDanger(a, "Try anyway?"', card, 'Try anyway stays a choice, asked once')
+        self.assertIn('a.getString(R.string.library_import_again_with_dlc)', card)
+        self.assertIn('PUi.confirmDanger(a, a.getString(R.string.library_try_anyway_question)', card, 'Try anyway stays a choice, asked once')
         self.assertIn('r.replaceNup = s.replaceNup; r.deleteOldFirst = s.deleteOldFirst;', lib)
         main = (JAVA / 'main/java/dev/peanuts/app/MainActivity.java').read_text(encoding='utf-8')
         self.assertNotIn('Remakes the .nup', main)

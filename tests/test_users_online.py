@@ -50,7 +50,8 @@ class Wiring(unittest.TestCase):
         row = acc[acc.index('    public static View row('):acc.index('    /** What the row says and offers')]
         self.assertNotIn('signOut', row, 'no Disconnect on the row: it lives on the page')
         page = src(ONLINE / 'AccountPage.java')
-        self.assertIn('PUi.action(a, 0, NextendoText.DISCONNECT, PUi.Kind.DANGER,', page, 'Disconnect in the danger style')
+        self.assertIn('PUi.action(a, 0, NextendoTextUi.get(a, NextendoText.DISCONNECT), PUi.Kind.DANGER,', page, 'Disconnect in the danger style, through the display map')
+        self.assertIn('TEXT.put(NextendoText.DISCONNECT, R.string.online_disconnect);', src(ONLINE / 'NextendoTextUi.java'), 'the canonical word maps to its resource')
         self.assertIn('Icons.get(a, "unlink", Icons.Ink.NORMAL)', page, "with its icon: a Peanuts icon needs Icons' theme, PUi.action's tint alone draws nothing")
         self.assertIn('.onBack(changed).secondScreen().themed();', page, "the second screen's buttons stay lit and work while the page is up; the theme's backdrop behind it, as the app's other pages")
         self.assertIn('if (wide) p.width(1100);', page, 'a wide screen: the passport and the list use its width, as the canvas')
@@ -59,7 +60,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('p.press("Y", phone);', page, "the second screen's Y is pressed from the top screen's page too")
         self.assertIn('SignInPage.picture(c, u, index, 100, true, false)', page, 'the second screen: the ring, no badge (as the canvas)')
         confirm = page[page.index('PUi.confirmDanger('):]
-        self.assertLess(confirm.index('NextendoText.disconnectTitle('), confirm.index('Nextendo.signOut(a, uid, '), 'asked first, then signed out')
+        self.assertLess(confirm.index('NextendoTextUi.disconnectTitle('), confirm.index('Nextendo.signOut(a, uid, '), 'asked first, then signed out')
         self.assertIn('Nextendo.sharedAccount(a, uid)', page, 'the question says when Nextendo keeps the sign-in for another user here')
         self.assertIn('SignInPage.pickFlag(a, uid, picked[0])', page, 'the flag row')
         self.assertIn('Nextendo.country(a, u.uid, null); picked.run();', page, "the second screen's Use the phone's own")
@@ -121,7 +122,7 @@ class Wiring(unittest.TestCase):
         cb = o[o.index('    private static void signIn(Activity a'):]
         cb = cb[:cb.index('\n    }\n')]
         self.assertIn('if (why == null || Nextendo.signedIn(a, u.uid)) {', cb, 'held back by Nextendo (a Discord to link) is still connected')
-        self.assertLess(cb.index('NextendoText.connectedNote('), cb.index('AccountPage.open(a, u, index, sink, changed);'), 'a short note, then the account page')
+        self.assertLess(cb.index('NextendoTextUi.connectedNote('), cb.index('AccountPage.open(a, u, index, sink, changed);'), 'a short note, then the account page')
         self.assertIn('if (NextendoText.fixedOnNextendo(refused)) {', acc, "the account page's way out of a refusal fixed on nextendo.network")
 
     def test_second_screen_flag_on_focus(self):
