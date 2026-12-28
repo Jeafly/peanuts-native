@@ -28,7 +28,6 @@ import dev.peanuts.setup.SetupSteps.Step;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The first-run setup, a page of its own on Home in place of the library (Library.render) until a game folder is set and the setup has ended. The app's
@@ -248,7 +247,7 @@ final class SetupPage {
         b.append('|').append(st.keys).append(st.firmware).append(st.keysLater).append(st.firmwareLater).append(keysRejected).append(Environment.isExternalStorageManager());
         b.append('|').append(LibrarySettings.firmwareState()).append('|').append(PeanutsPrefs.firmwareDir(a));
         for (FolderKind k : new FolderKind[] {FolderKinds.GAMES, FolderKinds.ADDONS})
-            for (String d : k.list(a)) b.append('|').append(k.key).append(':').append(d).append('=').append(holds(k, d));
+            for (String d : k.list(a)) b.append('|').append(k.key).append(':').append(d).append('=').append(holds(a, k, d));
         b.append('|').append(gamesFound());
         Library lib = Library.now();
         if (s == Step.DONE) b.append('|').append(lib != null && lib.scanningNow());
@@ -382,7 +381,7 @@ final class SetupPage {
         List<View> buttons = new ArrayList<>();
         if (s == Step.WELCOME && wide) page.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
         if (s == Step.DONE && !wide) page.setPadding(0, PUi.dp(a, 14), 0, 0);
-        String over = s == Step.WELCOME ? "Welcome" : s == Step.DONE ? "All set" : place(s);
+        String over = s == Step.WELCOME ? "Welcome" : s == Step.DONE ? "All set" : place(a, s);
         LinearLayout head = PUi.row(a);   // Back and the step's number on one line: a short screen keeps its height for the step
         head.setGravity(Gravity.CENTER_VERTICAL);
         if (s != Step.WELCOME && s != Step.DONE) {
@@ -443,7 +442,8 @@ final class SetupPage {
             default: {
                 int n = gamesFound();
                 Library lib = Library.now();
-                return n > 0 ? count(n, "game") + " found" : lib != null && lib.scanningNow() ? "Looking for your games" : "Your games are set up";
+                return n > 0 ? a.getString(n == 1 ? R.string.setup_page_games_found_one : R.string.setup_page_games_found_many, n)
+                        : lib != null && lib.scanningNow() ? a.getString(R.string.setup_page_looking_for_games) : a.getString(R.string.setup_page_games_set_up);
             }
         }
     }
@@ -457,8 +457,10 @@ final class SetupPage {
             case GAMES: return "Every folder with NSP, NSZ, XCI, XCZ, .nup files or dump folders. Add each place you keep games.";
             case KITS: return "New games and fixes come as small build kits, without an app update. The app asks before it changes a game.";
             default:
-                return "In " + count(st.gameFolders, "game folder") + (st.addonFolders > 0 ? ", with " + count(st.addonFolders, "update and DLC folder") : "")
-                        + ". Anything here can be changed later in Settings.";
+                String folders = a.getString(st.gameFolders == 1 ? R.string.setup_page_game_folder_one : R.string.setup_page_game_folder_many, st.gameFolders);
+                if (st.addonFolders > 0) folders = a.getString(R.string.settings_where_pair, folders,
+                        a.getString(st.addonFolders == 1 ? R.string.setup_page_addon_folder_one : R.string.setup_page_addon_folder_many, st.addonFolders));
+                return a.getString(R.string.setup_page_done_folders, folders);
         }
     }
 
@@ -557,10 +559,11 @@ final class SetupPage {
         }
         for (FolderKind k : new FolderKind[] {FolderKinds.GAMES, FolderKinds.ADDONS}) {
             for (String d : k.list(a)) {
-                String held = holds(k, d);
+                String held = holds(a, k, d);
                 View c = chip(a, k.icon, shortPath(d), held, Chip.NORMAL, v -> LibraryFolders.folderSheet(a, k, d));
                 c.setTag("folder:" + d);
-                c.setContentDescription(k.title + ", " + d + (held != null ? ", " + held : ""));
+                c.setContentDescription(held != null ? a.getString(R.string.settings_where_pair, a.getString(R.string.settings_where_pair, k.title, d), held)
+                        : a.getString(R.string.settings_where_pair, k.title, d));
                 chips.addView(c);
             }
         }
@@ -713,25 +716,25 @@ final class SetupPage {
                 e.keys.add(new String[] {"A", "Set up"});
                 break;
             case ACCESS:
-                e.title = "File access"; e.place = place(s);
+                e.title = "File access"; e.place = place(a, s);
                 e.text = "Android lets an app read folders outside its own only with this access. The app reads the folders you add, and nothing leaves this device.";
                 e.rows.add(new CharSequence[] {"Now", st.access ? "Allowed" : "Not allowed yet"});
                 e.rows.add(new CharSequence[] {"Needed for", "Reading your games"});
                 break;
             case KEYS:
-                e.title = "Keys"; e.place = place(s);
+                e.title = "Keys"; e.place = place(a, s);
                 e.text = "An NSP or XCI file is locked with your console's keys. The app reads it with them on this device and never sends them anywhere.";
                 e.rows.add(new CharSequence[] {"Now", st.keys ? "Added" : "Not added yet"});
                 e.rows.add(new CharSequence[] {"Needed for", "Building a game"});
                 break;
             case FIRMWARE:
-                e.title = "Firmware"; e.place = place(s);
+                e.title = "Firmware"; e.place = place(a, s);
                 e.text = "Games take their fonts from your console's firmware, and Miis their parts. Without the fonts some games stop at their start.";
                 e.rows.add(new CharSequence[] {"Now", st.firmware ? "Added" : "Not added yet"});
                 e.rows.add(new CharSequence[] {"Needed for", "Building a game"});
                 break;
             case GAMES:
-                e.title = "Your games"; e.place = place(s);
+                e.title = "Your games"; e.place = place(a, s);
                 e.text = "Add every folder you keep games in: the phone, an SD card, both. Open a folder's chip to remove it; its files stay.";
                 e.rows.add(new CharSequence[] {"Game folders", String.valueOf(st.gameFolders)});
                 if (st.addonFolders > 0) e.rows.add(new CharSequence[] {"Update and DLC folders", String.valueOf(st.addonFolders)});
@@ -752,7 +755,7 @@ final class SetupPage {
     // ---- Pieces ----
 
     /** "Step 2 of 5" */
-    private static String place(Step s) { return String.format(Locale.ROOT, "Step %d of %d", SetupSteps.number(s), SetupSteps.COUNTED.size()); }
+    private static String place(Activity a, Step s) { return a.getString(R.string.game_sheet_build_step, SetupSteps.number(s), SetupSteps.COUNTED.size()); }
 
     private enum Chip { NORMAL, ADD, DONE, WARN }
 
@@ -812,7 +815,7 @@ final class SetupPage {
         PUi.add(c, PUi.text(a, line, 13, R.color.pn_text_2, 400), 2);
         c.setFocusable(true);
         c.setClickable(true);
-        c.setContentDescription(title + ", " + line);
+        c.setContentDescription(a.getString(R.string.settings_where_pair, title, line));
         c.setOnClickListener(Haptics.on(Haptics.Word.TICK, l));
         c.setTag("choice:" + title);
         return c;
@@ -888,7 +891,7 @@ final class SetupPage {
     }
 
     /** What the library found in a folder ("6 games", "4 updates, 2 DLC"), null before the scan has */
-    private static String holds(FolderKind k, String path) {
+    private static String holds(Activity a, FolderKind k, String path) {
         List<LibraryScanner.Title> titles = Library.titlesNow();
         if (titles == null || !Library.scannedOnce()) return null;
         List<String> one = java.util.Collections.singletonList(path);
@@ -900,12 +903,14 @@ final class SetupPage {
         }
         if (k == FolderKinds.ADDONS) {
             if (updates == 0 && dlc == 0) return null;
-            return updates == 0 ? dlc + " DLC" : dlc == 0 ? count(updates, "update") : count(updates, "update") + ", " + dlc + " DLC";
+            String dlcs = dlc == 1 ? a.getString(R.string.library_found_one_dlc) : a.getString(R.string.library_found_many_dlc, dlc);
+            if (updates == 0) return dlcs;
+            String ups = a.getString(updates == 1 ? R.string.setup_page_update_one : R.string.kit_row_update_many, updates);
+            return dlc == 0 ? ups : a.getString(R.string.settings_where_pair, ups, dlcs);
         }
         return String.valueOf(games);
     }
 
-    private static String count(int n, String what) { return String.format(Locale.ROOT, "%d %s%s", n, what, n == 1 ? "" : "s"); }
 
     /** Chips side by side, on as many lines as they need */
     private static final class Flow extends ViewGroup {

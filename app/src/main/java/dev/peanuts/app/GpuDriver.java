@@ -202,7 +202,7 @@ final class GpuDriver {
      *  thread, also after a failure; may be null). Nothing it throws reaches the app: a failed install is a message and changes no pick. */
     static void installInBackground(Activity a, String what, Job job, Runnable after) {
         Context app = a.getApplicationContext();
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage("Installing " + what + "…").setCancelable(false).create();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage(a.getString(R.string.gpu_driver_installing_what, what)).setCancelable(false).create();
         wait.show();
         new Thread(() -> {
             Info got = null; String fail = null;
@@ -211,7 +211,7 @@ final class GpuDriver {
             final Info i = got; final String f = fail;
             UI.post(() -> {
                 if (!a.isFinishing() && !a.isDestroyed()) { try { wait.dismiss(); } catch (RuntimeException ignored) { /* its window is gone */ } }
-                dev.peanuts.ui.Toasts.makeText(app, f != null ? "GPU driver not installed: " + f : "GPU driver installed and picked: " + i.label(), Toast.LENGTH_LONG).show();
+                dev.peanuts.ui.Toasts.makeText(app, f != null ? app.getString(R.string.gpu_driver_not_installed, f) : app.getString(R.string.gpu_driver_installed_picked, i.label()), Toast.LENGTH_LONG).show();
                 if (after != null) after.run();
             });
         }, "driver-install").start();
@@ -225,7 +225,7 @@ final class GpuDriver {
             Info sel = null;
             for (Info d : installed(a)) if (d.dir.getName().equals(pick)) sel = d;
             select(a, sel);
-            dev.peanuts.ui.Toasts.makeText(a, "GPU driver: " + (sel == null ? "system" : sel.label()), Toast.LENGTH_SHORT).show();
+            dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.home_gpu_driver) + ": " + (sel == null ? a.getString(R.string.home_section_system) : sel.label()), Toast.LENGTH_SHORT).show();
         };
         if (zip != null) installInBackground(a, new File(zip).getName(), () -> install(a, new File(zip)), doPick);
         else if (doPick != null) doPick.run();
@@ -236,20 +236,19 @@ final class GpuDriver {
         List<Info> inst = installed(a);
         Info sel = selected(a);
         List<String> labels = new ArrayList<>();
-        labels.add("System (the phone's own driver)");
+        labels.add(a.getString(R.string.gpu_driver_system_own));
         int checked = 0;
         for (int k = 0; k < inst.size(); k++) {
             String bad = problemText(a, inst.get(k));   // a known bad build says so (KnownDrivers)
-            labels.add(inst.get(k).label() + (recommended(inst.get(k)) ? " (recommended)" : "") + (bad != null ? "\n" + bad : ""));   // bad
+            labels.add(inst.get(k).label() + (recommended(inst.get(k)) ? " (" + a.getString(R.string.game_area_recommended) + ")" : "") + (bad != null ? "\n" + bad : ""));   // bad
             if (sel != null && inst.get(k).dir.equals(sel.dir)) checked = k + 1;
         }
         new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.gpu_driver_title))
                 .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, w) -> { select(a, w == 0 ? null : inst.get(w - 1)); d.dismiss(); })
                 .setPositiveButton(a.getString(R.string.gpu_driver_install), (d, w) -> installDialog(a, request))
-                .setNeutralButton(sel != null ? "Remove picked…" : "Close", (d, w) -> {
+                .setNeutralButton(sel != null ? a.getString(R.string.gpu_driver_remove) : a.getString(R.string.settings_close), (d, w) -> {
                     if (sel == null) return;
-                    Ui.confirmDanger(a, "Remove " + sel.label() + "?", "Deleted: this driver's copy inside the app (" + sel.dir + ").\n\nKept: the zip you installed it from, "
-                            + "your games, packs and saves. The game uses the phone's own driver until you pick another.", a.getString(R.string.gpu_driver_remove), () -> {
+                    Ui.confirmDanger(a, a.getString(R.string.amiibo_remove_ask, sel.label()), a.getString(R.string.driver_activity_remove_message), a.getString(R.string.gpu_driver_remove), () -> {
                         DriverZip.deleteTree(sel.dir); select(a, null);
                         dev.peanuts.ui.Toasts.makeText(a, "Removed " + sel.label() + "; the system driver is used", Toast.LENGTH_LONG).show();
                     });
@@ -261,8 +260,8 @@ final class GpuDriver {
         List<File> zips = found(a);   // names only, in the app's own folder
         List<String> labels = new ArrayList<>();
         for (File f : zips) labels.add(f.getName() + "  (the app's gpu_drivers folder)");
-        labels.add("Pick a zip…");
-        labels.add("Download…");   // DriverFetch: GitHub releases, only on a tap
+        labels.add(a.getString(R.string.driver_activity_pick_zip_file) + "…");
+        labels.add(a.getString(R.string.kit_page_download) + "…");   // DriverFetch: GitHub releases, only on a tap
         new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.gpu_driver_install_zip))
                 .setItems(labels.toArray(new String[0]), (d, w) -> {
                     if (w == zips.size() + 1) { DriverFetch.dialog(a, request); return; }

@@ -168,6 +168,7 @@ public final class PrepareTextUi {
             if (a >= 0 && b > a && end > b) return s(c, R.string.prepare_text_killed_again, text.substring(a, b), text.substring(b + 13, end));
         }
         if (f.id.equals(PrepareText.ID_APP)) return s(c, R.string.prepare_text_app_problem, step, s(c, R.string.prepare_text_retry_share));
+        if (f.id.equals(PrepareText.ID_STOPPED)) return s(c, R.string.prepare_text_stopped, step) + " " + s(c, R.string.prepare_text_retry_share);
         return s(c, R.string.prepare_text_xlate_mismatch, text.isEmpty() ? s(c, R.string.prepare_text_stopped, step) : text, "");
     }
 }

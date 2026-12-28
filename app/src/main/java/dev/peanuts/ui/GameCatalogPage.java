@@ -130,7 +130,7 @@ public final class GameCatalogPage extends Activity {
         ClipboardManager cm = getSystemService(ClipboardManager.class);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Title ID", game.titleId));
         Haptics.play(getWindow().getDecorView(), Haptics.Word.TICK);
-        Toasts.makeText(this, "Title ID " + game.titleId + " copied.", Toast.LENGTH_SHORT).show();
+        Toasts.makeText(this, getString(R.string.game_catalog_page_title_id_copied, game.titleId), Toast.LENGTH_SHORT).show();
     }
 
     // ---- The page
@@ -231,7 +231,7 @@ public final class GameCatalogPage extends Activity {
         String s = state;
         if (s == null) return PUi.small(this, getString(R.string.game_catalog_page_not_library));
         boolean ready = s.equals("Ready");
-        TextView t = PUi.status(this, "In your library, " + s.toLowerCase(Locale.ROOT), ready ? R.color.pn_leaf : s.equals("Build needed") ? R.color.pn_text_2 : R.color.pn_danger);
+        TextView t = PUi.status(this, getString(R.string.game_catalog_page_in_library, getString(ready ? R.string.library_ready : s.equals("Build needed") ? R.string.library_build_needed : R.string.library_wrong_version)), ready ? R.color.pn_leaf : s.equals("Build needed") ? R.color.pn_text_2 : R.color.pn_danger);
         t.setMaxLines(2);
         return t;
     }
@@ -296,7 +296,7 @@ public final class GameCatalogPage extends Activity {
         if ("Wrong version".equals(state)) {   // the files are a version this app does not build
             LinearLayout w = PUi.inner(this, R.color.pn_warn_tint);
             w.addView(PUi.text(this, getString(R.string.game_catalog_page_update_not_built), 15, R.color.pn_text, 700));
-            PUi.add(w, PUi.body(this, "Dump update " + GameCatalog.or(game.updates()) + " (title ID " + game.updateId() + ") and add it, then build again."), 4);
+            PUi.add(w, PUi.body(this, getString(R.string.game_catalog_page_dump_update, GameCatalog.or(game.updates()), game.updateId())), 4);
             LinearLayout.LayoutParams lp = PUi.fill();
             if (wide) lp.bottomMargin = PUi.dp(this, 10); else lp.topMargin = PUi.dp(this, 14);
             column.addView(w, wide ? 0 : column.indexOfChild(need.card) - 1, lp);
@@ -436,7 +436,7 @@ public final class GameCatalogPage extends Activity {
         ((LinearLayout.LayoutParams) box.getLayoutParams()).topMargin = PUi.dp(this, 8);
         if (h.size() > SHOWN) {
             int rest = h.size() - SHOWN;
-            Button more = PUi.button(this, rest == 1 ? "Show the older version" : "Show " + rest + " older versions", PUi.Kind.QUIET, null);
+            Button more = PUi.button(this, rest == 1 ? getString(R.string.kit_history_older_one) : getString(R.string.kit_history_older_many, rest), PUi.Kind.QUIET, null);
             more.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> {
                 more.setVisibility(View.GONE);
                 older.setVisibility(View.VISIBLE);

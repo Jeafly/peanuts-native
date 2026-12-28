@@ -49,6 +49,11 @@ final class GameUpscaler {
         if (s == null) Prefs.of(c).edit().remove(Prefs.gameKey("ndsr_sharp", titleId)).commit(); else Prefs.of(c).edit().putFloat(Prefs.gameKey("ndsr_sharp", titleId), s).commit();
         push(c, titleId);
     }
+    /** A mode's name for the player (MODES stays canonical for stored indices and matching) */
+    static String modeName(Context c, int m) {
+        int[] ids = {R.string.game_upscaler_mode_nearest, R.string.game_upscaler_mode_bilinear, R.string.game_upscaler_mode_fsr, R.string.game_upscaler_mode_native, R.string.game_upscaler_mode_sgsr};
+        return c.getString(ids[Math.max(0, Math.min(m, ids.length - 1))]);
+    }
     static String sharpName(float s) { for (int i = 0; i < SHARPS.length; i++) if (SHARPS[i] == s) return SHARP_NAMES[i]; return SHARP_NAMES[0]; }
     static String sharpName(Context c, String titleId) { return sharpName(sharp(c, titleId)); }
     static int sharpIndex(float s) { for (int i = 0; i < SHARPS.length; i++) if (SHARPS[i] == s) return i; return 0; }

@@ -82,9 +82,9 @@ public final class ModKitUi {
         String id = titleId.toUpperCase(Locale.ROOT);
         if (s.raw != null || s.old != null) {
             if (s.update == null) return row.make("Its mod kit needs a newer Peanuts Native.", null);
-            return shut(chip(a, row.make(s.raw != null ? "Made for another version of the game. Version " + s.update.version + " converts it, without adding it again."
-                    : "Converted without its mod kit's record. Add the mod's own download once more to get version " + s.update.version + " and its updates.",
-                    Haptics.on(Haptics.Word.TICK, v -> { if (s.raw != null) act.convert(s.raw); else act.again(s.old); })), s.raw != null ? "Convert" : "Add again"), enabled);
+            return shut(chip(a, row.make(s.raw != null ? a.getString(R.string.mod_kit_ui_made_for_other, s.update.version)
+                    : a.getString(R.string.mod_kit_ui_converted_without_record, s.update.version),
+                    Haptics.on(Haptics.Word.TICK, v -> { if (s.raw != null) act.convert(s.raw); else act.again(s.old); })), a.getString(s.raw != null ? R.string.settings_mods_convert : R.string.settings_mods_add_again)), enabled);
         }
         View.OnClickListener tap = Haptics.on(Haptics.Word.TICK, v -> whatsNew(a, id, m.name, s, act::change));
         String date = KitsUi.day(ModKits.date(a, id, s.port, s.version)), now = s.version + (date == null ? "" : ", " + date);
@@ -92,8 +92,8 @@ public final class ModKitUi {
         if (s.update != null) {
             String line = "";
             for (KitNotes.Note n : ModKits.notes(a, id, s.port)) if (n.version.equals(s.update.version) && !n.kind.equals(KitNotes.ABOUT)) { line = " " + n.text; break; }
-            r = chip(a, row.make(s.update.version + " is ready." + line, tap), "Update");
-        } else r = row.make(now + (s.newer != null ? ". Version " + s.newer.version + " needs a newer Peanuts Native." : ". What's new"), tap);
+            r = chip(a, row.make(a.getString(R.string.mod_kit_ui_version_ready, s.update.version, line), tap), a.getString(R.string.game_sheet_update));
+        } else r = row.make(s.newer != null ? now + ". Version " + s.newer.version + " needs a newer Peanuts Native." : a.getString(R.string.mod_kit_ui_whats_new_row, now), tap);
         return shut(r, enabled);
     }
 
@@ -123,13 +123,13 @@ public final class ModKitUi {
             String v = notes.get(from).version;
             for (to = from; to < notes.size() && notes.get(to).version.equals(v); ) to++;
             ModKits.Kit k = ModKits.find(a, titleId, s.port, v);
-            wrap.group(KitsUi.version(a, v + (v.equals(s.version) ? ", in use" : k != null && !k.runs() ? ", needs a newer Peanuts Native" : ""), k == null ? null : KitsUi.day(k.date),
+            wrap.group(KitsUi.version(a, v + (v.equals(s.version) ? a.getString(R.string.game_kit_whats_new_in_use) : k != null && !k.runs() ? ", needs a newer Peanuts Native" : ""), k == null ? null : KitsUi.day(k.date),
                     notes.subList(from, to), true));
         }
         if (notes.isEmpty()) wrap.text(a.getString(R.string.mod_kit_ui_no_notes));
-        android.app.AlertDialog.Builder d = PUi.sheet(a, "What's new in " + name, wrap).setNegativeButton(s.update != null ? "Later" : "Close", null);
-        if (s.update != null) d.setPositiveButton("Update to " + s.update.version, Feel.confirm((x, w) -> change.accept(s.update)));
-        if (s.back != null) d.setNeutralButton("Go back to " + s.back.version, Feel.confirm((x, w) -> change.accept(s.back)));
+        android.app.AlertDialog.Builder d = PUi.sheet(a, a.getString(R.string.mod_kit_ui_whats_new_in, name), wrap).setNegativeButton(a.getString(s.update != null ? R.string.settings_later : R.string.game_sheet_close), null);
+        if (s.update != null) d.setPositiveButton(a.getString(R.string.kit_update_to, s.update.version), Feel.confirm((x, w) -> change.accept(s.update)));
+        if (s.back != null) d.setNeutralButton(a.getString(R.string.kit_go_back_to, s.back.version), Feel.confirm((x, w) -> change.accept(s.back)));
         d.show();
     }
 }

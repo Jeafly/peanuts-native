@@ -74,7 +74,7 @@ public final class TouchColors extends Activity {
         LinearLayout presets = TouchPage.card(this, rows, "Presets");
         for (int k = 0; k < Colors.PRESETS.length; k++) {
             String p = Colors.PRESETS[k];
-            presets.addView(TouchPage.row(this, "prism", Colors.NAMES[k], p.equals(now.preset) && now.base == null && now.colors.isEmpty() ? getString(R.string.touch_skin_in_use) : null,
+            presets.addView(TouchPage.row(this, "prism", presetNames(this)[k], p.equals(now.preset) && now.base == null && now.colors.isEmpty() ? getString(R.string.touch_skin_in_use) : null,
                     v -> use(Colors.preset(p))).view);
         }
 
@@ -102,6 +102,21 @@ public final class TouchColors extends Activity {
         }
 
         preview.reload();
+    }
+
+    /** Colors.NAMES for display, in Colors.PRESETS' order (the preset keys stored in the look stay canonical): Default reuses the
+     *  pad word; Light, App theme, Red and blue and Four colors are packed, |-separated, in that order in one resource */
+    static String[] presetNames(Context c) {
+        String[] packed = c.getString(R.string.touch_colors_preset_names).split("\\|", -1);
+        if (packed.length != 4) return Colors.NAMES;
+        return new String[] {c.getString(R.string.pad_mapping_default), packed[0], packed[1], packed[2], packed[3]};
+    }
+
+    /** A look's preset for display (Colors.name's canonical word, localized; Custom reuses the HUD word) */
+    static String presetName(Context c, ControlsDoc.Look look) {
+        if (Colors.CUSTOM.equals(look.preset)) return c.getString(R.string.hud_level_custom);
+        int i = java.util.Arrays.asList(Colors.PRESETS).indexOf(look.preset);
+        return presetNames(c)[Math.max(0, i)];
     }
 
     private String name(String id) {

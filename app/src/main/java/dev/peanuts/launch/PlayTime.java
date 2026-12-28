@@ -1,5 +1,7 @@
 package dev.peanuts.launch;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.content.Context;
 import android.os.SystemClock;
@@ -163,7 +165,7 @@ public final class PlayTime {
         PlayLedger.Entry e = of(c, titleId);
         if (e == null) return null;
         return dev.peanuts.ui.PUi.joined(PlayLedger.text(e.ms),
-                e.last > 0 ? "last " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(e.last)) : null);
+                e.last > 0 ? c.getString(R.string.play_time_last, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(e.last))) : null);
     }
 
     private static String key(Activity a, String id) {

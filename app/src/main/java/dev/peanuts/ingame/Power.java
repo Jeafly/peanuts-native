@@ -1,5 +1,7 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.app.R;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -64,9 +66,9 @@ public final class Power {
         prefs(c).edit().putInt("power_" + titleId, p).apply();
         if (caps == null) return null;
         int[] live = caps.live();
-        if (live.length == 0) return "This game changes its frame rate only at its next start, so there is nothing to move now.";
+        if (live.length == 0) return c.getString(R.string.power_next_start_only);
         int v = PowerPlan.start(PowerPlan.range(live, p), p);
-        if (v < 0) return "This game runs only at its own frame rate, so there is nothing to move.";
+        if (v < 0) return c.getString(R.string.power_own_rate_only);
         caps.set(v, true);
         return null;
     }

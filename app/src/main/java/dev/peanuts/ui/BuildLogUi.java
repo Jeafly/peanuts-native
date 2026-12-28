@@ -36,6 +36,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Share build log's screens: the sheet that makes one game's bundle ({@link BuildLogShare#make}) and offers Share or Save to a folder, Share log's choice
@@ -212,10 +214,10 @@ public final class BuildLogUi {
             p.build = buildLine(c, b);
             return p;
         }
-        String rn = run.getName().startsWith("selftest") ? "Graphics self-test" : BuildLogShare.gameName(c, rt);
-        p.title = "Share log";
+        String rn = run.getName().startsWith("selftest") ? c.getString(R.string.build_log_graphics_selftest) : BuildLogShare.gameName(c, rt);
+        p.title = c.getString(R.string.library_share_log);
         p.run = PUi.joined(rn, runLine(c, run));
-        p.build = PUi.joined(p.buildName, buildLine(b));
+        p.build = PUi.joined(p.buildName, buildLine(c, b));
         return p;
     }
 
@@ -249,9 +251,9 @@ public final class BuildLogUi {
         p.buildTitle = titleId;
         p.buildName = name != null && !name.isEmpty() ? name : BuildLogShare.gameName(c, titleId);
         if (p.what == LogChoice.ASK) {
-            p.title = "Share a log of " + p.buildName;
+            p.title = c.getString(R.string.build_log_share_title, p.buildName);
             p.run = runLine(c, p.runLog);
-            p.build = buildLine(b);
+            p.build = buildLine(c, b);
         }
         return p;
     }
@@ -262,7 +264,7 @@ public final class BuildLogUi {
     /** The worker could not read what Share log needs (no access to a folder, an unreadable file): said, nothing shared */
     private static void notRead(Activity a, Exception e) {
         Log.w(TAG, "share log: " + e);
-        Toasts.makeText(a, a.getString(R.string.build_log_could_not_read, sentence(app, e.getMessage())), Toast.LENGTH_LONG).show();
+        Toasts.makeText(a, a.getString(R.string.build_log_could_not_read, sentence(a, e.getMessage())), Toast.LENGTH_LONG).show();
     }
 
     /** The choice: two rows, the game run and the build, each with its line */
@@ -300,7 +302,7 @@ public final class BuildLogUi {
             List<ActivityManager.RunningAppProcessInfo> ps = am == null ? null : am.getRunningAppProcesses();
             if (ps != null) for (ActivityManager.RunningAppProcessInfo p : ps) if (p.pid == pid && p.processName != null && p.processName.endsWith(":game")) alive = true;
         }
-        return LogChoice.runLine(run.getName(), run.lastModified(), BuildLog.tail(run, 32 << 10), rec, alive, System.currentTimeMillis(), TimeZone.getDefault());
+        return localize(c, LogChoice.runLine(run.getName(), run.lastModified(), BuildLog.tail(run, 32 << 10), rec, alive, System.currentTimeMillis(), TimeZone.getDefault()));
     }
 
     /** The build's line: its job's when the job changed after the build log, else the build log's newest run */
@@ -309,8 +311,99 @@ public final class BuildLogUi {
         TimeZone z = TimeZone.getDefault();
         String fromLog = b.log == null ? null : LogChoice.buildLine(b.log, buildsNow(b.titleId), now, z);
         boolean job = b.jobState != null && !b.jobState.isEmpty();
-        if (job && (fromLog == null || Math.max(b.jobUpdated, b.jobCreated) > b.logChanged)) return LogChoice.jobLine(b.jobState, b.jobStep, b.jobCreated, b.jobUpdated, now, z);
-        return fromLog != null ? fromLog : a.getString(R.string.build_log_oldest_build);
+        if (job && (fromLog == null || Math.max(b.jobUpdated, b.jobCreated) > b.logChanged)) return localize(c, LogChoice.jobLine(b.jobState, b.jobStep, b.jobCreated, b.jobUpdated, now, z));
+        return fromLog != null ? localize(c, fromLog) : c.getString(R.string.build_log_oldest_build);
+    }
+
+    // ---- LogChoice's lines as the player reads them ----
+    // LogChoice stays plain Java and returns its canonical English sentence (a closed set: how it ended, when, how long); here that
+    // sentence is parsed back and rebuilt from localized words, reusing existing keys. A part with no existing word (Crashed, a bare
+    // Failed/Not started yet, the finishing-graphics-setup step, a month's abbreviation, s/h units) stays as LogChoice wrote it.
+
+    private static final Pattern LOG_RUNNING = Pattern.compile("^(Running now|Building now), started (.+)$");
+    private static final Pattern LOG_DAY = Pattern.compile("^(.+?) (today|yesterday) at (\\d{2}:\\d{2})(?: after (.+))?$");
+    private static final Pattern LOG_DATE = Pattern.compile("^(.+?) on (\\d{1,2} [A-Z][a-z]{2}(?: \\d{4})?) at (\\d{2}:\\d{2})(?: after (.+))?$");
+    private static final Pattern LOG_WHILE = Pattern.compile("^(.+?) while (.+)$");
+    private static final Pattern LOG_MINUTES = Pattern.compile("^(\\d+) min$");
+
+    /** One LogChoice line (runLine/buildLine/jobLine) in the player's language; an unrecognized sentence is shown as it came */
+    private static String localize(Context c, String line) {
+        if (line == null) return null;
+        Matcher m = LOG_RUNNING.matcher(line);
+        if (m.matches()) return joined(c, c.getString(m.group(1).startsWith("Running") ? R.string.mods_running : R.string.build_page_building), whenText(c, m.group(2)));
+        m = LOG_DAY.matcher(line);
+        if (m.matches()) return ended(c, m.group(1), c.getString("today".equals(m.group(2)) ? R.string.online_last_today : R.string.online_last_yesterday) + " " + m.group(3), m.group(4));
+        m = LOG_DATE.matcher(line);
+        if (m.matches()) return ended(c, m.group(1), m.group(2) + " " + m.group(3), m.group(4));
+        if (line.equals("Finished")) return c.getString(R.string.build_page_day_ready);
+        return line;   // a bare Failed / Not started yet has no existing word of its own
+    }
+
+    /** "{how}, {when}[, {took}]"; a bare Failed (or Ended with an error) takes the when as its fact instead */
+    private static String ended(Context c, String how, String when, String took) {
+        String main = how.equals("Failed") || how.equals("Ended with an error") ? c.getString(R.string.settings_mods_failed, when) : joined(c, howText(c, how), when);
+        return took == null ? main : joined(c, main, tookText(c, took));
+    }
+
+    private static String joined(Context c, String first, String second) { return c.getString(R.string.build_page_history_accessibility, first, second); }
+
+    /** The "today at 14:32" / "on 12 Nov at 09:10" part of a running line, as in {@link #localize} */
+    private static String whenText(Context c, String when) {
+        Matcher m = Pattern.compile("^(today|yesterday) at (\\d{2}:\\d{2})$").matcher(when);
+        if (m.matches()) return c.getString("today".equals(m.group(1)) ? R.string.online_last_today : R.string.online_last_yesterday) + " " + m.group(2);
+        m = Pattern.compile("^on (\\d{1,2} [A-Z][a-z]{2}(?: \\d{4})?) at (\\d{2}:\\d{2})$").matcher(when);
+        return m.matches() ? m.group(1) + " " + m.group(2) : when;
+    }
+
+    /** How it ended, in the player's words; the build failures reuse BuildSteps' short words for the same causes */
+    private static String howText(Context c, String how) {
+        Matcher m = LOG_WHILE.matcher(how);
+        if (m.matches()) {
+            String step = stepText(c, m.group(2));
+            switch (m.group(1)) {
+                case "Failed": return c.getString(R.string.settings_mods_failed, step);
+                case "Paused": return c.getString(R.string.settings_fact_pair, c.getString(R.string.build_steps_paused_word), step);
+                case "Stopped responding": return c.getString(R.string.settings_fact_pair, c.getString(R.string.build_steps_short_stalled), step);
+                case "Ran out of space": return c.getString(R.string.settings_fact_pair, c.getString(R.string.build_steps_short_space), step);
+                default: return how;
+            }
+        }
+        switch (how) {
+            case "Stopped": case "Stopped when the app closed": return c.getString(R.string.build_page_day_stopped);
+            case "Ended": return c.getString(R.string.home_done);
+            case "Closed": return c.getString(R.string.settings_close);
+            case "Finished": return c.getString(R.string.build_page_day_ready);
+            case "Paused": return c.getString(R.string.build_steps_paused_word);
+            case "Stopped responding": return c.getString(R.string.build_steps_short_stalled);
+            case "Ran out of space": return c.getString(R.string.build_steps_short_space);
+            case "Stopped at an untested game version": return c.getString(R.string.build_steps_short_version);
+            case "Stopped because it needs the DLC": return c.getString(R.string.build_steps_short_addon);
+            case "Failed because a game file is missing": return c.getString(R.string.build_steps_short_file);
+            case "Failed because a game file cannot be read": return c.getString(R.string.build_steps_short_damaged);
+            case "Failed because the game files cannot be used": return c.getString(R.string.build_steps_short_invalid);
+            default: return how;   // Crashed: no existing word
+        }
+    }
+
+    /** A build step as a sentence names it (LogChoice's step words), reusing the build steps' own words */
+    private static String stepText(Context c, String step) {
+        switch (step) {
+            case "checking the game files": return c.getString(R.string.home_checking);
+            case "converting the game's code": return c.getString(R.string.build_step_2);
+            case "finding the shaders": return c.getString(R.string.build_step_3);
+            case "making shaders for this phone": return c.getString(R.string.build_step_4);
+            case "finishing up": return c.getString(R.string.build_step_5);
+            case "importing the game files": return c.getString(R.string.build_step_1);
+            case "installing the dual-screen companion": return c.getString(R.string.library_step_installing_companion);
+            case "building the game": return c.getString(R.string.build_page_building);
+            default: return step;   // finishing graphics setup: no existing word of its own
+        }
+    }
+
+    /** How long it took: minutes in the player's word, s/h units as they are */
+    private static String tookText(Context c, String took) {
+        Matcher m = LOG_MINUTES.matcher(took);
+        return m.matches() ? c.getString(R.string.build_steps_minutes, Integer.parseInt(m.group(1))) : took;
     }
 
     /** A build of this game runs in this process now (BuildPipeline) */

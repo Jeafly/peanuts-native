@@ -36,11 +36,11 @@ final class AdvancedPage {
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         Runnable[] fill = new Runnable[1];
-        TextView reset = pill(a, a.getString(R.string.advanced_page_reset_all), v -> Ui.confirmDanger(a, a.getString(R.string.advanced_page_reset_all), titleId == null ? "Every row you set under Advanced goes back to Auto, for every game." : "Every row you set for " + name + " goes back to Auto.",
+        TextView reset = pill(a, a.getString(R.string.advanced_page_reset_all), v -> Ui.confirmDanger(a, a.getString(R.string.advanced_page_reset_all), titleId == null ? a.getString(R.string.advanced_page_reset_all_rows) : a.getString(R.string.advanced_page_reset_game_rows, name),
                 a.getString(R.string.advanced_page_reset_all), () -> { AdvancedSettings.resetAll(a, titleId); fill[0].run(); }));
         content.addView(Ui.header(a, Ui.back(a, v -> back.run()), a.getString(R.string.home_advanced), name, reset));
-        Ui.add(content, Ui.small(a, titleId == null ? "Every switch starts at Auto: nothing is written and the app decides. A change applies at the next start; a line in env.txt or Extra environment wins."
-                : "For " + name + " only; these win over Settings > Advanced. Auto writes nothing. A change applies at the next start."), 6);
+        Ui.add(content, Ui.small(a, titleId == null ? a.getString(R.string.advanced_page_intro_all)
+                : a.getString(R.string.advanced_page_intro_game, name)), 6);
         EditText q = new EditText(a);
         q.setHint(a.getString(R.string.advanced_page_search_hint));
         q.setTextSize(15);
@@ -99,7 +99,7 @@ final class AdvancedPage {
         for (String tier : new String[] {"friendly", "advanced"})
             for (AdvancedTable.Row r : AdvancedTable.visible(rows, titleId, false, ""))
                 if (r.editable() && r.tier.equals(tier) && (experimental || !r.experimental())) { list.addView(row(a, r, titleId)); n++; }
-        if (n == 0) list.addView(note(a, "Nothing to set here" + (experimental ? "." : ". Experimental shows the rest.")));
+        if (n == 0) list.addView(note(a, experimental ? a.getString(R.string.advanced_page_nothing) : "Nothing to set here. Experimental shows the rest."));
         list.addView(note(a, "Search finds more switches."));
     }
 
@@ -110,12 +110,27 @@ final class AdvancedPage {
             for (AdvancedTable.Row r : AdvancedTable.visible(rows, titleId, true, "")) if (r.area.equals(area)) mine.add(r);
             if (mine.isEmpty()) continue;
             boolean isOpen = open.contains(area);
-            TextView h = Ui.section(a, (isOpen ? "▾ " : "▸ ") + area + " (" + mine.size() + ")");
+            TextView h = Ui.section(a, (isOpen ? "▾ " : "▸ ") + areaLabel(a, area) + " (" + mine.size() + ")");   // the header only; r.area matching above keeps the canonical name
             h.setOnClickListener(v -> { if (!open.remove(area)) open.add(area); refresh.run(); });
             list.addView(h);
             if (!isOpen) continue;
             for (String tier : new String[] {"friendly", "advanced", "developer"})
                 for (AdvancedTable.Row r : mine) if (r.tier.equals(tier)) list.addView(row(a, r, titleId));
+        }
+    }
+
+    /** An area's header as the player reads it (AdvancedTable.AREAS stays canonical for matching); Input/Audio/Packing reuse the Controls/Sounds/Pack words */
+    private static String areaLabel(Context a, String area) {
+        switch (area) {
+            case "Graphics": return a.getString(R.string.settings_section_graphics);
+            case "Performance": return a.getString(R.string.game_settings_section_performance);
+            case "Memory": return a.getString(R.string.hud_line_memory);
+            case "Input": return a.getString(R.string.game_area_controls_label);
+            case "Audio": return a.getString(R.string.settings_sounds);
+            case "Packing": return a.getString(R.string.home_pack);
+            case "Game": return a.getString(R.string.game_settings_section_game);
+            case "Diagnostics": return a.getString(R.string.advanced_area_diagnostics);
+            default: return area;
         }
     }
 
@@ -147,7 +162,7 @@ final class AdvancedPage {
         }
         box.addView(t, Ui.fill());
         if (!r.tryIf.isEmpty()) box.addView(Ui.small(a, a.getString(R.string.settings_try_this_if, r.tryIf)), Ui.fill());
-        box.addView(Ui.small(a, "Auto: " + r.deflt + (glob != null ? ". Settings: " + r.optionLabel(glob) + "." : ".")), Ui.fill());
+        box.addView(Ui.small(a, glob != null ? a.getString(R.string.advanced_page_auto_settings, r.deflt, r.optionLabel(glob)) : a.getString(R.string.advanced_page_auto_default, r.deflt)), Ui.fill());
         if (r.experimental() && !r.warn.isEmpty()) {
             TextView w = Ui.small(a, r.warn);
             w.setTextColor(Ui.col(a, R.color.pn_danger));
@@ -218,10 +233,10 @@ final class AdvancedPage {
     private static View tapRow(MainActivity a, AdvancedTable.Row r, String titleId) {
         String own = AdvancedSettings.own(a, r.name, titleId), glob = titleId == null ? null : AdvancedSettings.own(a, r.name, null);
         Ui.Setting s = new Ui.Setting(a, r.developer() ? "🛠" : "⚙", r.developer() ? r.name : r.title(), null);
-        String shown = own != null ? r.optionLabel(own) : glob != null ? r.optionLabel(glob) + " (from Settings)" : r.deflt.isEmpty() ? a.getString(R.string.settings_help_default_auto) : a.getString(R.string.settings_fact_pair, a.getString(R.string.settings_help_default_auto), r.deflt);
+        String shown = own != null ? r.optionLabel(own) : glob != null ? a.getString(R.string.advanced_page_from_settings, r.optionLabel(glob)) : r.deflt.isEmpty() ? a.getString(R.string.settings_help_default_auto) : a.getString(R.string.settings_fact_pair, a.getString(R.string.settings_help_default_auto), r.deflt);
         if (r.owned()) {
-            s.value("Set in " + r.owner + ".");
-            s.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(r.title()).setMessage("This one has its own control: " + r.owner + ".").setPositiveButton(a.getString(R.string.common_ok), null).show());
+            s.value(a.getString(R.string.advanced_page_set_in, r.owner));
+            s.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(r.title()).setMessage(a.getString(R.string.advanced_page_own_control, r.owner)).setPositiveButton(a.getString(R.string.common_ok), null).show());
         } else {
             s.value(shown).chevron(a);
             s.view.setOnClickListener(v -> edit(a, r, titleId, s));
@@ -255,7 +270,7 @@ final class AdvancedPage {
             String v = t.getText().toString().trim();
             if (v.isEmpty()) AdvancedSettings.set(a, r.name, titleId, null);
             else if (r.accepts(v)) AdvancedSettings.set(a, r.name, titleId, v);
-            else android.widget.Toast.makeText(a, "Not a value this row takes", android.widget.Toast.LENGTH_SHORT).show();
+            else android.widget.Toast.makeText(a, a.getString(R.string.advanced_page_not_a_value), android.widget.Toast.LENGTH_SHORT).show();
             after.run();
         }).setNeutralButton(a.getString(R.string.settings_help_default_auto), (x, w) -> { AdvancedSettings.set(a, r.name, titleId, null); after.run(); }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }

@@ -62,11 +62,11 @@ final class SmallerApp {
 
     private static void ask(Activity a, int built, long bytes) {
         Sheet.Body box = new Sheet.Body(a);
-        box.text((built == 1 ? "Your built game plays" : "Your " + built + " built games play") + " as before, also without internet.");
+        box.text(built == 1 ? a.getString(R.string.smaller_app_built_one) : a.getString(R.string.smaller_app_built_many, built));
         box.text(a.getString(R.string.smaller_app_desc));
         box.note(a.getString(R.string.smaller_app_wifi_note));
         AlertDialog.Builder b = PUi.sheet(a, a.getString(R.string.smaller_app_games_stay), box)
-                .setPositiveButton("Download for my games, " + BuildLogBundle.size(bytes), (d, w) -> {
+                .setPositiveButton(a.getString(R.string.smaller_app_download_for_games, BuildLogBundle.size(bytes)), (d, w) -> {
                     prefs(a).edit().putBoolean("answered", true).apply();
                     PeanutsPrefs.kitsAhead(a, "mine");
                     KitsAhead.allow(a, true);

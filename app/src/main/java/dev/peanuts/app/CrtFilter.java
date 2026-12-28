@@ -34,6 +34,12 @@ final class CrtFilter {
     static boolean bottom(Context c) { return Prefs.of(c).getBoolean("crt_bottom", false); }
     static void bottom(Context c, boolean on) { Prefs.of(c).edit().putBoolean("crt_bottom", on).commit(); }
     static String label(int m) { return GameSettings.shortName(MODES[clamp(m)]); }
+    /** MODES as shown (canonical MODES stays English for stored/index use; callers in other files still use MODES/label(int)) */
+    static String[] modes(Context c) {
+        return new String[] {c.getString(R.string.kit_page_off), c.getString(R.string.crt_filter_mode_scanlines), c.getString(R.string.crt_filter_mode_crt),
+                c.getString(R.string.crt_filter_mode_curved), c.getString(R.string.crt_filter_mode_dot_matrix), c.getString(R.string.crt_filter_mode_lcd3x)};
+    }
+    static String label(Context c, int m) { return GameSettings.shortName(modes(c)[clamp(m)]); }
     private static int clamp(int m) { return m >= 0 && m < MODES.length ? m : OFF; }
 
     /** The host's switch for a run (env.txt lines come after it and win) */

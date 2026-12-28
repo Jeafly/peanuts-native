@@ -20,6 +20,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import dev.peanuts.PeanutsPrefs;
+import dev.peanuts.app.R;
 
 import java.io.File;
 import java.io.IOException;
@@ -1402,8 +1403,8 @@ public final class BuildService extends Service {
     private Notification pausedNote(BuildQueue q) {
         BuildQueue.Item next = q.next();
         int n = q.waiting().size();
-        String text = (next == null ? "" : next.name() + (n > 1 ? " and " + (n - 1) + " more " + (n == 2 ? "game wait." : "games wait.") : " waits.")) + " Open the app and tap Resume to go on.";
-        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("The build queue is paused")
+        String text = getString(R.string.build_service_paused_resume, next == null ? "" : next.name() + (n > 1 ? " and " + (n - 1) + " more " + (n == 2 ? "game wait." : "games wait.") : " waits."));
+        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(getString(R.string.build_page_paused))
                 .setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true);
         b.setContentIntent(openBuilds("now"));
         return b.build();
@@ -1412,7 +1413,7 @@ public final class BuildService extends Service {
     /** One game's end (a queue of one, as before the queue) */
     private Notification done(boolean ok, String message, boolean stoppedByUser, String titleId) {
         Notification.Builder b = new Notification.Builder(this, BuildPipeline.endChannel(nm, CHANNEL, stoppedByUser)).setSmallIcon(ok ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error)
-                .setContentTitle(ok ? name + " is ready to play" : "Building " + name + " stopped").setContentText(firstLine(message)).setStyle(new Notification.BigTextStyle().bigText(firstLine(message))).setAutoCancel(true);
+                .setContentTitle(ok ? getString(R.string.library_ready_to_play_toast, name) : getString(R.string.build_service_building_stopped, name)).setContentText(firstLine(message)).setStyle(new Notification.BigTextStyle().bigText(firstLine(message))).setAutoCancel(true);
         b.setContentIntent(openBuilds("history"));
         // peanuts-native.dev (BuildConfig.NX_SITE_LINK): a failed build of a linked user offers Send report, which opens the Send sheet in the app
         if (!ok && !stoppedByUser && dev.peanuts.app.SiteSend.can(this, dev.peanuts.app.SiteSend.uidFor(this, titleId))) {
@@ -1444,7 +1445,7 @@ public final class BuildService extends Service {
     private Notification queueDone(boolean allReady, String summary, boolean stoppedByUser) {
         Notification.Builder b = new Notification.Builder(this, BuildPipeline.endChannel(nm, CHANNEL, stoppedByUser))
                 .setSmallIcon(allReady ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error)
-                .setContentTitle(allReady ? "Your games are ready to play" : stoppedByUser ? "The build queue was stopped" : "The build queue has finished")
+                .setContentTitle(getString(allReady ? R.string.build_service_games_ready : stoppedByUser ? R.string.build_service_queue_stopped : R.string.build_service_queue_finished))
                 .setContentText(summary).setStyle(new Notification.BigTextStyle().bigText(summary)).setAutoCancel(true);
         b.setContentIntent(openBuilds("history"));
         return b.build();

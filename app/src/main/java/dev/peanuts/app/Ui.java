@@ -195,7 +195,7 @@ final class Ui {
         t.setPadding(dp(a, 10), dp(a, 5), dp(a, 12), dp(a, 5));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setContentDescription(s + ": tap for details");
+        t.setContentDescription(a.getString(R.string.p_ui_tap_for_details, s));
         t.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(title).setMessage(message).setPositiveButton(a.getString(R.string.common_ok), null).show());
         return t;
     }
@@ -742,7 +742,7 @@ final class Ui {
             tab.setClickable(true);
             tab.setFocusable(true);
             tab.setSelected(on);
-            tab.setContentDescription(labels[k] + (on ? ", tab, selected" : ", tab"));
+            tab.setContentDescription(c.getString(on ? R.string.library_tab_selected : R.string.library_tab, labels[k]));
             tab.setOnClickListener(v -> { if (i != sel) pick.accept(i); });
             row.addView(tab, wrap());
         }

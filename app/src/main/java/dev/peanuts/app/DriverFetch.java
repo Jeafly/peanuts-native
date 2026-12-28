@@ -1,5 +1,7 @@
 package dev.peanuts.app;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Handler;
@@ -147,7 +149,7 @@ final class DriverFetch {
                 if (gone(a)) return;
                 wait.dismiss();
                 if (fail != null) { dev.peanuts.ui.Toasts.makeText(a, repo + ": " + fail, Toast.LENGTH_LONG).show(); return; }
-                if (got.isEmpty()) { dev.peanuts.ui.Toasts.makeText(a, repo + ": no .zip assets in its releases", Toast.LENGTH_LONG).show(); return; }
+                if (got.isEmpty()) { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.driver_fetch_no_zip, repo), Toast.LENGTH_LONG).show(); return; }
                 String[] labels = new String[got.size()];
                 for (int k = 0; k < got.size(); k++) labels[k] = got.get(k).label();
                 new dev.peanuts.ui.Sheet(a).setTitle(repo)
@@ -167,8 +169,8 @@ final class DriverFetch {
             UI.post(() -> {
                 if (gone(a)) return;
                 wait.dismiss();
-                if (fail != null) { dev.peanuts.ui.Toasts.makeText(a, "Not installed: " + fail, Toast.LENGTH_LONG).show(); return; }
-                dev.peanuts.ui.Toasts.makeText(a, "Installed and picked " + got.label(), Toast.LENGTH_LONG).show();
+                if (fail != null) { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.driver_fetch_not_installed, fail), Toast.LENGTH_LONG).show(); return; }
+                dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.driver_fetch_installed_picked, got.label()), Toast.LENGTH_LONG).show();
                 GpuDriver.dialog(a, request);
             });
         }, "driver-download").start();

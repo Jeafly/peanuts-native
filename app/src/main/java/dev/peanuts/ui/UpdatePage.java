@@ -1,6 +1,7 @@
 package dev.peanuts.ui;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
@@ -44,7 +45,7 @@ public final class UpdatePage extends Activity {
     public static boolean onStart(Activity a, Updates.Source src, boolean available) {
         source = src;
         Updates.onStart(a, src, available && dev.peanuts.PeanutsPrefs.setupDone(a), () -> { Updates.shown(a); open(a); });   // marked before it opens, so a page that fails comes once, not at every start; not over the first-run setup
-        if (Updates.justUpdated(a)) a.getWindow().getDecorView().post(() -> Popups.success(a, "Peanuts Native " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) + " is installed. Its changelog is in Settings, App.", "updated"));
+        if (Updates.justUpdated(a)) a.getWindow().getDecorView().post(() -> Popups.success(a, a.getString(R.string.update_page_installed, dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME)), "updated"));
         return true;
     }
 
@@ -90,7 +91,7 @@ public final class UpdatePage extends Activity {
         try { build(); }
         catch (RuntimeException | LinkageError e) {   // the page comes at a start: nothing in it may close the app
             Log.e(TAG, "the update page did not open", e);
-            android.widget.Toast.makeText(this, "The update page could not be shown. The newest version is on the project's releases page.", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, R.string.update_page_not_shown, android.widget.Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -249,19 +250,21 @@ public final class UpdatePage extends Activity {
     }
 
     /** An offered version as the screens say it: the release, and "Patch" beside it when it differs from this app only in the hotfix number */
-    private String offered(String v) {
+    private String offered(String v) { return offered(this, v); }
+
+    static String offered(Context c, String v) {
         String s = dev.peanuts.update.Shown.version(v);
-        return dev.peanuts.update.Shown.patch(v, BuildConfig.VERSION_NAME) ? PUi.joined(s, getString(R.string.update_page_patch)).toString() : s;
+        return dev.peanuts.update.Shown.patch(v, BuildConfig.VERSION_NAME) ? PUi.joined(s, c.getString(R.string.update_page_patch)).toString() : s;
     }
 
-    private String version(Offer o) { return offered(o.version) + (o.beta ? " (beta)" : ""); }
+    private String version(Offer o) { return o.beta ? getString(R.string.update_page_version_beta, offered(o.version)) : offered(o.version); }
 
-    private static String have() { return "You have " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) + (Updates.runningBeta() ? ", a beta." : "."); }
+    private String have() { return getString(Updates.runningBeta() ? R.string.update_page_you_have_beta : R.string.update_page_you_have, dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME)); }
 
     /** Nothing newer: the version that runs, and with a beta, where its next update comes from */
     private String newest() {
         if (!Updates.runningBeta()) return have();
-        return have() + (dev.peanuts.PeanutsPrefs.betaUpdates(this) ? "" : " Beta updates is off, so the next update is a full release.");
+        return have() + (dev.peanuts.PeanutsPrefs.betaUpdates(this) ? "" : " " + getString(R.string.update_page_beta_off));
     }
 
     private void update() {
@@ -272,7 +275,7 @@ public final class UpdatePage extends Activity {
         if (!sig.equals(shown)) { shown = sig; state(o, p); }
         numbers();
         if (headTitle != null && !wide) {
-            headTitle.setText(o == null ? "Peanuts Native " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) : "Version " + version(o));
+            headTitle.setText(o == null ? "Peanuts Native " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) : getString(R.string.kit_row_version, version(o)));
             headLine.setText(o == null ? "" : facts(o));
             headLine.setVisibility(o == null ? View.GONE : View.VISIBLE);
         }
@@ -281,7 +284,7 @@ public final class UpdatePage extends Activity {
         else if (o == null && notesOf == null && Updates.phase() != Updates.Phase.CHECKING) { notesOf = ""; changelog(); }
     }
 
-    private String facts(Offer o) { return have() + " " + Problem.mb(o.apk.size) + " from " + o.sourceName + ". Games, builds, saves, mods and settings stay."; }
+    private String facts(Offer o) { return getString(R.string.update_page_facts, have(), Problem.mb(o.apk.size), o.sourceName); }
 
     // ---- The state: its words and its buttons
 
@@ -295,38 +298,38 @@ public final class UpdatePage extends Activity {
         primaryWord = "";
         switch (Updates.phase()) {
             case CHECKING:
-                words("Checking for updates", null);
+                words(getString(R.string.update_page_checking), null);
                 ProgressBar wait = Strip.card(this);
                 wait.setIndeterminate(true);
                 PUi.add(state, wait, 14);
                 break;
             case NONE:
-                words("You have the newest version", newest());
-                buttons(main("Check again", () -> { if (source != null) Updates.check(this, source); }));
+                words(getString(R.string.update_page_newest), newest());
+                buttons(main(getString(R.string.update_page_check_again), () -> { if (source != null) Updates.check(this, source); }));
                 break;
             case FOUND:
-                if (wide) words("Version " + version(o), facts(o));   // else the card over the notes says it
-                buttons(main("Update", () -> Updates.download(this, false)), other("Later", this::finish), other("Skip " + offered(o.version), () -> { Updates.skip(this); finish(); }));
+                if (wide) words(getString(R.string.kit_row_version, version(o)), facts(o));   // else the card over the notes says it
+                buttons(main(getString(R.string.game_sheet_update), () -> Updates.download(this, false)), other(getString(R.string.settings_later), this::finish), other(getString(R.string.update_page_skip, offered(o.version)), () -> { Updates.skip(this); finish(); }));
                 break;
             case RUNNING:
-                words("Downloading " + offered(o.version), null);
+                words(getString(R.string.kit_row_downloading_version, offered(o.version)), null);
                 progress();
                 PUi.add(state, PUi.small(this, getString(R.string.update_page_leave)), 10);
-                buttons(other("Pause", Updates::pause));
-                primaryWord = "Pause";
+                buttons(other(getString(R.string.build_page_pause), Updates::pause));
+                primaryWord = getString(R.string.build_page_pause);
                 break;
             case PAUSED:
-                words("Paused", "What is downloaded is kept, also when you close the app.");
+                words(getString(R.string.build_steps_paused_word), getString(R.string.update_page_kept));
                 progress();
-                buttons(main("Go on", () -> Updates.download(this, false)), other("Delete download", () -> Updates.discard(this)));
+                buttons(main(getString(R.string.kit_download_go_on), () -> Updates.download(this, false)), other(getString(R.string.update_page_delete_download), () -> Updates.discard(this)));
                 break;
             case READY:
-                words("Downloaded and checked", "Android asks once. Then the app closes, and the next start is " + offered(o.version) + ".");
-                buttons(main("Install", () -> Updates.install(this)), other("Later", this::finish));
+                words(getString(R.string.update_page_downloaded_checked), getString(R.string.update_page_ready_text, offered(o.version)));
+                buttons(main(getString(R.string.kit_file_install), () -> Updates.install(this)), other(getString(R.string.settings_later), this::finish));
                 break;
             case INSTALLING:
-                words(Updates.asks() ? "Android asks you now" : "Handing it to Android", Updates.asks() ? "Confirm the installation there. Nothing is installed without your yes." : "The download is checked once more.");
-                if (Updates.asks()) buttons(main("Ask again", () -> Updates.install(this)));
+                words(getString(Updates.asks() ? R.string.update_page_android_asks_now : R.string.update_page_handing), getString(Updates.asks() ? R.string.update_page_confirm_install : R.string.update_page_checked_again));
+                if (Updates.asks()) buttons(main(getString(R.string.update_page_ask_again), () -> Updates.install(this)));
                 else { ProgressBar w = Strip.card(this); w.setIndeterminate(true); PUi.add(state, w, 14); }
                 break;
             default:
@@ -343,16 +346,16 @@ public final class UpdatePage extends Activity {
         boolean check = Updates.failedIn() == Updates.Phase.CHECKING, install = Updates.failedIn() == Updates.Phase.INSTALLING;
         if (!check && !install && Updates.done() > 0 && Updates.done() < Updates.total()) progress();
         Runnable again = check ? () -> { if (source != null) Updates.check(this, source); } : install ? () -> Updates.install(this) : () -> Updates.download(this, false);
-        String word = check ? "Check again" : install ? "Install" : Updates.done() > 0 ? "Go on" : "Try again";
-        View page = o != null && o.page != null ? other("Open release page", () -> Updates.openPage(this)) : null;
+        String word = check ? getString(R.string.update_page_check_again) : install ? getString(R.string.kit_file_install) : Updates.done() > 0 ? getString(R.string.kit_download_go_on) : getString(R.string.library_try_again);
+        View page = o != null && o.page != null ? other(getString(R.string.update_page_open_release), () -> Updates.openPage(this)) : null;
         switch (p.why.next) {
-            case ANYWAY: buttons(main("Download now", () -> Updates.download(this, true)), other("Not now", this::finish)); break;
-            case STORAGE: buttons(main("Open storage", () -> Updates.openStorage(this)), other(word, again)); break;
-            case AGAIN: buttons(main("Download again", () -> Updates.download(this, false)), page); break;
-            case PAGE: buttons(page != null ? main("Open release page", () -> Updates.openPage(this)) : main(word, again), p.why == Problem.Why.BLOCKED ? other("Install", again) : null); break;
+            case ANYWAY: buttons(main(getString(R.string.update_page_download_now), () -> Updates.download(this, true)), other(getString(R.string.kit_offer_not_now), this::finish)); break;
+            case STORAGE: buttons(main(getString(R.string.update_page_open_storage), () -> Updates.openStorage(this)), other(word, again)); break;
+            case AGAIN: buttons(main(getString(R.string.update_page_download_again), () -> Updates.download(this, false)), page); break;
+            case PAGE: buttons(page != null ? main(getString(R.string.update_page_open_release), () -> Updates.openPage(this)) : main(word, again), p.why == Problem.Why.BLOCKED ? other(getString(R.string.kit_file_install), again) : null); break;
             default:
-                if (p.why == Problem.Why.NOT_ALLOWED) buttons(main("Open Android settings", () -> Updates.openPermission(this)));
-                else if (p.why == Problem.Why.BUILD_RUNS) buttons(main("Install", again), other("Open Builds", this::builds));
+                if (p.why == Problem.Why.NOT_ALLOWED) buttons(main(getString(R.string.update_page_open_android_settings), () -> Updates.openPermission(this)));
+                else if (p.why == Problem.Why.BUILD_RUNS) buttons(main(getString(R.string.kit_file_install), again), other(getString(R.string.library_open_builds), this::builds));
                 else buttons(main(word, again), p.why == Problem.Why.ABORTED || p.why == Problem.Why.GAME_RUNS ? null : page);
                 break;
         }
@@ -391,9 +394,9 @@ public final class UpdatePage extends Activity {
         long all = Math.max(1, Updates.total()), n = Math.min(Updates.done(), all);
         bar.setProgress((int) (n * 1000 / all));
         if (percent != null) percent.setText(n * 100 / all + "%");
-        amount.setText((wide ? "" : n * 100 / all + "%, ") + Math.round(n / 1048576.0) + " of " + Problem.mb(all));
+        amount.setText(wide ? getString(R.string.update_page_amount, String.valueOf(Math.round(n / 1048576.0)), Problem.mb(all)) : getString(R.string.update_page_amount_percent, n * 100 / all, String.valueOf(Math.round(n / 1048576.0)), Problem.mb(all)));
         long s = Updates.left();
-        left.setText(s < 0 ? "" : s < 50 ? "Less than a minute left" : s < 90 ? "About a minute left" : "About " + (s + 30) / 60 + " minutes left");
+        left.setText(s < 0 ? "" : s < 50 ? getString(R.string.update_page_left_less) : s < 90 ? getString(R.string.update_page_left_about_one) : getString(R.string.update_page_left_about_many, (s + 30) / 60));
         left.setVisibility(s < 0 ? View.GONE : View.VISIBLE);
         explain(Updates.offer(), Updates.problem());
     }
@@ -434,27 +437,27 @@ public final class UpdatePage extends Activity {
         BottomScreen.Explain e = new BottomScreen.Explain();
         e.key = "update:" + Updates.phase();
         e.icon = "update";
-        e.place = "Update";
+        e.place = getString(R.string.game_sheet_update);
         switch (Updates.phase()) {
             case FOUND:
-                e.title = "Download and install " + version(o);
-                e.text = (o.beta ? "A beta: it becomes a full release after about a day. " : "") + "Downloads " + Problem.mb(o.apk.size) + " and checks the file. Android then asks once before it installs. Nothing is installed without your yes.";
+                e.title = getString(R.string.update_page_explain_title, version(o));
+                e.text = (o.beta ? getString(R.string.update_page_explain_beta) : "") + getString(R.string.update_page_explain_text, Problem.mb(o.apk.size));
                 break;
             case RUNNING:
-                e.title = "Downloading " + offered(o.version);
+                e.title = getString(R.string.kit_row_downloading_version, offered(o.version));
                 e.value = Updates.done() * 100 / Math.max(1, Updates.total()) + " %";
-                e.text = "If the app or the network closes, the download goes on from here next time. The file is checked before Android gets it.";
+                e.text = getString(R.string.update_page_explain_downloading_text);
                 break;
-            case READY: e.title = "Install " + offered(o.version); e.text = "Games, builds, saves, mods and settings stay. The app closes, and the next start is the new version."; break;
+            case READY: e.title = getString(R.string.kit_install_version, offered(o.version)); e.text = getString(R.string.update_page_explain_ready_text); break;
             case FAILED: e.title = ProblemText.title(this, p.why); e.text = ProblemText.text(this, p); break;
-            case PAUSED: e.title = "Paused"; e.text = "What is downloaded is kept, also when you close the app."; break;
-            case INSTALLING: e.title = "Android asks you"; e.text = "Confirm the installation there. Nothing is installed without your yes."; break;
-            case CHECKING: e.title = "Checking for updates"; e.text = "The app asks GitHub for a newer version."; break;
-            default: e.title = "You have the newest version"; e.text = newest(); break;
+            case PAUSED: e.title = getString(R.string.build_steps_paused_word); e.text = getString(R.string.update_page_kept); break;
+            case INSTALLING: e.title = getString(R.string.update_page_android_asks_now); e.text = getString(R.string.update_page_confirm_install); break;
+            case CHECKING: e.title = getString(R.string.update_page_checking); e.text = getString(R.string.update_page_explain_checking_text); break;
+            default: e.title = getString(R.string.update_page_newest); e.text = newest(); break;
         }
         List<String[]> keys = new ArrayList<>();
         if (!primaryWord.isEmpty()) keys.add(new String[] {"A", primaryWord});
-        keys.add(new String[] {"B", "Back"});
+        keys.add(new String[] {"B", getString(R.string.common_back)});
         e.keys = keys;
         BottomScreen.pageExplain(e);
     }
@@ -472,15 +475,15 @@ public final class UpdatePage extends Activity {
             if (bad == null) { notes(md, BuildConfig.VERSION_NAME); return; }
             notes.removeAllViews();
             PUi.add(notes, PUi.heading(this, ProblemText.title(this, bad.why)), 0);
-            PUi.add(notes, PUi.body(this, bad.why == Problem.Why.CHECK_OFFLINE ? "The changelog comes from GitHub and is kept after that. Connect, then try again." : ProblemText.text(this, bad)), 4);
-            PUi.add(notes, main("Try again", this::changelog), 14, PUi.wrap());
+            PUi.add(notes, PUi.body(this, bad.why == Problem.Why.CHECK_OFFLINE ? getString(R.string.update_page_changelog_offline) : ProblemText.text(this, bad)), 4);
+            PUi.add(notes, main(getString(R.string.library_try_again), this::changelog), 14, PUi.wrap());
         });
     }
 
     private void notes(String md, String of) {
         notes.removeAllViews();
         if (md == null || md.trim().isEmpty()) {
-            notes.addView(PUi.small(this, notesOnly || of.isEmpty() || Updates.offer() == null ? "The notes of this version are on its release page." : "This release has no notes."));
+            notes.addView(PUi.small(this, notesOnly || of.isEmpty() || Updates.offer() == null ? getString(R.string.update_page_notes_release_page) : getString(R.string.release_page_no_notes)));
             return;
         }
         ProgressBar wait = Strip.card(this);

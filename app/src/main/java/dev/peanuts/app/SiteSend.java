@@ -143,7 +143,11 @@ public final class SiteSend {
         String[][] o = options(a);
         String[] kinds = o[0], whens = o[1], oftens = o[2], regressions = o[3];
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
-        box.note("To peanuts-native.dev, as " + SiteLink.rowText(a, d.uid).replaceFirst("^Linked as ", "") + ". About " + (d.game == null ? d.titleId : d.game) + ".");
+        org.json.JSONObject rec = SiteLink.record(a, d.uid);   // the account's name and role as kept, not rowText's display words stripped of their prefix
+        String who = rec.optString("name");
+        if (who.isEmpty()) who = a.getString(R.string.site_link_linked);
+        else if (!rec.optString("role").isEmpty()) who += ", " + rec.optString("role");
+        box.note("To peanuts-native.dev, as " + who + ". About " + (d.game == null ? d.titleId : d.game) + ".");
         int[] rating = {Math.max(1, Math.min(3, d.rating))};
         CheckBox attach = new CheckBox(a);
         attach.setText(a.getString(R.string.site_send_attach_log));

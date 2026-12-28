@@ -26,6 +26,26 @@ final class LibrarySort {
 
     static String label(String mode) { return LABELS[index(mode)]; }
 
+    /** The mode's name as the player reads it, in their language (LABELS stays the canonical English) */
+    static String label(android.content.Context c, int i) {
+        switch (i) {
+            case 1: return c.getString(dev.peanuts.app.R.string.library_sort_name_az);
+            case 2: return c.getString(dev.peanuts.app.R.string.library_sort_recently_added);
+            case 3: return c.getString(dev.peanuts.app.R.string.settings_group_play_time);
+            default: return c.getString(dev.peanuts.app.R.string.library_sort_last_played);
+        }
+    }
+
+    /** The mode's hint as the player reads it, in their language; null where HINTS has none */
+    static String hint(android.content.Context c, int i) {
+        switch (i) {
+            case 0: return c.getString(dev.peanuts.app.R.string.library_sort_hint_most_recent);
+            case 2: return c.getString(dev.peanuts.app.R.string.library_sort_hint_newest);
+            case 3: return c.getString(dev.peanuts.app.R.string.library_sort_hint_most_hours);
+            default: return null;
+        }
+    }
+
     /**
      * The order for a mode: Last played, Recently added and Play time put the largest value first; equal values (a game never played, two at once) go A–Z by
      * name, ignoring case. Name A–Z is that alone.

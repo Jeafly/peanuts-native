@@ -237,9 +237,9 @@ final class SiteLink {
     /** The row's value line for the user */
     static String rowText(Context c, String uid) {
         JSONObject rec = record(c, uid);
-        if (rec.optString("token").isEmpty()) return "Not linked. Link this user to send reports to peanuts-native.dev";
+        if (rec.optString("token").isEmpty()) return c.getString(R.string.site_link_not_linked);
         String name = rec.optString("name"), role = rec.optString("role");
-        return name.isEmpty() ? "Linked" : "Linked as " + name + (role.isEmpty() ? "" : ", " + role);
+        return name.isEmpty() ? c.getString(R.string.site_link_linked) : c.getString(R.string.site_link_linked_as, name, role.isEmpty() ? "" : ", " + role);
     }
 
     /** The badges line under the row's value ("" none): the words SiteRules.badges made when the record was written */

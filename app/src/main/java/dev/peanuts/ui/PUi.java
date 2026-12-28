@@ -189,7 +189,7 @@ public final class PUi {
             copy = button(c, c.getString(R.string.ui_copy_details), Kind.QUIET, v -> {
                 android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
                 if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Peanuts Native details", text.getText()));   // rebrand
-                android.widget.Toast.makeText(c, "Details copied", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(c, c.getString(R.string.ui_details_copied), android.widget.Toast.LENGTH_SHORT).show();
             });
             copy.setPadding(dp(c, 4), 0, dp(c, 4), 0);
             copy.setVisibility(GONE);
@@ -203,7 +203,7 @@ public final class PUi {
             text.setVisibility(on ? VISIBLE : GONE);
             copy.setVisibility(on ? VISIBLE : GONE);
             toggle.setText(on ? getContext().getString(R.string.ui_hide_details) : getContext().getString(R.string.library_details));
-            toggle.setContentDescription(on ? "Hide details" : "Show details");
+            toggle.setContentDescription(getContext().getString(on ? R.string.ui_hide_details : R.string.ui_show_details));
         }
 
         /** The details to show (the view hides when there are none); an open view stays open */
@@ -234,7 +234,7 @@ public final class PUi {
         t.setPadding(dp(a, 10), dp(a, 5), dp(a, 12), dp(a, 5));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setContentDescription(s + ": tap for details");
+        t.setContentDescription(a.getString(R.string.p_ui_tap_for_details, s));
         t.setOnClickListener(v -> new Sheet(a).setTitle(title).setMessage(message).setPositiveButton(a.getString(R.string.common_ok), null).show());
         return t;
     }

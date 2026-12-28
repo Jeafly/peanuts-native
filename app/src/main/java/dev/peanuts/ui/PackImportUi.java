@@ -99,12 +99,12 @@ final class PackImportUi {
     /** What to import: a .zip made by Export pack…, or a pack folder (upstream's own question), then the system picker. replaces: the pack folder whose pack
      *  the player agreed to replace, null when none was there */
     private static void choose(Activity a, FirstImport.Game g, File replaces) {
-        new Sheet(a).setTitle("Import " + g.name + "'s pack from…")
+        new Sheet(a).setTitle(a.getString(R.string.pack_ui_import_from, g.name))
                 .setItems(new String[] {a.getString(R.string.pack_ui_zip_item), a.getString(R.string.pack_ui_folder_item)}, (d, w) -> {
                     pending = new FirstImport.Pick(g.titleId, replaces);
                     PeanutsPrefs.packImportPick(a, pending.text());
                     if (w == 1) LibrarySettings.pickFolder(a, REQ_DIR, "Pick the pack folder (the one with pack.tsv and shaders/)");
-                    else LibrarySettings.pickFile(a, REQ_ZIP, "Pick the pack's .zip file", "application/zip");
+                    else LibrarySettings.pickFile(a, REQ_ZIP, a.getString(R.string.pack_ui_pick_pack_zip), "application/zip");
                 })
                 .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }

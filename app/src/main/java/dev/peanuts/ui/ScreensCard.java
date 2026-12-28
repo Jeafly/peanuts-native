@@ -87,11 +87,11 @@ final class ScreensCard {
         LinearLayout words = new LinearLayout(a);
         words.setOrientation(LinearLayout.VERTICAL);
         if (wide) words.setPadding(PUi.dp(a, 20), 0, 0, 0);
-        TextView name = PUi.text(a, name(kind), 18, R.color.pn_text, 700);
+        TextView name = PUi.text(a, name(a, kind), 18, R.color.pn_text, 700);
         name.setAccessibilityHeading(true);
         words.addView(name);
         LinearLayout chips = PUi.row(a);
-        chips.addView(PUi.chip(a, kind.label));
+        chips.addView(PUi.chip(a, kindLabel(a, kind)));
         tvChip = PUi.chip(a, a.getString(R.string.screens_card_tv_connected));
         LinearLayout.LayoutParams cl = PUi.wrap();
         cl.setMarginStart(PUi.dp(a, 6));
@@ -117,9 +117,107 @@ final class ScreensCard {
     }
 
     /** The device's own name (its model), its kind when it has none */
-    private static String name(DeviceScreens.Kind kind) {
+    private static String name(Activity a, DeviceScreens.Kind kind) {
         String m = Build.MODEL == null ? "" : Build.MODEL.trim();
-        return m.isEmpty() ? kind.label : m;
+        return m.isEmpty() ? kindLabel(a, kind) : m;
+    }
+
+    // ---- DeviceScreens' canonical words, shown localized (DeviceScreens itself stays plain data) ----
+
+    private static String kindLabel(Context c, DeviceScreens.Kind kind) {
+        switch (kind) {
+            case TWO_SCREENS: return c.getString(R.string.screens_card_kind_two_screens);
+            case FOLDABLE: return c.getString(R.string.screens_card_kind_foldable);
+            case HANDHELD: return c.getString(R.string.settings_value_handheld);
+            case TABLET: return c.getString(R.string.screens_card_kind_tablet);
+            case PHONE: return c.getString(R.string.screens_card_kind_phone);
+            default: return kind.label;
+        }
+    }
+
+    /** The kind's noun for a sentence ("this phone"): its label, lower-cased where the language has case */
+    private static String noun(Context c, DeviceScreens.Kind kind) {
+        String label = kindLabel(c, kind);
+        return label.isEmpty() ? label : Character.toLowerCase(label.charAt(0)) + label.substring(1);
+    }
+
+    /** "top" or "bottom" for a sentence, from the word the picture uses */
+    private static String topBottom(Context c, boolean top) {
+        String word = c.getString(top ? R.string.hud_top : R.string.hud_bottom);
+        return Character.toLowerCase(word.charAt(0)) + word.substring(1);
+    }
+
+    /** DeviceScreens.line, by kind and state, as resources */
+    private static String lineText(Context c, DeviceScreens.Kind kind, DeviceScreens.State s) {
+        boolean gameOnTv = s.tv && s.tvPlay, companionOnTv = s.tv && s.tvCompanion && !s.tvPlay;
+        if (kind == DeviceScreens.Kind.TWO_SCREENS) {
+            boolean builtInTop = !s.clipOn, secondTop = s.clipOn;
+            if (gameOnTv) return c.getString(R.string.screens_card_line_game_tv_companion_second, topBottom(c, secondTop), topBottom(c, builtInTop));
+            boolean gameTop = s.swap ? secondTop : builtInTop, otherTop = s.swap ? builtInTop : secondTop;
+            if (companionOnTv) return c.getString(R.string.screens_card_line_game_screen_companion_tv, topBottom(c, gameTop));
+            return c.getString(R.string.screens_card_line_game_screen_companion_other, topBottom(c, gameTop), topBottom(c, otherTop));
+        }
+        if (gameOnTv) return c.getString(R.string.screens_card_line_game_tv_companion_here, noun(c, kind));
+        if (companionOnTv) return c.getString(R.string.screens_card_line_game_here_companion_tv, noun(c, kind));
+        if (s.beside) return c.getString(R.string.screens_card_line_beside);
+        return c.getString(R.string.screens_card_line_whole_screen);
+    }
+
+    /** A box's word, exact */
+    private static String word(Context c, String canonical) {
+        if (canonical == null) return null;
+        switch (canonical) {
+            case "Game": return c.getString(R.string.game_settings_section_game);
+            case "Companion": return c.getString(R.string.settings_companion);
+            case "Off": return c.getString(R.string.settings_state_off);
+            case "No TV": return c.getString(R.string.screens_card_word_no_tv);
+            default: return canonical;   // Android: a name
+        }
+    }
+
+    /** A box's group for saying; the canonical group still leads (SettingsPage.toGroup) */
+    private static String group(Context c, String canonical) {
+        switch (canonical) {
+            case DeviceScreens.SECOND: return c.getString(R.string.settings_group_second_screen);
+            case DeviceScreens.COMPANION: return c.getString(R.string.settings_companion);
+            case DeviceScreens.TV: return c.getString(R.string.settings_group_tv);
+            case DeviceScreens.DISPLAY: return c.getString(R.string.home_section_display);
+            default: return canonical;
+        }
+    }
+
+    /** What is said for a box ("Top screen: the game"): its subject and what is on it, each mapped */
+    private static String says(Context c, String canonical) {
+        if (canonical == null) return null;
+        if ("No TV or monitor connected".equals(canonical)) return word(c, "No TV");
+        int at = canonical.indexOf(": ");
+        if (at < 0) return canonical;
+        return c.getString(R.string.settings_fact_pair, subject(c, canonical.substring(0, at)), shown(c, canonical.substring(at + 2)));
+    }
+
+    private static String subject(Context c, String canonical) {
+        switch (canonical) {
+            case "Top screen": return c.getString(R.string.hud_top);
+            case "Bottom screen": return c.getString(R.string.settings_bottom_screen);
+            case "TV": return c.getString(R.string.settings_group_tv);
+            case "This foldable": return kindLabel(c, DeviceScreens.Kind.FOLDABLE);
+            case "This handheld": return kindLabel(c, DeviceScreens.Kind.HANDHELD);
+            case "This tablet": return kindLabel(c, DeviceScreens.Kind.TABLET);
+            case "This phone": return kindLabel(c, DeviceScreens.Kind.PHONE);
+            default: return canonical;
+        }
+    }
+
+    private static String shown(Context c, String canonical) {
+        switch (canonical) {
+            case "the game": return c.getString(R.string.settings_mods_apply_target_game);
+            case "the companion":
+            case "the companion beside the game, with a controller": return c.getString(R.string.settings_companion);
+            case "Android's own screen":
+            case "what Android sends it": return "Android";
+            case "off while the game is on the TV": return c.getString(R.string.settings_state_off);
+            default: return canonical;
+        }
     }
 
     /** A setting of Screens changed (LibrarySettings.refreshRows): the picture and its sentence follow */
@@ -132,14 +230,14 @@ final class ScreensCard {
         if (a.isDestroyed()) return;
         DeviceScreens.State s = state(a);
         picture.show(DeviceScreens.picture(kind, s));
-        line.setText(DeviceScreens.line(kind, s));
+        line.setText(lineText(a, kind, s));
         tvChip.setVisibility(s.tv ? View.VISIBLE : View.GONE);
     }
 
     /** The line at the end of Screens about the rows this device does not show; null on a device with a second screen */
     static View missing(Activity a, DeviceScreens.Kind kind) {
-        String m = DeviceScreens.missing(kind);
-        return m == null ? null : PUi.small(a, m);
+        if (DeviceScreens.missing(kind) == null) return null;
+        return PUi.small(a, a.getString(R.string.screens_card_missing_second_screen, noun(a, kind)));
     }
 
     /** The boxes of DeviceScreens.picture, each laid out at its fractions of a picture twice as wide as high */
@@ -210,7 +308,7 @@ final class ScreensCard {
             default: fill = PUi.col(c, R.color.pn_card); stroke = PUi.col(c, R.color.pn_card_stroke); ink = text2; break;   // ANDROID
         }
         TextView t = new TextView(c);
-        t.setText(b.word);
+        t.setText(word(c, b.word));
         t.setTextColor(ink);
         t.setTypeface(PUi.face(700));
         t.setGravity(Gravity.CENTER);
@@ -224,7 +322,7 @@ final class ScreensCard {
         if (b.group != null) {
             t.setClickable(true);
             t.setFocusable(true);
-            t.setContentDescription(c.getString(R.string.screens_card_goes_to, b.says, b.group));
+            t.setContentDescription(c.getString(R.string.screens_card_goes_to, says(c, b.says), group(c, b.group)));
             t.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> SettingsPage.toGroup(b.group)));
         }
         return t;

@@ -126,12 +126,12 @@ public final class PeanutsTab extends LinearLayout {
         TextView[] guardLine = new TextView[1];
         Row[] back = new Row[1];
         Runnable[] load = new Runnable[1];
-        k.toggle(ID + 5, "saves", a.getString(R.string.peanuts_tab_save_timeline), a.getString(R.string.peanuts_tab_save_timeline_desc), h.guardOn(), on -> { h.guard(on); guardLine[0].setText(guardText(h)); });
+        k.toggle(ID + 5, "saves", a.getString(R.string.peanuts_tab_save_timeline), a.getString(R.string.peanuts_tab_save_timeline_desc), h.guardOn(), on -> { h.guard(on); guardLine[0].setText(guardText(a, h)); });
         back[0] = k.open(ID + 6, "history", a.getString(R.string.peanuts_tab_go_back_save), a.getString(R.string.peanuts_tab_go_back_desc), "", () -> SaveTimeline.open(a, saves, h, load[0]));
         LinearLayout strip = new LinearLayout(a);
         strip.setPadding(Look.dp(a, 12), 0, Look.dp(a, 12), Look.dp(a, 6));
         k.add(strip);
-        guardLine[0] = k.note(guardText(h));
+        guardLine[0] = k.note(guardText(a, h));
         load[0] = () -> h.saves(l -> {
             saves = l;
             back[0].setVisibility(l.isEmpty() ? GONE : VISIBLE);
@@ -140,13 +140,13 @@ public final class PeanutsTab extends LinearLayout {
         });
         back[0].setVisibility(GONE);
         load[0].run();
-        h.guardListen(() -> { guardLine[0].setText(guardText(h)); load[0].run(); });
-        live.add(() -> guardLine[0].setText(guardText(h)));
+        h.guardListen(() -> { guardLine[0].setText(guardText(a, h)); load[0].run(); });
+        live.add(() -> guardLine[0].setText(guardText(a, h)));
 
         // Battery target (#477)
         k.section(a.getString(R.string.peanuts_tab_battery_target));
         TextView[] notNow = new TextView[1];
-        k.choice(ID + 2, "battery", a.getString(R.string.peanuts_tab_aim), a.getString(R.string.peanuts_tab_aim_desc), Power.NAMES, Power.profile(a), i -> {
+        k.choice(ID + 2, "battery", a.getString(R.string.peanuts_tab_aim), a.getString(R.string.peanuts_tab_aim_desc), new String[] {a.getString(R.string.hud_line_battery), a.getString(R.string.power_profile_balanced), a.getString(R.string.power_profile_max)}, Power.profile(a), i -> {
             String why = Power.profile(a, i);
             notNow[0].setText(why);
             notNow[0].setVisibility(why == null ? GONE : VISIBLE);
@@ -160,7 +160,7 @@ public final class PeanutsTab extends LinearLayout {
             hours[i] = m == 0 ? a.getString(R.string.settings_state_off) : m == 60 || m >= 120 && m % 60 == 0 ? m / 60 + " h" : "";
             if (m == Power.goal()) at = i;
         }
-        k.notches(ID + 3, "clock", a.getString(R.string.peanuts_tab_play_for), a.getString(R.string.peanuts_tab_play_for_desc), hours, at, i -> goalText(Power.GOALS[i]), i -> Power.goal(Power.GOALS[i]));
+        k.notches(ID + 3, "clock", a.getString(R.string.peanuts_tab_play_for), a.getString(R.string.peanuts_tab_play_for_desc), hours, at, i -> goalText(a, Power.GOALS[i]), i -> Power.goal(Power.GOALS[i]));
         TextView powerLine = k.note(Power.line(a));
         live.add(() -> powerLine.setText(Power.line(a)));
 
@@ -342,26 +342,26 @@ public final class PeanutsTab extends LinearLayout {
         LinearLayout tiles = new LinearLayout(a);
         tiles.setOrientation(HORIZONTAL);
         tiles.setPadding(0, Look.dp(a, 8), 0, 0);
-        TextView[] fps = tile(a, tiles, "FPS"), pow = tile(a, tiles, "POWER"), bat = tile(a, tiles, "BATTERY"), soc = tile(a, tiles, "SOC");
+        TextView[] fps = tile(a, tiles, "FPS"), pow = tile(a, tiles, a.getString(R.string.hud_line_power)), bat = tile(a, tiles, a.getString(R.string.hud_line_battery)), soc = tile(a, tiles, "SOC");
         card.addView(tiles);
         line.setPadding(0, Look.dp(a, 8), 0, 0);
         line.setVisibility(GONE);
         card.addView(line);
         live.add(() -> {
             int min = (int) (Session.playedMs() / 60000);
-            played.setText(min < 1 ? "Just started" : GameStats.duration(min));
+            played.setText(min < 1 ? a.getString(R.string.game_menu_just_started) : GameStats.duration(min));
             float f = Session.fps(), l = Session.low1(), w = Session.watts();
             fps[0].setText(Float.isNaN(f) ? NONE : String.format(Locale.ROOT, "%.0f", f));
-            fps[1].setText(Float.isNaN(l) ? "" : String.format(Locale.ROOT, "1%% low %.0f", l));
+            fps[1].setText(Float.isNaN(l) ? "" : a.getString(R.string.hud_line_1pct_low) + String.format(Locale.ROOT, " %.0f", l));
             pow[0].setText(Session.charging() || Float.isNaN(w) ? NONE : String.format(Locale.ROOT, "%.1f W", w));
             float avg = Session.average(true, 150);   // the last five minutes
-            pow[1].setText(Float.isNaN(avg) ? "" : String.format(Locale.ROOT, "%.1f W average", avg));
+            pow[1].setText(Float.isNaN(avg) ? "" : String.format(Locale.ROOT, "%.1f W ", avg) + a.getString(R.string.peanuts_tab_average));
             int lv = Session.level(), left = Session.minutesLeft();
             bat[0].setText(lv < 0 ? NONE : lv + "%");
-            bat[1].setText(Session.charging() ? "charging" : left > 0 ? GameStats.duration(left) + " left" : "");   // here, not as the power: four narrow tiles have no room for the word at full size
+            bat[1].setText(Session.charging() ? a.getString(R.string.stats_view_charging) : left > 0 ? a.getString(R.string.peanuts_tab_time_left, GameStats.duration(left)) : "");   // here, not as the power: four narrow tiles have no room for the word at full size
             int s = Session.soc(), pk = Session.socPeak();
             soc[0].setText(s == dev.peanuts.overlay.SocTemp.NONE ? NONE : s + " °C");
-            soc[1].setText(pk == Integer.MIN_VALUE ? "" : "peak " + pk);
+            soc[1].setText(pk == Integer.MIN_VALUE ? "" : a.getString(R.string.peanuts_tab_peak_heat) + " " + pk);
         });
         return card;
     }
@@ -370,7 +370,7 @@ public final class PeanutsTab extends LinearLayout {
         LinearLayout t = new LinearLayout(c);
         t.setOrientation(VERTICAL);
         t.setPadding(0, 0, Look.dp(c, 6), 0);
-        t.addView(label(c, name));
+        t.addView(label(c, name.toUpperCase(Locale.ROOT)));
         TextView v = text(c, 17, Look.TEXT, true), s = text(c, 11, Look.QUIET, false);
         v.setMaxLines(1);   // four tiles side by side on a phone held upright: the value shrinks to one line ("Charging")
         v.setAutoSizeTextTypeUniformWithConfiguration(11, 17, 1, TypedValue.COMPLEX_UNIT_SP);
@@ -391,7 +391,7 @@ public final class PeanutsTab extends LinearLayout {
         card.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Look.dp(a, 92)));
         LinearLayout first = new LinearLayout(a), second = new LinearLayout(a);
         for (LinearLayout r : new LinearLayout[] {first, second}) { r.setOrientation(HORIZONTAL); r.setPadding(0, Look.dp(a, 10), 0, 0); }
-        TextView[] avg = tile(a, first, "AVERAGE"), low = tile(a, first, "1% LOW"), stut = tile(a, first, "STUTTERS"), pow = tile(a, second, "POWER"), wh = tile(a, second, "ENERGY"), peak = tile(a, second, "PEAK HEAT");
+        TextView[] avg = tile(a, first, a.getString(R.string.peanuts_tab_average)), low = tile(a, first, a.getString(R.string.hud_line_1pct_low)), stut = tile(a, first, a.getString(R.string.peanuts_tab_stutters)), pow = tile(a, second, a.getString(R.string.hud_line_power)), wh = tile(a, second, a.getString(R.string.peanuts_tab_energy)), peak = tile(a, second, a.getString(R.string.peanuts_tab_peak_heat));
         for (TextView[] t : new TextView[][] {avg, low, stut, pow, wh, peak}) t[1].setVisibility(GONE);
         card.addView(first);
         card.addView(second);
@@ -400,8 +400,8 @@ public final class PeanutsTab extends LinearLayout {
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Look.dp(a, 1)));
         rl.topMargin = Look.dp(a, 12);
         card.addView(rule, rl);
-        TextView[] last = fact(a, card, "Last time"), driver = fact(a, card, "Driver"), settings = fact(a, card, "Settings"), shaders = fact(a, card, "Shaders");
-        TextView image = button(a, "Session card", true);
+        TextView[] last = fact(a, card, a.getString(R.string.ingame_bottom_stat_last_played)), driver = fact(a, card, a.getString(R.string.settings_glance_driver)), settings = fact(a, card, a.getString(R.string.home_settings)), shaders = fact(a, card, a.getString(R.string.home_shaders_label));
+        TextView image = button(a, a.getString(R.string.peanuts_tab_session_report), true);
         image.setOnClickListener(v -> SessionCard.open(a, facts(a, tid), h));
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Look.dp(a, 40));
         il.topMargin = Look.dp(a, 14);
@@ -409,18 +409,18 @@ public final class PeanutsTab extends LinearLayout {
         card.addView(image, il);
         LinearLayout buttons = new LinearLayout(a);
         buttons.setOrientation(HORIZONTAL);
-        TextView export = button(a, "Export", false), share = button(a, "Share text", false);
+        TextView export = button(a, a.getString(R.string.peanuts_tab_export), false), share = button(a, a.getString(R.string.common_share, a.getString(R.string.ingame_menu_text)), false);
         // Export: the report's file (JSON, for tools and an issue); Share: its text (a chat, a comment)
         export.setOnClickListener(v -> {
             File f = Session.save();
-            if (f == null) { dev.peanuts.ui.Toasts.makeText(a, "The report could not be written. Try again in a moment.", Toast.LENGTH_LONG).show(); return; }
+            if (f == null) { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.online_not_kept), Toast.LENGTH_LONG).show(); return; }
             File j = new File(f.getParentFile(), f.getName().replace(".txt", ".json"));
-            send(a, j, "application/json", "Export the session report");
+            send(a, j, "application/json", a.getString(R.string.peanuts_tab_export) + " " + a.getString(R.string.peanuts_tab_session_report));
         });
         share.setOnClickListener(v -> {
             Session.save();
-            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Session.text()).putExtra(Intent.EXTRA_SUBJECT, "Peanuts session report");
-            start(a, Intent.createChooser(send, "Share the session report"));
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Session.text()).putExtra(Intent.EXTRA_SUBJECT, a.getString(R.string.peanuts_tab_session_report));
+            start(a, Intent.createChooser(send, a.getString(R.string.common_share, a.getString(R.string.peanuts_tab_session_report))));
         });
         LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(0, Look.dp(a, 38), 1);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, Look.dp(a, 38), 1);
@@ -430,7 +430,7 @@ public final class PeanutsTab extends LinearLayout {
         // peanuts-native.dev (BuildConfig.NX_SITE_LINK): Send, a report from this session's own file (latest.json is rewritten every minute) and this run's log
         String uid = dev.peanuts.users.WhoPlays.uid(a.getIntent().getStringExtra(dev.peanuts.users.WhoPlays.EXTRA), dev.peanuts.users.UsersPort.defaultUid(a));
         if (dev.peanuts.app.SiteSend.offered(uid)) {   // an unlinked user links first (SiteSend.open)
-            TextView send = button(a, "Send", false);
+            TextView send = button(a, a.getString(R.string.site_send_send), false);
             send.setOnClickListener(v -> {
                 File f = Session.save();
                 dev.peanuts.app.SiteSend.Draft d = new dev.peanuts.app.SiteSend.Draft();
@@ -474,7 +474,7 @@ public final class PeanutsTab extends LinearLayout {
 
     private static SessionCard.Facts facts(Activity a, String tid) {
         SessionCard.Facts f = new SessionCard.Facts();
-        String[] n = numbers(a, tid), names = {"Average", "1% low", "Stutters", "Power", "Energy", "Peak heat"};
+        String[] n = numbers(a, tid), names = {a.getString(R.string.peanuts_tab_average), a.getString(R.string.hud_line_1pct_low), a.getString(R.string.peanuts_tab_stutters), a.getString(R.string.hud_line_power), a.getString(R.string.peanuts_tab_energy), a.getString(R.string.peanuts_tab_peak_heat)};
         List<String[]> shown = new ArrayList<>();
         for (int i = 1; i < n.length; i++) if (n[i] != null) shown.add(new String[] {n[i], names[i]});
         f.numbers = shown.toArray(new String[0][]);
@@ -486,7 +486,7 @@ public final class PeanutsTab extends LinearLayout {
         f.device = model.toLowerCase(Locale.ROOT).startsWith(make.toLowerCase(Locale.ROOT)) ? model : make + " " + model;
         int cap = Power.cap();
         String d = Session.driverNow();
-        f.how = (d == null ? "" : d) + (cap > 0 ? (d == null ? "" : ", ") + cap + " fps limit" : "");
+        f.how = (d == null ? "" : d) + (cap > 0 ? (d == null ? "" : ", ") + cap + " fps " + a.getString(R.string.ingame_rate_limit) : "");
         return f;
     }
 
@@ -511,34 +511,34 @@ public final class PeanutsTab extends LinearLayout {
     /** The share sheet with one of the reports folder's files (ReportProvider) */
     static void send(Activity a, File f, String type, String title) {
         android.net.Uri u = ReportProvider.uri(a, f);
-        Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, "Peanuts session report").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, a.getString(R.string.peanuts_tab_session_report)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(android.content.ClipData.newRawUri(f.getName(), u));
         start(a, Intent.createChooser(send, title));
     }
 
     private static void start(Activity a, Intent i) {
-        try { a.startActivity(i); } catch (RuntimeException e) { dev.peanuts.ui.Toasts.makeText(a, "No app on this device takes it.", android.widget.Toast.LENGTH_LONG).show(); }
+        try { a.startActivity(i); } catch (RuntimeException e) { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.common_no_app_for_link, a.getString(R.string.peanuts_tab_session_report)), android.widget.Toast.LENGTH_LONG).show(); }
     }
 
     // ---- Lines ----
 
-    private static String goalText(int minutes) { return minutes <= 0 ? "No goal" : GameStats.duration(minutes); }
+    private static String goalText(Context c, int minutes) { return minutes <= 0 ? c.getString(R.string.settings_state_off) : GameStats.duration(minutes); }
 
-    private static String guardText(Host h) {
+    private static String guardText(Context c, Host h) {
         String why = h.guardNote();
-        if (h.guardOn() && why != null) return "The last save was not kept: " + why;
-        if (!h.guardOn()) return "Off. When it is on, the newest 10 stay, and those you keep for good.";
+        if (h.guardOn() && why != null) return c.getString(R.string.default_saves_save_not_copied, why);
+        if (!h.guardOn()) return c.getString(R.string.peanuts_tab_guard_off);
         int n = h.guardCount();
-        if (n == 0) return "Waits for the game to save.";
+        if (n == 0) return c.getString(R.string.peanuts_tab_guard_waits);
         long min = (android.os.SystemClock.elapsedRealtime() - h.guardLast()) / 60000;
-        return n + (n == 1 ? " save" : " saves") + " kept this session, the last one " + (min < 1 ? "just now" : min + " min ago") + ".";
+        return c.getString(R.string.peanuts_tab_guard_kept, n, min < 1 ? c.getString(R.string.kit_page_just_now) : c.getString(R.string.kit_page_minutes_ago, (int) min));
     }
 
     private static String learnText(Context c, String tid) {
         ShaderWatch.Status s = ShaderWatch.status(c, tid);
         if (!ShaderWatch.available(c, tid)) return null;
-        if (!ShaderWatch.on(c, tid)) return "Not learning";
-        return (s.ahead > 0 ? s.ahead + " were ready before the start, " : "") + (s.learned >= 0 ? s.learned + " new while playing" : "learning");
+        if (!ShaderWatch.on(c, tid)) return c.getString(R.string.peanuts_tab_learn_not_learning);
+        return (s.ahead > 0 ? c.getString(R.string.peanuts_tab_learn_ahead, s.ahead) + ", " : "") + (s.learned >= 0 ? c.getString(R.string.peanuts_tab_learn_new, s.learned) : c.getString(R.string.peanuts_tab_learn_learning));
     }
 
     // ---- Small views in the panel's conventions (PanelPolish styles them) ----

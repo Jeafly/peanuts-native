@@ -13,6 +13,8 @@ import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
 
+import dev.peanuts.app.R;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -260,7 +262,7 @@ final class CustomTheme {
         p(c).edit().putBoolean("missing_told", true).apply();
         Log.w(TAG, "Custom's picture is gone: " + pictureFile(c));
         Context app = c.getApplicationContext();
-        UI.post(() -> Toasts.makeText(app, "Custom's picture is no longer here. Choose it again in Settings › App › Look › Theme.", Toast.LENGTH_LONG).show());
+        UI.post(() -> Toasts.makeText(app, R.string.custom_theme_picture_missing, Toast.LENGTH_LONG).show());
     }
 
     /** Every view that shows the background draws again (a setting changed that needs no new colours) */

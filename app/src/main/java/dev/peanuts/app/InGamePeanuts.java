@@ -104,11 +104,16 @@ final class InGamePeanuts {
         int cap = caps == null ? -1 : caps.current();
         if (cap == 0) s.append("the game's own frame rate"); else if (cap > 0) s.append(cap).append(" fps limit");
         int p = Power.profile(a), g = Power.goal();
-        if (p >= 0) s.append(s.length() > 0 ? ", " : "").append(Power.NAMES[p]);
+        if (p >= 0) s.append(s.length() > 0 ? ", " : "").append(powerName(a, p));
         if (g > 0) s.append(s.length() > 0 ? ", " : "").append("play for ").append(dev.peanuts.ui.GameStats.duration(g));
         if (ShaderWatch.on(a, id)) s.append(s.length() > 0 ? ", " : "").append("learning shaders");
         if (SaveGuard.on(a, id)) s.append(s.length() > 0 ? ", " : "").append("save timeline");
         return s.toString();
+    }
+
+    /** A Battery target profile's name as the player reads it (Power.NAMES stays the canonical English) */
+    private static String powerName(Activity a, int p) {
+        return a.getString(new int[] {R.string.hud_line_battery, R.string.power_profile_balanced, R.string.power_profile_max}[p]);
     }
 
     /**

@@ -55,10 +55,9 @@ public final class ClearDataPage extends Activity {
         LinearLayout list = new LinearLayout(this);   // what goes: one group, its lines close together
         list.setOrientation(LinearLayout.VERTICAL);
         String folder = dev.peanuts.PeanutsPrefs.saveDir(this);   // Settings › Library › Saves folder: outside the app's storage, so a clear leaves it
-        PUi.add(list, PUi.body(this, folder == null ? "Your saves, " + size(saves) + "." : "The saves in the app's storage, " + size(saves) + ". Your saves folder "
-                + folder + " stays: set it again in Settings › Library afterwards, and your games play their saves from it again."), 0);
-        PUi.add(list, PUi.body(this, "Their backups, " + size(backups) + "."), 4);
-        PUi.add(list, PUi.body(this, "The builds in the app's storage, " + size(builds) + ". Every game builds again."), 4);
+        PUi.add(list, PUi.body(this, folder == null ? getString(R.string.clear_data_page_saves_size, size(saves)) : getString(R.string.clear_data_page_saves_folder, size(saves), folder)), 0);
+        PUi.add(list, PUi.body(this, getString(R.string.clear_data_page_backups_size, size(backups))), 4);
+        PUi.add(list, PUi.body(this, getString(R.string.clear_data_page_builds_size, size(builds))), 4);
         PUi.add(list, PUi.body(this, getString(R.string.clear_data_page_keys)), 4);
         box.group(list);
         box.note(getString(R.string.clear_data_page_note));

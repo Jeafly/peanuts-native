@@ -106,7 +106,7 @@ public final class InGamePanel {
         quickRow = new GameMenu.Item("panel", "Quick menu", true, () -> quick(a, true, padOpened));
         rows.add(quickRow);
         int qk = dev.peanuts.PeanutsPrefs.quickKey(a);
-        if (qk != 0) quickRow.value(dev.peanuts.ui.QuickButton.name(qk), false);   // the player's own button for it
+        if (qk != 0) quickRow.value(dev.peanuts.ui.QuickButton.name(a, qk), false);   // the player's own button for it
         backupRow = new GameMenu.Item("save-up", "Back up the save", false, () -> backup(a));
         rows.add(backupRow);
         // The game's players as tabs, Settings' Button mapping under each controller's; a change applies when the game is back on screen. The menu closes

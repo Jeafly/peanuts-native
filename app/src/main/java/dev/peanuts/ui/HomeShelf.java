@@ -17,6 +17,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.peanuts.app.R;
+
 /**
  * Row's and Carousel's strip of covers (HomeViews): every game's cover, the chosen one large, the others small beside it. Row keeps the chosen one at the
  * left edge, the next ones after it; Carousel keeps it in the middle, its neighbours looking in at the edges. One focusable view for a controller: left and
@@ -377,7 +379,7 @@ final class HomeShelf extends ViewGroup implements FocusGlide.Part {
     private void describe() {
         if (covers.isEmpty()) return;
         CharSequence d = listener.describe(sel);
-        setContentDescription(d + ", " + (sel + 1) + " of " + covers.size());
+        setContentDescription(d + ", " + getContext().getString(R.string.hud_count, sel + 1, covers.size()));
     }
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {

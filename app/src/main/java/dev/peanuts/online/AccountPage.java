@@ -48,7 +48,7 @@ final class AccountPage {
 
     static void open(Activity a, UsersPort.User u, int index, UsersPage.Sink sink, Runnable changed) {
         String uid = u.uid, account = Nextendo.username(a, uid);
-        LocalPage p = new LocalPage(a, NextendoText.ROW, u.name, false).onBack(changed).secondScreen().themed();   // the second screen's buttons work while the page is up
+        LocalPage p = new LocalPage(a, NextendoTextUi.get(a, NextendoText.ROW), u.name, false).onBack(changed).secondScreen().themed();   // the second screen's buttons work while the page is up
         Configuration cf = a.getResources().getConfiguration();
         boolean wide = cf.screenWidthDp >= 600 && cf.screenWidthDp >= cf.screenHeightDp * 1.25f;   // LocalPage's rule for a wide landscape screen
         if (wide) p.width(1100);
@@ -61,24 +61,24 @@ final class AccountPage {
         int pp = PUi.dp(a, 18);
         passport.setPadding(pp, pp, pp, pp);
         passport.addView(picture(a, u, index, wide ? 80 : 76, raised), PUi.wrap());
-        TextView name = PUi.text(a, account == null || account.isEmpty() ? NextendoText.ROW : account, 28, R.color.pn_text, 800);
+        TextView name = PUi.text(a, account == null || account.isEmpty() ? NextendoTextUi.get(a, NextendoText.ROW) : account, 28, R.color.pn_text, 800);
         name.setLetterSpacing(-0.02f);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setAccessibilityHeading(true);
         PUi.add(passport, name, 10);
-        PUi.add(passport, PUi.text(a, NextendoText.accountOf(u.name), 15, R.color.pn_text_2, 400), 2);
+        PUi.add(passport, PUi.text(a, NextendoTextUi.accountOf(a, u.name), 15, R.color.pn_text_2, 400), 2);
         OnlineStatus.Reason refused = Nextendo.refused(a, uid);
         NextendoText.Reach reach = Nextendo.reach(a);
-        PUi.add(passport, refused != null ? statePill(a, NextendoText.STATE_HELD, R.color.pn_danger)
-                : statePill(a, reach.pill, reach == NextendoText.Reach.OK ? R.color.pn_leaf : R.color.pn_text_2), 10, PUi.wrap());
-        if (refused == null && reach != NextendoText.Reach.OK) PUi.add(passport, PUi.small(a, reach.line), 8);
+        PUi.add(passport, refused != null ? statePill(a, NextendoTextUi.get(a, NextendoText.STATE_HELD), R.color.pn_danger)
+                : statePill(a, NextendoTextUi.get(a, reach.pill), reach == NextendoText.Reach.OK ? R.color.pn_leaf : R.color.pn_text_2), 10, PUi.wrap());
+        if (refused == null && reach != NextendoText.Reach.OK) PUi.add(passport, PUi.small(a, NextendoTextUi.get(a, reach.line)), 8);
         LinearLayout flagPill = new LinearLayout(a);
         PUi.add(passport, flagPill, 6, PUi.wrap());   // under the state: side by side they do not fit the passport's width
         flagPill(a, flagPill, uid);
-        if (refused != null) PUi.add(passport, PUi.small(a, NextendoText.refused(refused)), 8);
+        if (refused != null) PUi.add(passport, PUi.small(a, NextendoTextUi.refused(a, refused)), 8);
         if (NextendoText.fixedOnNextendo(refused)) {   // signed in, held back by Nextendo (a Discord to link, an e-mail to confirm): the way out is its site
-            PUi.add(passport, PUi.button(a, NextendoText.NEXTENDO, PUi.Kind.TONAL, Feel.button(v -> {
+            PUi.add(passport, PUi.button(a, NextendoTextUi.get(a, NextendoText.NEXTENDO), PUi.Kind.TONAL, Feel.button(v -> {
                 try { a.startActivity(Nextendo.browser(android.net.Uri.parse(Nextendo.BASE))); }
                 catch (RuntimeException e) { Log.w(TAG, "nextendo.network: " + e.getClass().getSimpleName()); }
             })), 10, PUi.wrap());
@@ -87,14 +87,14 @@ final class AccountPage {
         // ---- The settings ----
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.addView(heading(a, "user", NextendoText.ACCOUNT, false));
+        list.addView(heading(a, "user", NextendoTextUi.get(a, NextendoText.ACCOUNT), false));
         LinearLayout acct = group(a);
-        line(acct, a, NextendoText.NEXTENDO_NAME, account, null);
+        line(acct, a, NextendoTextUi.get(a, NextendoText.NEXTENDO_NAME), account, null);
         String code = Nextendo.friendCode(a, uid);
-        if (code != null) line(acct, a, NextendoText.FRIEND_CODE, code, null);
+        if (code != null) line(acct, a, NextendoTextUi.get(a, NextendoText.FRIEND_CODE), code, null);
         PUi.add(list, acct, 6);
 
-        PUi.add(list, heading(a, "globe", NextendoText.ONLINE_PLAY, false), 10);
+        PUi.add(list, heading(a, "globe", NextendoTextUi.get(a, NextendoText.ONLINE_PLAY), false), 10);
         LinearLayout play = group(a);
         TextView[] flagValue = new TextView[1];
         Runnable[] picked = new Runnable[1];
@@ -105,32 +105,32 @@ final class AccountPage {
             showSecond(a, p, u, index, sink, account, second, picked[0]);
             profileFlag(a, uid);
         };
-        View flagRow = line(play, a, NextendoText.FLAG_PICK, flagName(a, uid), Feel.row(v -> SignInPage.pickFlag(a, uid, picked[0])));
+        View flagRow = line(play, a, NextendoTextUi.get(a, NextendoText.FLAG_PICK), flagName(a, uid), Feel.row(v -> SignInPage.pickFlag(a, uid, picked[0])));
         flagValue[0] = flagRow.findViewWithTag("value");
         flagRow.setOnFocusChangeListener((v, has) -> second.flag(has));   // the second screen's flag card only while this row has focus
-        View gamesRow = line(play, a, NextendoText.GAMES, "", null);
+        View gamesRow = line(play, a, NextendoTextUi.get(a, NextendoText.GAMES), "", null);
         TextView gamesValue = gamesRow.findViewWithTag("value");
         new Thread(() -> {   // the library is read off the UI thread
             List<String[]> ready = SignInPage.ready(a);
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed()) return;
-                gamesValue.setText(ready.isEmpty() ? NextendoText.GAMES_NONE : String.valueOf(ready.size()));
+                gamesValue.setText(ready.isEmpty() ? NextendoTextUi.get(a, NextendoText.GAMES_NONE) : String.valueOf(ready.size()));
                 if (!ready.isEmpty()) opens(a, gamesRow, Feel.row(v -> games(a, p, u.name, ready)));
             });
         }, "pn-online-account-games").start();
         PUi.add(list, play, 6);
 
-        PUi.add(list, heading(a, "users", NextendoText.FRIENDS_AND_ACTIVITY, false), 10);
+        PUi.add(list, heading(a, "users", NextendoTextUi.get(a, NextendoText.FRIENDS_AND_ACTIVITY), false), 10);
         LinearLayout social = group(a);
-        line(social, a, NextendoText.FRIENDS, null, Feel.row(v -> FriendsPage.open(a, uid, u.name)));
-        switchLine(social, a, NextendoText.SHOW_PLAYING, Nextendo.showPlaying(a, uid), on -> Nextendo.showPlaying(a, uid, on));   // not kept: it goes back
-        line(social, a, NextendoText.PLAY_HISTORY, null, Feel.row(v -> HistoryPage.open(a, uid, u.name)));
+        line(social, a, NextendoTextUi.get(a, NextendoText.FRIENDS), null, Feel.row(v -> FriendsPage.open(a, uid, u.name)));
+        switchLine(social, a, NextendoTextUi.get(a, NextendoText.SHOW_PLAYING), Nextendo.showPlaying(a, uid), on -> Nextendo.showPlaying(a, uid, on));   // not kept: it goes back
+        line(social, a, NextendoTextUi.get(a, NextendoText.PLAY_HISTORY), null, Feel.row(v -> HistoryPage.open(a, uid, u.name)));
         PUi.add(list, social, 6);
 
         // ---- Disconnect, at the passport's foot (wide) or the very bottom (a phone), after a question ----
-        PUi.Action disconnect = PUi.action(a, 0, NextendoText.DISCONNECT, PUi.Kind.DANGER, Feel.button(v ->
-                PUi.confirmDanger(a, NextendoText.disconnectTitle(account, u.name), NextendoText.disconnectText(u.name, Nextendo.sharedAccount(a, uid)),
-                        NextendoText.DISCONNECT, () -> {
+        PUi.Action disconnect = PUi.action(a, 0, NextendoTextUi.get(a, NextendoText.DISCONNECT), PUi.Kind.DANGER, Feel.button(v ->
+                PUi.confirmDanger(a, NextendoTextUi.disconnectTitle(a, account, u.name), NextendoTextUi.disconnectText(a, u.name, Nextendo.sharedAccount(a, uid)),
+                        NextendoTextUi.get(a, NextendoText.DISCONNECT), () -> {
                             Nextendo.signOut(a, uid, () -> { if (!a.isFinishing() && !a.isDestroyed()) changed.run(); });   // the Users page once the account is gone here
                             Log.i(TAG, "a user disconnected their Nextendo account");
                             p.close();
@@ -234,9 +234,9 @@ final class AccountPage {
         String cc = Nextendo.country(a, uid);
         if (cc == null || !Nextendo.granted(a, uid, NextendoProfile.SCOPE)) return;
         String name = SignInPage.countryName(cc);
-        android.app.AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(NextendoText.profileFlagTitle(name)).setMessage(NextendoText.PROFILE_FLAG_LINE)
-                .setPositiveButton(NextendoText.SHOW_ON_NEXTENDO, Feel.confirm((x, w) -> FriendsPage.change(a, NextendoText.TROUBLE_CHANGE, acct -> NextendoProfile.country(acct, uid, cc, new Confirmed(NextendoProfile.COUNTRY, 0, cc)), ok -> { if (ok) dev.peanuts.ui.Toasts.makeText(a, NextendoText.profileFlagDone(name), android.widget.Toast.LENGTH_SHORT).show(); })))
-                .setNegativeButton(NextendoText.NOT_NOW, null).create();
+        android.app.AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(NextendoTextUi.profileFlagTitle(a, name)).setMessage(NextendoTextUi.get(a, NextendoText.PROFILE_FLAG_LINE))
+                .setPositiveButton(NextendoTextUi.get(a, NextendoText.SHOW_ON_NEXTENDO), Feel.confirm((x, w) -> FriendsPage.change(a, NextendoText.TROUBLE_CHANGE, acct -> NextendoProfile.country(acct, uid, cc, new Confirmed(NextendoProfile.COUNTRY, 0, cc)), ok -> { if (ok) dev.peanuts.ui.Toasts.makeText(a, NextendoTextUi.profileFlagDone(a, name), android.widget.Toast.LENGTH_SHORT).show(); })))
+                .setNegativeButton(NextendoTextUi.get(a, NextendoText.NOT_NOW), null).create();
         Feel.dialog(d);
         d.show();
     }
@@ -244,7 +244,7 @@ final class AccountPage {
     /** The flag as the rows say it: its country's name (the user's pick, else the phone's), or none yet */
     private static String flagName(Context c, String uid) {
         String cc = Nextendo.country(c, uid);
-        return cc == null ? NextendoText.FLAG_NONE_SHORT : SignInPage.countryName(cc);
+        return cc == null ? NextendoTextUi.get(c, NextendoText.FLAG_NONE_SHORT) : SignInPage.countryName(cc);
     }
 
     // ---- The settings' parts ----
@@ -321,12 +321,12 @@ final class AccountPage {
         r.setFocusable(true);
         r.setClickable(true);
         r.setContentDescription(label);
-        r.setStateDescription(on ? NextendoText.ON : NextendoText.OFF);
+        r.setStateDescription(on ? NextendoTextUi.get(c, NextendoText.ON) : NextendoTextUi.get(c, NextendoText.OFF));
         r.setOnClickListener(Feel.row(v -> {
             boolean to = !s.isChecked();
-            if (!kept.test(to)) { Feel.refused(c); dev.peanuts.ui.Toasts.makeText(c, NextendoText.NOT_KEPT, android.widget.Toast.LENGTH_SHORT).show(); return; }
+            if (!kept.test(to)) { Feel.refused(c); dev.peanuts.ui.Toasts.makeText(c, NextendoTextUi.get(c, NextendoText.NOT_KEPT), android.widget.Toast.LENGTH_SHORT).show(); return; }
             s.setChecked(to);
-            r.setStateDescription(to ? NextendoText.ON : NextendoText.OFF);
+            r.setStateDescription(to ? NextendoTextUi.get(c, NextendoText.ON) : NextendoTextUi.get(c, NextendoText.OFF));
         }));
         card.addView(r, PUi.fill());
     }
@@ -348,7 +348,7 @@ final class AccountPage {
 
     /** Games that play online: the library's games whose profile has online play, each opening its page (both pages close first) */
     private static void games(Activity a, LocalPage account, String userName, List<String[]> ready) {
-        LocalPage g = new LocalPage(a, NextendoText.GAMES, userName, false).themed();
+        LocalPage g = new LocalPage(a, NextendoTextUi.get(a, NextendoText.GAMES), userName, false).themed();
         LinearLayout card = PUi.listCard(a);
         for (String[] game : ready) card.addView(SignInPage.gameRow(a, () -> { g.close(); account.close(); }, game[0], game[1]));
         PUi.add(g.main, card, 4);
@@ -399,16 +399,16 @@ final class AccountPage {
             n.setEllipsize(android.text.TextUtils.TruncateAt.END);
             n.setGravity(Gravity.CENTER);
             PUi.add(head, n, 8, PUi.wrap());
-            TextView on = PUi.text(c, NextendoText.onNextendoLine(account), 15, R.color.pn_text_2, 400);
+            TextView on = PUi.text(c, NextendoTextUi.onNextendoLine(c, account), 15, R.color.pn_text_2, 400);
             on.setGravity(Gravity.CENTER);
             PUi.add(head, on, 0, PUi.wrap());
             root.addView(head, PUi.wrap());
             LinearLayout card = PUi.card(c);
-            card.addView(PUi.text(c, NextendoText.FLAG_PICK, 17, R.color.pn_text, 700));
-            PUi.add(card, PUi.text(c, NextendoText.flagHelp(u.name), 14, R.color.pn_text_2, 400), 4);
+            card.addView(PUi.text(c, NextendoTextUi.get(c, NextendoText.FLAG_PICK), 17, R.color.pn_text, 700));
+            PUi.add(card, PUi.text(c, NextendoTextUi.flagHelp(c, u.name), 14, R.color.pn_text_2, 400), 4);
             LinearLayout buttons = PUi.row(c);
-            PUi.Action change = PUi.action(c, 0, NextendoText.CHANGE_FLAG, PUi.Kind.PRIMARY, Feel.button(v -> { if (second.flag) SignInPage.pickFlag(a, u.uid, picked); }));
-            PUi.Action phone = PUi.action(c, 0, NextendoText.PHONE_OWN, PUi.Kind.TONAL, Feel.button(v -> { if (second.flag) { Nextendo.country(a, u.uid, null); picked.run(); } }));
+            PUi.Action change = PUi.action(c, 0, NextendoTextUi.get(c, NextendoText.CHANGE_FLAG), PUi.Kind.PRIMARY, Feel.button(v -> { if (second.flag) SignInPage.pickFlag(a, u.uid, picked); }));
+            PUi.Action phone = PUi.action(c, 0, NextendoTextUi.get(c, NextendoText.PHONE_OWN), PUi.Kind.TONAL, Feel.button(v -> { if (second.flag) { Nextendo.country(a, u.uid, null); picked.run(); } }));
             for (PUi.Action b : new PUi.Action[] {change, phone}) {   // the label fits beside its key on the half-width button
                 b.label.setTextSize(15);
                 b.setPadding(PUi.dp(c, 12), 0, PUi.dp(c, 12), 0);

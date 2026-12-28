@@ -151,10 +151,10 @@ public final class ReadinessActivity extends Activity {
         List<Readiness.Check> phone = phoneChecks(c);
         GpuDriver.Info d = GpuDriver.selected(c);
         List<Readiness.Check> gpu = new ArrayList<>();
-        gpu.add(new Readiness.Check("GPU and driver", stale ? Readiness.Status.WARNING : f.containsKey("gpu.name") ? Readiness.Status.INFO : f.containsKey("error") ? Readiness.Status.FAIL : Readiness.Status.WARNING, Readiness.gpu(f)
-                + (stale ? ". The GPU driver was changed while this screen was open: leave it and open it again to check the new one." : ""), "driver"));
-        gpu.add(new Readiness.Check("GPU driver picked", Readiness.Status.INFO, (d == null ? "System" : d.label()) + " (Settings › GPU driver).", "driver"));
-        r.sections.add(new Section("This phone", phone));
+        gpu.add(new Readiness.Check(c.getString(R.string.readiness_activity_gpu_and_driver), stale ? Readiness.Status.WARNING : f.containsKey("gpu.name") ? Readiness.Status.INFO : f.containsKey("error") ? Readiness.Status.FAIL : Readiness.Status.WARNING, Readiness.gpu(f)
+                + (stale ? c.getString(R.string.readiness_activity_gpu_changed_note) : ""), "driver"));
+        gpu.add(new Readiness.Check(c.getString(R.string.readiness_activity_gpu_driver_picked), Readiness.Status.INFO, c.getString(R.string.readiness_activity_gpu_picked_line, d == null ? c.getString(R.string.home_system_value) : d.label()), "driver"));
+        r.sections.add(new Section(c.getString(R.string.readiness_activity_this_phone), phone));
         r.sections.add(new Section("GPU", gpu));
         StringBuilder rep = new StringBuilder(header(c, null)).append('\n');
         int fails = 0, warns = 0;
@@ -297,7 +297,7 @@ public final class ReadinessActivity extends Activity {
     static void copy(Context c, String text) {
         ClipboardManager cm = c.getSystemService(ClipboardManager.class);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Readiness report", text));
-        dev.peanuts.ui.Toasts.makeText(c, "Readiness report copied", Toast.LENGTH_SHORT).show();
+        dev.peanuts.ui.Toasts.makeText(c, c.getString(R.string.readiness_activity_report_copied), Toast.LENGTH_SHORT).show();
     }
 
     // ---- What the launcher knows without Vulkan (shared with GameActivity) ----

@@ -232,8 +232,8 @@ public final class SiteReports extends JobService {
 
     /** The question as a sheet (the game page's Try again row) */
     static void ask(Activity a, String uid, Map<String, String> rt, Runnable after) {
-        new dev.peanuts.ui.Sheet(a).setTitle("Try again in " + rt.get("game_name"))
-                .setMessage("Your report about this game is marked fixed in " + BuildConfig.VERSION_NAME + ", the version you have. Play it, then say whether it works now.")
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.site_reports_try_again_in, rt.get("game_name")))
+                .setMessage(a.getString(R.string.site_reports_fixed_message, BuildConfig.VERSION_NAME))
                 .setPositiveButton(a.getString(R.string.site_reports_fixed), (d, w) -> answer(a, uid, rt, true, after))
                 .setNegativeButton(a.getString(R.string.site_reports_still_broken), (d, w) -> answer(a, uid, rt, false, after))
                 .setNeutralButton(a.getString(R.string.settings_later), null).show();
@@ -280,10 +280,10 @@ public final class SiteReports extends JobService {
 
     private static void fill(Activity a, String uid, dev.peanuts.ui.Sheet.Body box, String state, Runnable again) {
         box.removeAllViews();
-        box.note(state != null ? state : "Pull down or tap Refresh to ask again.");
+        box.note(state != null ? state : a.getString(R.string.site_reports_pull_down));
         for (Map<String, String> rt : due(a, uid)) {
-            box.group(dev.peanuts.ui.Sheet.heading(a, "Try again in " + rt.get("game_name")));
-            box.note("Your report is marked fixed in " + BuildConfig.VERSION_NAME + ", the version you have. Play it, then say whether it works now.");
+            box.group(dev.peanuts.ui.Sheet.heading(a, a.getString(R.string.site_reports_try_again_in, rt.get("game_name"))));
+            box.note(a.getString(R.string.site_reports_fixed_message, BuildConfig.VERSION_NAME));
             box.row(new Ui.Setting(a, "✅", a.getString(R.string.site_reports_fixed), v -> answer(a, uid, rt, true, () -> fill(a, uid, box, state, again))).chevron(a).view);
             box.row(new Ui.Setting(a, "🐞", a.getString(R.string.site_reports_still_broken), v -> answer(a, uid, rt, false, () -> fill(a, uid, box, state, again))).value(a.getString(R.string.site_reports_send_new_log)).chevron(a).view);
         }

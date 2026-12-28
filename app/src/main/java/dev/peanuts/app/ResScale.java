@@ -52,21 +52,23 @@ final class ResScale {
 
     private static String[] names(android.content.Context c) { String[] out = NAMES.clone(); out[2] = name(c, 2); return out; }
 
+    /** Display form of NOTE (the canonical English above stays for non-UI callers) */
+    static String note(android.content.Context c) { return c.getString(R.string.res_scale_note); }
+
     /** The game's row in Picture */
     static Ui.Setting row(MainActivity a, Game g, Runnable done) {
         String id = g.titleId;
         Ui.Setting s = new Ui.Setting(a, "🔍", a.getString(R.string.settings_resolution_scale), v -> {
             String[] labels = new String[NAMES.length + 1];
             labels[0] = a.getString(R.string.game_settings_default_settings_paren, SHORT[index(global(a))]);
-            System.arraycopy(NAMES, 0, labels, 1, NAMES.length);
-            labels[3] = a.getString(R.string.res_scale_name_own);
+            System.arraycopy(names(a), 0, labels, 1, NAMES.length);
             new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.res_scale_title_game, g.name)).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
                 set(a, id, w == 0 ? null : QUARTERS[w - 1]);
                 x.dismiss();
                 done.run();
             }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
-        }).value(SHORT[index(quarters(a, id))] + (own(a, id) ? "" : " (default)")).chevron(a);
-        return s.note(a.getString(R.string.res_scale_note));
+        }).value(own(a, id) ? SHORT[index(quarters(a, id))] : a.getString(R.string.game_settings_default_paren, SHORT[index(quarters(a, id))])).chevron(a);
+        return s.note(note(a));
     }
 
     /** Settings › Performance and picture */
@@ -78,6 +80,6 @@ final class ResScale {
                     s[0].value(name(a, index(global(a))));
                     d.dismiss();
                 }).setNegativeButton(a.getString(R.string.common_cancel), null).show()).chevron(a);
-        return s[0].value(name(a, index(global(a)))).note(a.getString(R.string.res_scale_note));
+        return s[0].value(name(a, index(global(a)))).note(note(a));
     }
 }

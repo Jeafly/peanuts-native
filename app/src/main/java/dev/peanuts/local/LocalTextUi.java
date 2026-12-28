@@ -48,6 +48,28 @@ public final class LocalTextUi {
         TEXT.put(LocalText.NO_WIFI_INTRO, R.string.local_no_wifi_intro);
         TEXT.put(LocalText.NO_WIFI_NOTE, R.string.local_no_wifi_note);
         TEXT.put(LocalText.NO_WIFI_STEPS[0][0], R.string.local_no_wifi_step_1_t);
+        TEXT.put(LocalText.NO_WIFI_STEPS[0][1], R.string.local_no_wifi_step_1_d);
+        TEXT.put(LocalText.NO_WIFI_STEPS[1][0], R.string.local_no_wifi_step_2_t);
+        TEXT.put(LocalText.NO_WIFI_STEPS[1][1], R.string.local_no_wifi_step_2_d);
+        TEXT.put(LocalText.NO_WIFI_STEPS[2][0], R.string.local_no_wifi_step_3_t);
+        TEXT.put(LocalText.NO_WIFI_STEPS[2][1], R.string.local_no_wifi_step_3_d);
+        TEXT.put("Other mods", R.string.local_mark_other_mods);
+        TEXT.put("Other version", R.string.local_mark_other_version);
+        TEXT.put("Other Peanuts", R.string.local_mark_other_peanuts);
+        TEXT.put("Other game", R.string.local_mark_other_game);
+        TEXT.put("Build first", R.string.local_mark_build_first);
+        TEXT.put("Update Peanuts on this device, then join.", R.string.local_why_update_peanuts);
+        TEXT.put("The host needs to update Peanuts first.", R.string.local_why_host_update);
+        TEXT.put("Everyone in a room needs the game. Add it to your games and build it, then join.", R.string.local_why_all_need_game);
+        TEXT.put("Everyone in a room needs the same version of the game. Import the same update on both devices, then build again.", R.string.local_why_same_version);
+        TEXT.put("Everyone in a room needs the same mods and cheats. Turn on the same ones as the host, or turn them off on both devices.", R.string.local_why_same_mods);
+        TEXT.put("Couldn't reach the room", R.string.local_why_cant_reach);
+        TEXT.put("this game", R.string.local_why_this_game);
+        TEXT.put("its local play", R.string.local_mode_default);
+        TEXT.put("the game's local play", R.string.local_not_open_mode);
+        TEXT.put("In the game, open its local play", R.string.local_open_default);
+        TEXT.put("None on", R.string.local_mods_none);
+        TEXT.put("1 room nearby", R.string.local_nearby_one);
         TEXT.put(LocalText.NO_WIFI_TITLE, R.string.local_no_wifi_title);
         TEXT.put(LocalText.NO_WIFI_TITLE_SHORT, R.string.local_no_wifi_title_short);
         TEXT.put(LocalText.OTHER_GAMES, R.string.local_other_games);
@@ -83,9 +105,78 @@ public final class LocalTextUi {
     }
 
     public static String get(Context c, String canonical) {
+        if (canonical == null) return null;
         Integer id = TEXT.get(canonical);
-        return id == null ? canonical : c.getString(id);
+        if (id != null) return c.getString(id);
+        // Dynamic canonical sentences (LocalText's helper methods): match the English shape and rebuild
+        // from the existing format resources, so callers passing the canonical result get localized text.
+        java.util.regex.Matcher m;
+        if ((m = match(canonical, "(\\d+) of (\\d+) players\\. When someone leaves, the room shows up as open again\\.")).matches())
+            return c.getString(R.string.local_why_full_line, num(m, 1), num(m, 2));
+        if ((m = match(canonical, "(\\d+) of (\\d+) players")).matches())
+            return c.getString(R.string.local_players_line, num(m, 1), num(m, 2));
+        if ((m = match(canonical, "(\\d+) rooms nearby")).matches())
+            return c.getString(R.string.local_nearby_many, num(m, 1));
+        if ((m = match(canonical, "(\\d+) on")).matches())
+            return c.getString(R.string.local_mods_on, num(m, 1));
+        if ((m = match(canonical, "Address (.+)")).matches())
+            return c.getString(R.string.local_address, m.group(1));
+        if ((m = match(canonical, "Room (.+) added\\. It shows up when the game looks for rooms\\.")).matches())
+            return c.getString(R.string.local_code_added, c.getString(R.string.local_code_room, m.group(1)));
+        if ((m = match(canonical, "Room (.+)")).matches())
+            return c.getString(R.string.local_code_room, m.group(1));
+        if ((m = match(canonical, "Couldn't reach (.+)")).matches())
+            return c.getString(R.string.local_unreachable_prefix, get(c, m.group(1)));
+        if ((m = match(canonical, "(.+)'s room")).matches())
+            return c.getString(R.string.local_room_of, m.group(1));
+        if ((m = match(canonical, "(.+), on this Wi-Fi")).matches())
+            return c.getString(R.string.local_where, m.group(1));
+        if ((m = match(canonical, "When someone hosts (.+) on this Wi-Fi, their room shows up here\\.")).matches())
+            return c.getString(R.string.local_empty, m.group(1));
+        if ((m = match(canonical, "Other version: (.+)\\. Yours: (.+)")).matches())
+            return c.getString(R.string.local_other_version_line, m.group(1), m.group(2));
+        if ((m = match(canonical, "(.+) needs a newer Peanuts")).matches())
+            return c.getString(R.string.local_why_newer_peanuts, m.group(1));
+        if ((m = match(canonical, "(.+) runs an older Peanuts")).matches())
+            return c.getString(R.string.local_why_older_peanuts, m.group(1));
+        if ((m = match(canonical, "(.+) is not in your games")).matches())
+            return c.getString(R.string.local_why_not_in_games, m.group(1));
+        if ((m = match(canonical, "(.+) plays a game you don't have")).matches())
+            return c.getString(R.string.local_why_unknown_game, m.group(1));
+        if ((m = match(canonical, "Open (.+)'s Play together to join this room\\.")).matches())
+            return c.getString(R.string.local_why_open_together, m.group(1));
+        if ((m = match(canonical, "(.+) plays version (.+)")).matches())
+            return c.getString(R.string.local_why_version, m.group(1), m.group(2));
+        if ((m = match(canonical, "(.+) plays another version")).matches())
+            return c.getString(R.string.local_why_another_version, m.group(1));
+        if ((m = match(canonical, "Yours is (.+)\\. (.+)")).matches())
+            return c.getString(R.string.local_why_yours, m.group(1)) + get(c, m.group(2));
+        if ((m = match(canonical, "(.+) has other mods on")).matches())
+            return c.getString(R.string.local_why_other_mods, m.group(1));
+        if ((m = match(canonical, "(.+) is full")).matches())
+            return c.getString(R.string.local_why_full, m.group(1));
+        if ((m = match(canonical, "Build (.+) first")).matches())
+            return c.getString(R.string.local_why_build_first, m.group(1));
+        if ((m = match(canonical, "(.+) plays (.+)\\. Build it on its game page, then join\\.")).matches())
+            return c.getString(R.string.local_why_not_built, m.group(1), m.group(2));
+        if ((m = match(canonical, "(.+) plays (.+)")).matches())
+            return c.getString(R.string.local_why_plays, m.group(1), m.group(2));
+        if ((m = match(canonical, "(.+) has not created the room in (.+) yet\\. You can start now: it shows up in your game as soon as .+ does\\.")).matches())
+            return c.getString(R.string.local_not_open_line, m.group(1), get(c, m.group(2)));
+        if ((m = match(canonical, "After the game starts, open (.+) and pick (.+)'s session\\.")).matches())
+            return c.getString(R.string.local_join_now, get(c, m.group(1)), m.group(2));
+        if ((m = match(canonical, "After the game starts, open (.+) and make a room\\. Players see it in Peanuts as soon as the game runs\\.")).matches())
+            return c.getString(R.string.local_host_now, get(c, m.group(1)));
+        if ((m = match(canonical, "In (.+), open (.+)")).matches())
+            return c.getString(R.string.local_open_named, m.group(1), m.group(2));
+        return canonical;
     }
+
+    private static java.util.regex.Matcher match(String text, String pattern) {
+        return java.util.regex.Pattern.compile(pattern).matcher(text);
+    }
+
+    private static int num(java.util.regex.Matcher m, int group) { return Integer.parseInt(m.group(group)); }
 
     /** Spoken versions of combined canonical strings, without changing LocalText's plain-Java canonical API. */
     public static String sentence(Context c, String first, String second) {
@@ -93,6 +184,6 @@ public final class LocalTextUi {
     }
 
     public static String pair(Context c, String first, String second) {
-        return second == null || second.isEmpty() ? first : c.getString(R.string.build_pages_comma_place, first, second);
+        return second == null || second.isEmpty() ? first : c.getString(R.string.settings_where_pair, first, second);
     }
 }

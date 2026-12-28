@@ -169,8 +169,7 @@ public final class DriverActivity extends Activity {
 
     private void main() {
         content.addView(PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.home_gpu_driver), gameName, null));
-        PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
-                + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);
+        PUi.add(content, PUi.body(this, getString(gameTitleId != null ? R.string.driver_activity_intro_game : R.string.driver_activity_intro_default)), 4);
 
         List<DriverPort.Driver> drivers = new ArrayList<>();
         String chosen = null;
@@ -184,8 +183,8 @@ public final class DriverActivity extends Activity {
             } else {
                 chosen = DriverPort.gameChoice(this, gameTitleId);
                 String recommended = DriverPort.gameRecommendation(this, gameTitleId);
-                defaultTitle = recommended == null ? "Default (" + driverName(drivers, appChoice) + ")"
-                        : "Recommended (" + driverName(drivers, recommended) + ")";
+                defaultTitle = recommended == null ? getString(R.string.game_settings_default_paren, driverName(drivers, appChoice))
+                        : getString(R.string.game_settings_rec_paren, driverName(drivers, recommended));
             }
         }
         catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "gpu drivers: " + e); }
@@ -197,15 +196,14 @@ public final class DriverActivity extends Activity {
         if (gameTitleId != null)
             list.addView(choice(defaultTitle, getString(R.string.driver_activity_follow_recommendation), useDefault, null, true));
         boolean useSystem = !useDefault && pickedDriver(drivers, chosen) == null;
-        list.addView(choice(getString(R.string.home_section_system), gpu != null ? "The phone's own driver for its " + gpu + "." : "The phone's own driver.", useSystem, null, false));
+        list.addView(choice(getString(R.string.home_section_system), gpu != null ? getString(R.string.driver_activity_system_line_gpu, gpu) : "The phone's own driver.", useSystem, null, false));
         for (DriverPort.Driver d : drivers) list.addView(choice(d.name, withProblem(about(d), problem(d)), d.dir.getName().equals(chosen), d, false));
 
         PUi.add(content, PUi.section(this, getString(R.string.driver_activity_add_driver)), PUi.SECTION_GAP);
         String family = DriverMatch.family(gpu);
-        if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
-                + (family == null ? "Check each release's supported GPUs."
-                : family.equals(DriverMatch.MALI) ? MaliDriver.hint()
-                : "Look for drivers made for Adreno " + family + ".")), 8);
+        if (gpu != null) PUi.add(content, PUi.small(this, family != null && !family.equals(DriverMatch.MALI)
+                ? getString(R.string.driver_activity_phone_gpu_adreno, gpu, family)
+                : "This phone's GPU is " + gpu + ". " + (family == null ? "Check each release's supported GPUs." : MaliDriver.hint())), 8);
         LinearLayout sources = PUi.add(content, PUi.listCard(this), 8);
         String[][] all = new String[0][];
         try { all = DriverPort.sources(); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver sources: " + e); }
@@ -229,7 +227,7 @@ public final class DriverActivity extends Activity {
             r.addView(b);
             files.addView(r);
         }
-        LinearLayout pick = row("Pick a zip file", "A driver zip with its meta.json, from anywhere on the phone.", v -> pickZip());
+        LinearLayout pick = row(getString(R.string.driver_activity_pick_zip_file), "A driver zip with its meta.json, from anywhere on the phone.", v -> pickZip());
         pick.addView(chevron());
         files.addView(pick);
         if (installing) {
@@ -247,9 +245,9 @@ public final class DriverActivity extends Activity {
         return null;
     }
 
-    private static String driverName(List<DriverPort.Driver> drivers, String folder) {
+    private String driverName(List<DriverPort.Driver> drivers, String folder) {
         DriverPort.Driver d = pickedDriver(drivers, folder);
-        return d == null ? "System" : d.name;
+        return d == null ? getString(R.string.home_section_system) : d.name;
     }
 
     /** A known bad build's line for this phone (KnownDrivers through DriverPort.problem), null for none */
@@ -269,12 +267,12 @@ public final class DriverActivity extends Activity {
     }
 
     /** A driver's line under its name: version and author, and the app's recommendation */
-    private static String about(DriverPort.Driver d) {
+    private String about(DriverPort.Driver d) {
         StringBuilder s = new StringBuilder();
-        if (!d.version.isEmpty()) s.append("Version ").append(d.version);
+        if (!d.version.isEmpty()) s.append(getString(R.string.kit_row_version, d.version));
         if (!d.author.isEmpty()) s.append(s.length() > 0 ? ", by " : "By ").append(d.author);
         if (s.length() > 0) s.append('.');
-        if (d.recommended) s.append(s.length() > 0 ? " " : "").append("Recommended for this phone.");
+        if (d.recommended) s.append(s.length() > 0 ? " " : "").append(getString(R.string.game_settings_rec_title)).append('.');
         return s.toString();
     }
 
@@ -342,7 +340,7 @@ public final class DriverActivity extends Activity {
         new Thread(() -> {
             String msg; boolean failed = false;
             try { DriverPort.Driver d = install.run(); select(this, d, false); msg = installedMessage(d); }
-            catch (Throwable e) { failed = true; msg = "Not installed: " + reason(e) + ". The drivers and your choice are as they were."; Log.w(TAG, "driver " + name + ": " + e); }
+            catch (Throwable e) { failed = true; msg = getString(R.string.driver_activity_not_installed, reason(e)); Log.w(TAG, "driver " + name + ": " + e); }
             String m = msg; boolean f = failed;
             ui.post(() -> { fileResult = m; fileFailed = f; installFinished(); });
         }, "peanuts-driver-file").start();
@@ -368,7 +366,7 @@ public final class DriverActivity extends Activity {
             return;
         }
         if (r.error != null) {
-            PUi.add(content, PUi.body(this, "The releases did not load: " + r.error + ". Check the connection and try again."), 16);
+            PUi.add(content, PUi.body(this, getString(R.string.driver_activity_releases_not_loaded, r.error)), 16);
             LinearLayout row = PUi.row(this);
             row.addView(PUi.button(this, getString(R.string.home_try_again_row), PUi.Kind.TONAL, v -> { READ.remove(repo); render(); }), PUi.wrap());
             PUi.add(content, row, 10);
@@ -413,7 +411,7 @@ public final class DriverActivity extends Activity {
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.addView(PUi.text(this, r.title, 17, R.color.pn_text, 700));
-            col.addView(PUi.small(this, when + ", " + r.assets.size() + " files."));
+            col.addView(PUi.small(this, when + ", " + getString(R.string.mods_count_file_many, r.assets.size()) + "."));
             head.addView(col, PUi.weight());
             if (toggle != null) head.addView(toggle);
             card.addView(head);
@@ -466,7 +464,7 @@ public final class DriverActivity extends Activity {
         if (jobBar == null || job == null) return;
         jobBar.setIndeterminate(job.total <= 0);
         if (job.total > 0) { jobBar.setMax(1000); jobBar.setProgress((int) (job.done * 1000 / job.total)); }
-        jobText.setText(job.done >= job.total && job.total > 0 ? "Installing" : mb(job.done) + " of " + mb(job.total));
+        jobText.setText(job.done >= job.total && job.total > 0 ? getString(R.string.kit_file_install) + "…" : getString(R.string.kit_getting_download, mb(job.done), mb(job.total)));
     }
 
     /** Downloads a file into the cache with its progress, installs it through upstream and picks it */
@@ -504,7 +502,7 @@ public final class DriverActivity extends Activity {
                 msg = installedMessage(d);
             } catch (Throwable e) {
                 failed = true;
-                msg = "Not installed: " + reason(e) + ". The drivers and your choice are as they were.";
+                msg = getString(R.string.driver_activity_not_installed, reason(e));
                 Log.w(TAG, "driver download " + a.url + ": " + e);
             } finally { if (tmp != null && !tmp.delete()) tmp.deleteOnExit(); }
             String m = msg; boolean f = failed;
@@ -513,8 +511,7 @@ public final class DriverActivity extends Activity {
     }
 
     private String installedMessage(DriverPort.Driver d) {
-        return "Installed and picked " + d.name + (gameTitleId == null ? "." : " for this game.")
-                + " It applies from the next game start.";
+        return getString(R.string.driver_activity_installed_picked, d.name);
     }
 
     private void load(String repo) {

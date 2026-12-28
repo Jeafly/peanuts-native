@@ -41,7 +41,7 @@ final class FriendsPage {
     static final String TAG = "peanuts-online";
 
     static void open(Activity a, String uid, String userName) {
-        LocalPage p = new LocalPage(a, NextendoText.FRIENDS, userName, false).themed();
+        LocalPage p = new LocalPage(a, NextendoTextUi.get(a, NextendoText.FRIENDS), userName, false).themed();
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         PUi.add(p.main, body, 4);
@@ -112,11 +112,11 @@ final class FriendsPage {
         Log.i(TAG, "friends: " + r.outcome);
         LinearLayout card = PUi.card(a);
         boolean scope = r.outcome == NextendoAccount.Outcome.NOT_GRANTED, signIn = scope || r.outcome == NextendoAccount.Outcome.SIGN_IN_AGAIN;
-        if (scope) card.addView(PUi.text(a, NextendoText.NEEDS_SIGN_IN, 17, R.color.pn_text, 700));
-        String text = scope ? NextendoText.NEEDS_SIGN_IN_TEXT : signIn ? NextendoText.SIGN_IN_RAN_OUT : NextendoText.trouble(r.outcome.name(), r.code(), NextendoText.TROUBLE_LIST);
+        if (scope) card.addView(PUi.text(a, NextendoTextUi.get(a, NextendoText.NEEDS_SIGN_IN), 17, R.color.pn_text, 700));
+        String text = scope ? NextendoTextUi.get(a, NextendoText.NEEDS_SIGN_IN_TEXT) : signIn ? NextendoTextUi.get(a, NextendoText.SIGN_IN_RAN_OUT) : NextendoTextUi.trouble(a, r.outcome.name(), r.code(), NextendoText.TROUBLE_LIST);
         PUi.add(card, PUi.body(a, text), scope ? 6 : 0);
         boolean running = signIn && OnlineAccount.signingIn(uid);   // the sign-in this button started: its Cancel, as on the account's row
-        View out = PUi.button(a, running ? NextendoText.CANCEL : signIn ? NextendoText.SIGN_IN_AGAIN : NextendoText.TRY_AGAIN, PUi.Kind.PRIMARY, Feel.button(v -> {
+        View out = PUi.button(a, running ? NextendoTextUi.get(a, NextendoText.CANCEL) : signIn ? NextendoTextUi.get(a, NextendoText.SIGN_IN_AGAIN) : NextendoTextUi.get(a, NextendoText.TRY_AGAIN), PUi.Kind.PRIMARY, Feel.button(v -> {
             if (running) { Nextendo.cancelSignIn(); return; }
             if (!signIn) { again.run(); return; }
             signInAgain(a, uid, () -> { if (!a.isFinishing() && !a.isDestroyed()) again.run(); });
@@ -171,33 +171,33 @@ final class FriendsPage {
         LinearLayout top = PUi.row(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
         String mine = Nextendo.friendCode(a, uid);
-        top.addView(PUi.small(a, mine == null ? "" : NextendoText.yourCode(mine)), PUi.weight());
-        View add = PUi.button(a, NextendoText.ADD_FRIEND, PUi.Kind.PRIMARY, Feel.button(v -> addFriend(a, body, uid, again)));
+        top.addView(PUi.small(a, mine == null ? "" : NextendoTextUi.yourCode(a, mine)), PUi.weight());
+        View add = PUi.button(a, NextendoTextUi.get(a, NextendoText.ADD_FRIEND), PUi.Kind.PRIMARY, Feel.button(v -> addFriend(a, body, uid, again)));
         top.addView(add, PUi.wrap());
         PUi.add(body, top, 0);
 
         if (!l.requests.isEmpty()) {
-            PUi.add(body, PUi.section(a, NextendoText.FRIENDS_REQUESTS), 18);
+            PUi.add(body, PUi.section(a, NextendoTextUi.get(a, NextendoText.FRIENDS_REQUESTS)), 18);
             LinearLayout card = PUi.listCard(a);
             for (NextendoFriends.Person x : l.requests) {
-                LinearLayout r = row(a, x, NextendoText.WANTS_TO_BE_FRIENDS);
+                LinearLayout r = row(a, x, NextendoTextUi.get(a, NextendoText.WANTS_TO_BE_FRIENDS));
                 r.setTag(x.pid);
                 String n = x.shown();
-                r.addView(PUi.button(a, NextendoText.ACCEPT, PUi.Kind.PRIMARY, Feel.button(v -> onConfirm(a, body, NextendoText.acceptTitle(n), null, NextendoText.ACCEPT, false, acct -> NextendoFriends.act(acct, uid, NextendoFriends.ACCEPT, x.pid, new Confirmed(NextendoFriends.ACCEPT, x.pid, null)), again))), PUi.wrap());
+                r.addView(PUi.button(a, NextendoTextUi.get(a, NextendoText.ACCEPT), PUi.Kind.PRIMARY, Feel.button(v -> onConfirm(a, body, NextendoTextUi.acceptTitle(a, n), null, NextendoTextUi.get(a, NextendoText.ACCEPT), false, acct -> NextendoFriends.act(acct, uid, NextendoFriends.ACCEPT, x.pid, new Confirmed(NextendoFriends.ACCEPT, x.pid, null)), again))), PUi.wrap());
                 LinearLayout.LayoutParams dl = PUi.wrap();
                 dl.leftMargin = PUi.dp(a, 8);
-                r.addView(PUi.button(a, NextendoText.DECLINE, PUi.Kind.TONAL, Feel.button(v -> onConfirm(a, body, NextendoText.declineTitle(n), null, NextendoText.DECLINE, true, acct -> NextendoFriends.act(acct, uid, NextendoFriends.DECLINE, x.pid, new Confirmed(NextendoFriends.DECLINE, x.pid, null)), again))), dl);
+                r.addView(PUi.button(a, NextendoTextUi.get(a, NextendoText.DECLINE), PUi.Kind.TONAL, Feel.button(v -> onConfirm(a, body, NextendoTextUi.declineTitle(a, n), null, NextendoTextUi.get(a, NextendoText.DECLINE), true, acct -> NextendoFriends.act(acct, uid, NextendoFriends.DECLINE, x.pid, new Confirmed(NextendoFriends.DECLINE, x.pid, null)), again))), dl);
                 card.addView(r, PUi.fill());
             }
             PUi.add(body, card, 6);
         }
 
-        PUi.add(body, PUi.section(a, NextendoText.FRIENDS), 18);
-        if (l.friends.isEmpty()) PUi.add(body, PUi.body(a, NextendoText.NO_FRIENDS), 6);
+        PUi.add(body, PUi.section(a, NextendoTextUi.get(a, NextendoText.FRIENDS)), 18);
+        if (l.friends.isEmpty()) PUi.add(body, PUi.body(a, NextendoTextUi.get(a, NextendoText.NO_FRIENDS)), 6);
         else {
             LinearLayout card = PUi.listCard(a);
             for (NextendoFriends.Person x : NextendoFriends.ordered(l.friends, seen)) {
-                LinearLayout r = row(a, x, line(x));
+                LinearLayout r = row(a, x, line(a, x));
                 r.setTag(x.pid);
                 r.setFocusable(true);
                 r.setClickable(true);
@@ -206,24 +206,24 @@ final class FriendsPage {
                 card.addView(r, PUi.fill());
             }
             PUi.add(body, card, 6);
-            if (l.cut) PUi.add(body, PUi.small(a, NextendoText.LIST_CUT), 6);
+            if (l.cut) PUi.add(body, PUi.small(a, NextendoTextUi.get(a, NextendoText.LIST_CUT)), 6);
         }
 
         if (!l.sent.isEmpty()) {
-            PUi.add(body, PUi.section(a, NextendoText.FRIENDS_SENT), 18);
+            PUi.add(body, PUi.section(a, NextendoTextUi.get(a, NextendoText.FRIENDS_SENT)), 18);
             LinearLayout card = PUi.listCard(a);
-            for (NextendoFriends.Person x : l.sent) card.addView(row(a, x, NextendoText.WAITING_FOR_ANSWER), PUi.fill());
+            for (NextendoFriends.Person x : l.sent) card.addView(row(a, x, NextendoTextUi.get(a, NextendoText.WAITING_FOR_ANSWER)), PUi.fill());
             PUi.add(body, card, 6);
         }
 
         if (!blocked.isEmpty()) {
-            PUi.add(body, PUi.section(a, NextendoText.FRIENDS_BLOCKED), 18);
+            PUi.add(body, PUi.section(a, NextendoTextUi.get(a, NextendoText.FRIENDS_BLOCKED)), 18);
             LinearLayout card = PUi.listCard(a);
             for (NextendoFriends.Person x : blocked) {
                 LinearLayout r = row(a, x, null);
                 r.setTag(x.pid);
                 String n = x.shown();
-                r.addView(PUi.button(a, NextendoText.UNBLOCK, PUi.Kind.TONAL, Feel.button(v -> onConfirm(a, body, NextendoText.unblockTitle(n), null, NextendoText.UNBLOCK, false, acct -> NextendoFriends.act(acct, uid, NextendoFriends.UNBLOCK, x.pid, new Confirmed(NextendoFriends.UNBLOCK, x.pid, null)), again))), PUi.wrap());
+                r.addView(PUi.button(a, NextendoTextUi.get(a, NextendoText.UNBLOCK), PUi.Kind.TONAL, Feel.button(v -> onConfirm(a, body, NextendoTextUi.unblockTitle(a, n), null, NextendoTextUi.get(a, NextendoText.UNBLOCK), false, acct -> NextendoFriends.act(acct, uid, NextendoFriends.UNBLOCK, x.pid, new Confirmed(NextendoFriends.UNBLOCK, x.pid, null)), again))), PUi.wrap());
                 card.addView(r, PUi.fill());
             }
             PUi.add(body, card, 6);
@@ -238,14 +238,14 @@ final class FriendsPage {
     private static void friend(Activity a, LinearLayout body, String uid, NextendoFriends.Person x, Runnable again) {
         String n = x.shown();
         boolean fav = !x.favorite;
-        String[] items = {fav ? NextendoText.MAKE_FAVORITE : NextendoText.NOT_FAVORITE, NextendoText.REMOVE_FRIEND, NextendoText.BLOCK};
+        String[] items = {fav ? NextendoTextUi.get(a, NextendoText.MAKE_FAVORITE) : NextendoTextUi.get(a, NextendoText.NOT_FAVORITE), NextendoTextUi.get(a, NextendoText.REMOVE_FRIEND), NextendoTextUi.get(a, NextendoText.BLOCK)};
         String[] icons = {fav ? "star" : "star_off", "trash", "block"};
         AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(n).setAdapter(menu(a, items, icons), (dd, w) -> {
             Feel.picked(dd);
             dd.dismiss();   // the menu goes before its question opens: one dialog at a time (show) would drop the question otherwise
-            if (w == 0) onConfirm(a, body, NextendoText.favoriteTitle(n, fav), null, items[0], false, acct -> NextendoFriends.favorite(acct, uid, x.pid, fav, new Confirmed(NextendoFriends.FAVORITE, x.pid, fav)), again);
-            else if (w == 1) onConfirm(a, body, NextendoText.removeTitle(n), NextendoText.removeText(n), NextendoText.REMOVE_FRIEND, true, acct -> NextendoFriends.act(acct, uid, NextendoFriends.REMOVE, x.pid, new Confirmed(NextendoFriends.REMOVE, x.pid, null)), again);
-            else onConfirm(a, body, NextendoText.blockTitle(n), NextendoText.blockText(n), NextendoText.BLOCK, true, acct -> NextendoFriends.act(acct, uid, NextendoFriends.BLOCK, x.pid, new Confirmed(NextendoFriends.BLOCK, x.pid, null)), again);
+            if (w == 0) onConfirm(a, body, NextendoTextUi.favoriteTitle(a, n, fav), null, items[0], false, acct -> NextendoFriends.favorite(acct, uid, x.pid, fav, new Confirmed(NextendoFriends.FAVORITE, x.pid, fav)), again);
+            else if (w == 1) onConfirm(a, body, NextendoTextUi.removeTitle(a, n), NextendoTextUi.removeText(a, n), NextendoTextUi.get(a, NextendoText.REMOVE_FRIEND), true, acct -> NextendoFriends.act(acct, uid, NextendoFriends.REMOVE, x.pid, new Confirmed(NextendoFriends.REMOVE, x.pid, null)), again);
+            else onConfirm(a, body, NextendoTextUi.blockTitle(a, n), NextendoTextUi.blockText(a, n), NextendoTextUi.get(a, NextendoText.BLOCK), true, acct -> NextendoFriends.act(acct, uid, NextendoFriends.BLOCK, x.pid, new Confirmed(NextendoFriends.BLOCK, x.pid, null)), again);
         }).setNegativeButton(a.getString(R.string.common_cancel), null).create();
         show(d);
     }
@@ -256,18 +256,18 @@ final class FriendsPage {
         f.setSingleLine(true);
         f.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         f.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        f.setHint(NextendoText.FRIEND_CODE_HINT);
-        f.setContentDescription(NextendoText.FRIEND_CODE);
+        f.setHint(NextendoTextUi.get(a, NextendoText.FRIEND_CODE_HINT));
+        f.setContentDescription(NextendoTextUi.get(a, NextendoText.FRIEND_CODE));
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.addView(f);
-        PUi.add(box, PUi.small(a, NextendoText.FRIEND_CODE_LINE), 8);
-        AlertDialog d = PUi.sheet(a, NextendoText.ADD_FRIEND, box).setPositiveButton(NextendoText.CONTINUE, null).setNegativeButton(a.getString(R.string.common_cancel), null).create();
+        PUi.add(box, PUi.small(a, NextendoTextUi.get(a, NextendoText.FRIEND_CODE_LINE)), 8);
+        AlertDialog d = PUi.sheet(a, NextendoTextUi.get(a, NextendoText.ADD_FRIEND), box).setPositiveButton(NextendoTextUi.get(a, NextendoText.CONTINUE), null).setNegativeButton(a.getString(R.string.common_cancel), null).create();
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(Feel.button(v -> {   // its own press: a wrong code keeps the dialog and the text
             String code = friendCode(f.getText().toString());
-            if (code == null) { Feel.refused(a); Toasts.makeText(a, NextendoText.CODE_FORM, Toast.LENGTH_LONG).show(); return; }
+            if (code == null) { Feel.refused(a); Toasts.makeText(a, NextendoTextUi.get(a, NextendoText.CODE_FORM), Toast.LENGTH_LONG).show(); return; }
             d.dismiss();
-            onConfirm(a, body, NextendoText.sendTitle(code), null, NextendoText.SEND_REQUEST, false, NextendoText.TROUBLE_REQUEST, acct -> NextendoFriends.send(acct, uid, code, new Confirmed(NextendoFriends.SEND, 0, code)), again);
+            onConfirm(a, body, NextendoTextUi.sendTitle(a, code), null, NextendoTextUi.get(a, NextendoText.SEND_REQUEST), false, NextendoText.TROUBLE_REQUEST, acct -> NextendoFriends.send(acct, uid, code, new Confirmed(NextendoFriends.SEND, 0, code)), again);
         })));
         f.setOnEditorActionListener((v, action, e) -> {   // the keyboard's Done (or Enter) is Continue
             boolean enter = e != null && e.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER && e.getAction() == android.view.KeyEvent.ACTION_DOWN;
@@ -321,7 +321,7 @@ final class FriendsPage {
             Log.i(TAG, "a change on Nextendo: " + r.outcome + " (HTTP " + r.code() + ")");   // never Nextendo's word: it may repeat what the player typed
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed()) return;
-                if (!r.ok()) Toasts.makeText(a, NextendoText.trouble(r.outcome.name(), r.code(), kind), Toast.LENGTH_LONG).show();
+                if (!r.ok()) Toasts.makeText(a, NextendoTextUi.trouble(a, r.outcome.name(), r.code(), kind), Toast.LENGTH_LONG).show();
                 done.accept(r.ok());
             });
         }, "pn-online-change").start();
@@ -332,9 +332,9 @@ final class FriendsPage {
     /** 2 playing, 1 online, 0 offline */
     private static int status(NextendoFriends.Person x) { return x.presence == null ? 0 : x.presence.status; }
 
-    private static String line(NextendoFriends.Person x) {
-        if (status(x) == 2) return NextendoText.playing(x.presence.game);
-        return status(x) == 1 ? NextendoText.ONLINE_NOW : NextendoText.OFFLINE_NOW;
+    private static String line(Context c, NextendoFriends.Person x) {
+        if (status(x) == 2) return NextendoTextUi.playing(c, x.presence.game);
+        return NextendoTextUi.get(c, status(x) == 1 ? NextendoText.ONLINE_NOW : NextendoText.OFFLINE_NOW);
     }
 
     /** A player's row: their initial in a circle, the name, one line under it (or none); buttons or a chip go after */
@@ -379,8 +379,8 @@ final class FriendsPage {
         wl.leftMargin = PUi.dp(c, 12);
         wl.rightMargin = PUi.dp(c, 8);
         r.addView(words, wl);
-        String said = x.favorite ? n + ", " + NextendoText.FAVORITE : n;
-        r.setContentDescription(line == null ? said : a.getString(R.string.settings_sentence_pair, said, line));
+        String said = x.favorite ? n + ", " + NextendoTextUi.get(c, NextendoText.FAVORITE) : n;
+        r.setContentDescription(line == null ? said : c.getString(R.string.settings_sentence_pair, said, line));
         return r;
     }
 }

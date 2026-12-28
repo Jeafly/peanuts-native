@@ -2090,7 +2090,7 @@ public final class Library {
         for (int i = 0; i < LibrarySort.MODES.length; i++) {
             android.widget.RadioButton rb = new android.widget.RadioButton(a);
             rb.setId(View.generateViewId());
-            rb.setText(LibrarySort.HINTS[i] == null ? LibrarySort.LABELS[i] : PUi.joined(LibrarySort.LABELS[i], LibrarySort.HINTS[i]));
+            rb.setText(LibrarySort.hint(a, i) == null ? LibrarySort.label(a, i) : PUi.joined(LibrarySort.label(a, i), LibrarySort.hint(a, i)));
             rb.setMinHeight(PUi.dp(a, 48));
             rb.setTag(LibrarySort.MODES[i]);
             g.addView(rb);

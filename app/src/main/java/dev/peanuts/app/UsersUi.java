@@ -1,5 +1,7 @@
 package dev.peanuts.app;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.text.InputType;
 import android.widget.EditText;
@@ -38,8 +40,7 @@ final class UsersUi {
         new dev.peanuts.ui.Sheet(a).setTitle(u.name).setItems(items, (d, w) -> {
             if (w == 0) name(a, a.getString(R.string.local_rename), u.name, n -> { Users.rename(a, u.uid, n); changed.run(); dialog(a, changed); });
             else if (w == 1) { if (!isDef) Users.setDefault(a, u.uid); changed.run(); dialog(a, changed); }
-            else Ui.confirmDanger(a, a.getString(R.string.amiibo_remove_ask, u.name), "Games no longer offer this user. Its saves stay on the phone (each game's save folder with _user_" + u.uid.substring(0, 8)
-                    + "… at the end), and come back if the user is added again with the same ID, which a new user never has.", a.getString(R.string.cheats_remove), () -> { Users.remove(a, u.uid); changed.run(); dialog(a, changed); });
+            else Ui.confirmDanger(a, a.getString(R.string.amiibo_remove_ask, u.name), a.getString(R.string.users_ui_remove_text, u.uid.substring(0, 8)), a.getString(R.string.cheats_remove), () -> { Users.remove(a, u.uid); changed.run(); dialog(a, changed); });
         }).setNegativeButton(a.getString(R.string.common_back), (d, w) -> dialog(a, changed)).show();
     }
 

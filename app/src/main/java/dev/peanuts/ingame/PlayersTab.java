@@ -432,7 +432,7 @@ public final class PlayersTab extends LinearLayout {
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         hl.leftMargin = Look.dp(c, 12);
         card.addView(hint, hl);
-        StringBuilder spelled = new StringBuilder("Room code");
+        StringBuilder spelled = new StringBuilder(c.getString(R.string.local_room_code));
         for (char ch : code.toCharArray()) spelled.append(' ').append(ch);   // read out one character at a time
         card.setContentDescription(LocalTextUi.sentence(c, spelled.toString(), LocalTextUi.get(c, LocalText.CODE_FOR)));
         card.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);

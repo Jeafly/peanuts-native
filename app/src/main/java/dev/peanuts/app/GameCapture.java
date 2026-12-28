@@ -1,6 +1,7 @@
 package dev.peanuts.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.ContentValues;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
@@ -117,6 +118,21 @@ final class GameCapture {
 
     private static void done(Activity a, boolean ok, java.util.function.Consumer<Boolean> told) {
         if (told != null) { told.accept(ok); return; }   // the menu's row says it
-        dev.peanuts.ui.Toasts.makeText(a, ok ? "Picture saved" : "The picture was not saved. Try again.", Toast.LENGTH_SHORT).show();   // the theme's note, as every screen
+        dev.peanuts.ui.Toasts.makeText(a, a.getString(ok ? R.string.game_capture_picture_saved : R.string.game_capture_picture_not_saved), Toast.LENGTH_SHORT).show();   // the theme's note, as every screen
+    }
+}
+
+/**
+ * Display text for SkipNotice's canonical English notices. SkipNotice.java stays plain Java for its JVM test, so the
+ * localized resources live here, in the same package; GameActivity's skipShow still calls the canonical text and is
+ * to switch to this.
+ */
+final class SkipNoticeText {
+    private SkipNoticeText() {}
+
+    static String text(Context c, String status, int percent, String driver) {
+        if (SkipNotice.noMesh(status)) return c.getString(R.string.skip_notice_no_mesh, percent);
+        String d = driver == null || driver.isEmpty() ? c.getString(R.string.game_settings_system) : driver;
+        return c.getString(R.string.skip_notice_driver, percent, d);
     }
 }

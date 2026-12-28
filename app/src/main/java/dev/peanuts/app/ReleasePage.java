@@ -52,8 +52,8 @@ final class ReleasePage {
 
         content.addView(Ui.header(a, Ui.back(a, v -> close.run()), a.getString(R.string.release_page_update_available), a.getString(R.string.app_name) + " " + UpdateCheck.text(u.version), null));   // the app's own name on its update page
         LinearLayout head = Ui.add(content, Ui.card(a), 8);
-        head.addView(Ui.heading(a, "Version " + UpdateCheck.text(u.version) + " is available"));
-        Ui.add(head, Ui.body(a, "You have " + have + ". Install over it: saves, packs and settings are kept."), 4);
+        head.addView(Ui.heading(a, a.getString(R.string.release_page_version_available, UpdateCheck.text(u.version))));
+        Ui.add(head, Ui.body(a, a.getString(R.string.release_page_you_have, have)), 4);
         Ui.add(head, Ui.small(a, u.apk.name + " · " + UpdateCheck.mb(u.apk.size) + " · from " + u.release.source.name), 8);
 
         List<ReleaseNotes.Block> blocks = ReleaseNotes.parse(u.release.body);
@@ -119,7 +119,7 @@ final class ReleasePage {
 
     private static void picture(Activity a, LinearLayout card, ReleaseNotes.Block b, UpdateCheck.Source source) {
         String alt = b.text.isEmpty() ? null : b.text;
-        TextView hold = Ui.small(a, alt != null ? alt : "Loading picture…");
+        TextView hold = Ui.small(a, alt != null ? alt : a.getString(R.string.release_page_loading_picture));
         hold.setGravity(Gravity.CENTER);
         hold.setMinHeight(Ui.dp(a, 96));
         hold.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
@@ -156,7 +156,7 @@ final class ReleasePage {
         ImageView v = new ImageView(a);
         v.setImageBitmap(pic.bitmap);
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        v.setContentDescription(alt != null ? alt : "Picture from the release notes");
+        v.setContentDescription(alt != null ? alt : a.getString(R.string.release_page_picture_alt));
         float r = Ui.dp(a, 12);
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), r); }

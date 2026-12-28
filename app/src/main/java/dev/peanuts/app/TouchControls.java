@@ -1067,7 +1067,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     /** Colors (the editor's button): the presets and the saved designs, the one picked used at once for every game; a custom design is made in Settings */
     private void colorsDialog() {
         if (!(getContext() instanceof Activity)) return;
-        List<String> names = new ArrayList<>(Arrays.asList(Colors.NAMES));
+        List<String> names = new ArrayList<>(Arrays.asList(TouchColors.presetNames(getContext())));
         List<ControlsDoc.Look> looks = new ArrayList<>();
         for (String p : Colors.PRESETS) looks.add(Colors.preset(p));
         for (java.util.Map.Entry<String, ControlsDoc.Look> e : Colors.readDesigns(prefs().getString("designs", null)).entrySet()) { names.add(e.getKey()); looks.add(e.getValue()); }

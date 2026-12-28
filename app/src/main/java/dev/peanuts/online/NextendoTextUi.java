@@ -332,4 +332,137 @@ public final class NextendoTextUi {
     public static String sentence(Context c, String first, String second) {
         return second == null || second.isEmpty() ? first : c.getString(R.string.settings_sentence_pair, first, second);
     }
+
+    // ---- Dynamic sentences (NextendoText's plain-Java builders, localized) ----
+
+    public static String connected(Context c, String username) {
+        return username == null || username.isEmpty() ? c.getString(R.string.online_connected_default)
+                : c.getString(R.string.online_connected_prefix) + username;
+    }
+
+    public static String expired(Context c, String username) {
+        return connected(c, username) + c.getString(R.string.online_expired_suffix);
+    }
+
+    public static String refused(Context c, OnlineStatus.Reason r) {
+        if (r == null) return null;
+        switch (r) {
+            case APP_SUSPENDED: return c.getString(R.string.online_refused_app_suspended);
+            case APP_BLOCKED: return c.getString(R.string.online_refused_app_blocked);
+            case EMAIL_NOT_VERIFIED: return c.getString(R.string.online_refused_email_not_verified);
+            case DISCORD_NOT_LINKED: return c.getString(R.string.online_refused_discord_not_linked);
+            case ACCOUNT_SUSPENDED: return c.getString(R.string.online_refused_account_suspended);
+            case ACCOUNT_CLOSED: return c.getString(R.string.online_refused_account_closed);
+            case ACCOUNT_UNKNOWN: return c.getString(R.string.online_refused_account_unknown);
+            case ONLINE_ELSEWHERE: return c.getString(R.string.online_refused_online_elsewhere);
+            case ACCOUNT_REFUSED: return c.getString(R.string.online_refused_account_refused);
+            default: return null;
+        }
+    }
+
+    public static String accountOf(Context c, String name) { return c.getString(R.string.online_account_of, name); }
+
+    public static String flagHelp(Context c, String name) { return c.getString(R.string.online_flag_help, name); }
+
+    public static String onNextendoLine(Context c, String account) {
+        return account == null || account.isEmpty() ? c.getString(R.string.online_conn_connected_pill)
+                : c.getString(R.string.online_on_nextendo_line, account);
+    }
+
+    public static String disconnectTitle(Context c, String account, String name) {
+        return c.getString(R.string.online_disconnect_title, account == null || account.isEmpty() ? "Nextendo" : account, name);
+    }
+
+    public static String disconnectText(Context c, String name, boolean shared) {
+        return c.getString(shared ? R.string.online_disconnect_text_shared : R.string.online_disconnect_text_single, name);
+    }
+
+    public static String askTitle(Context c, String name) { return c.getString(R.string.online_ask_title, name); }
+
+    public static String askText(Context c, String name) { return c.getString(R.string.online_ask_text, name); }
+
+    public static String playing(Context c, String game) {
+        return game == null || game.isEmpty() ? c.getString(R.string.online_playing) : c.getString(R.string.online_playing_game, game);
+    }
+
+    public static String yourCode(Context c, String code) { return c.getString(R.string.online_your_code, code); }
+
+    public static String sendTitle(Context c, String code) { return c.getString(R.string.online_send_title, code); }
+
+    public static String acceptTitle(Context c, String name) { return c.getString(R.string.online_accept_title, name); }
+
+    public static String declineTitle(Context c, String name) { return c.getString(R.string.online_decline_title, name); }
+
+    public static String unblockTitle(Context c, String name) { return c.getString(R.string.online_unblock_title, name); }
+
+    public static String favoriteTitle(Context c, String name, boolean on) {
+        return c.getString(on ? R.string.online_favorite_title_on : R.string.online_favorite_title_off, name);
+    }
+
+    public static String removeTitle(Context c, String name) { return c.getString(R.string.online_remove_title, name); }
+
+    public static String removeText(Context c, String name) { return c.getString(R.string.online_remove_text, name); }
+
+    public static String blockTitle(Context c, String name) { return c.getString(R.string.online_block_title, name); }
+
+    public static String blockText(Context c, String name) { return c.getString(R.string.online_block_text, name); }
+
+    public static String profileFlagTitle(Context c, String country) { return c.getString(R.string.online_profile_flag_title, country); }
+
+    public static String profileFlagDone(Context c, String country) { return c.getString(R.string.online_profile_flag_done, country); }
+
+    public static String playedLine(Context c, long seconds, String when) {
+        long h = seconds / 3600;
+        String hours = h < 1 ? c.getString(R.string.online_played_under_hour)
+                : h == 1 ? c.getString(R.string.online_played_one_hour) : c.getString(R.string.online_played_hours, h);
+        return when == null ? hours : hours + c.getString(R.string.online_played_last, when);
+    }
+
+    public static String lastPlayed(Context c, long days, String date) {
+        return days <= 0 ? c.getString(R.string.online_last_today)
+                : days == 1 ? c.getString(R.string.online_last_yesterday)
+                : days < 7 ? c.getString(R.string.online_last_days_ago, days) : c.getString(R.string.online_last_on, date);
+    }
+
+    public static String trouble(Context c, String outcome, int code, int kind) {
+        switch (outcome) {
+            case "NETWORK": case "UNAVAILABLE": return c.getString(R.string.online_trouble_network);
+            case "WAITING": return c.getString(R.string.online_trouble_waiting);
+            case "NOT_GRANTED": return c.getString(R.string.online_trouble_not_granted);
+            case "SIGNED_OUT": case "SIGN_IN_AGAIN": return c.getString(R.string.online_trouble_signed_out);
+            case "APP_SUSPENDED": return c.getString(R.string.online_refused_app_suspended);
+            default:
+                if (kind == NextendoText.TROUBLE_REQUEST && code == 404) return c.getString(R.string.online_trouble_code_unknown);
+                if (kind == NextendoText.TROUBLE_REQUEST && code == 400) return c.getString(R.string.online_trouble_own_code);
+                if (kind == NextendoText.TROUBLE_REQUEST && code == 409) return c.getString(R.string.online_trouble_list_full);
+                return c.getString(kind == NextendoText.TROUBLE_LIST ? R.string.online_trouble_list : R.string.online_trouble_change);
+        }
+    }
+
+    public static String connectedNote(Context c, String name, String username) {
+        return c.getString(R.string.online_connected_note, name)
+                + (username == null || username.isEmpty() ? c.getString(R.string.online_connected_note_dot)
+                        : c.getString(R.string.online_connected_note_as, username));
+    }
+
+    public static String flagTitle(Context c, String country) { return c.getString(R.string.online_flag_title, country); }
+
+    public static String failTitle(Context c, String name) { return c.getString(R.string.online_fail_title, name); }
+
+    public static String failLine(Context c, String why) {
+        String w = why == null ? "" : why;
+        if (w.equals("timeout")) return c.getString(R.string.online_fail_timeout);
+        if (w.startsWith("no_game_token")) {
+            String line = null;
+            try { line = refused(c, OnlineStatus.Reason.valueOf(w.substring(w.indexOf(':') + 1))); } catch (IllegalArgumentException e) { /* no reason of Nextendo's */ }
+            return line != null ? line : c.getString(R.string.online_fail_no_game_token);
+        }
+        if (w.equals("wait")) return c.getString(R.string.online_fail_wait);
+        if (w.equals("busy")) return c.getString(R.string.online_fail_busy);
+        if (w.equals("denied") || w.equals("mismatch") || w.equals("no_tokens")) return c.getString(R.string.online_fail_denied);
+        if (w.equals("no_application")) return c.getString(R.string.online_no_application);
+        return c.getString(R.string.online_fail_other);
+    }
+
+    public static String intro(Context c, String game) { return c.getString(R.string.online_intro, game); }
 }

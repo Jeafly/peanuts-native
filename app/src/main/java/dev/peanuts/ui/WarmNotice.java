@@ -16,8 +16,13 @@ public final class WarmNotice {
     /** Whether to keep asking: -1 is a host without the entry point */
     public static boolean poll(int waiting) { return waiting >= 0; }
 
-    /** The notice for that many pipelines still waiting */
+    /** The notice for that many pipelines still waiting (the canonical English; the screen shows text(Context, int)) */
     public static String text(int waiting) {
         return "Preparing graphics: " + waiting + (waiting == 1 ? " pipeline" : " pipelines") + " left. Parts of the picture may be missing until they are ready (first run only).";
+    }
+
+    /** The notice as the player reads it, in their language */
+    public static String text(android.content.Context c, int waiting) {
+        return c.getString(dev.peanuts.app.R.string.warm_notice_preparing_graphics, waiting);
     }
 }

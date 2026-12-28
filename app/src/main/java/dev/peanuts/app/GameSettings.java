@@ -1,6 +1,7 @@
 package dev.peanuts.app;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -177,20 +178,20 @@ final class GameSettings {
         Section picture = new Section(a, "picture", "🖼️", a.getString(R.string.game_settings_section_picture)), speed = new Section(a, "speed", "⏱️", a.getString(R.string.game_settings_section_speed)),
                 options = new Section(a, "options", "🌿", a.getString(R.string.game_settings_section_options)), controls = new Section(a, "controls", "🕹️", a.getString(R.string.game_settings_section_controls)),
                 advanced = new Section(a, "advanced", "🧪", a.getString(R.string.game_settings_section_advanced));
-        picture.info = "The in-game panel changes the upscaler and the window while the game runs; the rest applies at the next start.";
-        speed.info = "The in-game panel changes the frame rate cap, Hold 60 fps, Full game speed and frame generation while the game runs.";
+        picture.info = a.getString(R.string.game_settings_picture_info);
+        speed.info = a.getString(R.string.game_settings_speed_info);
         Profile prof = Profile.of(id);
-        if (prof == null || prof.options.stream().noneMatch(o -> o.live)) options.info = "These apply at the next start.";
-        advanced.info = "For testing and troubleshooting.";
+        if (prof == null || prof.options.stream().noneMatch(o -> o.live)) options.info = a.getString(R.string.game_settings_apply_next_start);
+        advanced.info = a.getString(R.string.game_settings_testing_info);
 
         // ---- Picture ----
         List<ResPresets.Preset> rps = ResPresets.presets(prof);
         boolean simple = Prefs.simpleRes(a, id);   // a game with Resolution presets and the tester rows off (Settings › Help): Resolution's choices alone, no Advanced, Upscaler or Dynamic resolution
         if (!rps.isEmpty()) {   // a profile with res_preset rows: one Resolution (window and 3D scene together, ResPresets); Advanced shows the two settings apart
             String rc = Prefs.resolutionChoice(a, id);
-            picture.add(track(recRows, Recommend.RES_PRESET, prepared(new Ui.Setting(a, "🖼️", a.getString(R.string.home_resolution), v -> presets(a, g, again)), presetValue(a, g, rps, rc, simple)).note(ResPresets.NOTE).chevron(a)));
+            picture.add(track(recRows, Recommend.RES_PRESET, prepared(new Ui.Setting(a, "🖼️", a.getString(R.string.home_resolution), v -> presets(a, g, again)), presetValue(a, g, rps, rc, simple)).note(presetNote(a)).chevron(a)));
             if (ResPresets.ADVANCED.equals(rc) && !simple) {
-                if (prof.hasResolution()) picture.add(new Ui.Setting(a, "🪟", "Window", v -> resolution(a, g, again)).value(windowLabel(a, id)).chevron(a).sub());
+                if (prof.hasResolution()) picture.add(new Ui.Setting(a, "🪟", a.getString(R.string.game_settings_window), v -> resolution(a, g, again)).value(windowLabel(a, id)).chevron(a).sub());
                 if (!SceneRes.presets(prof).isEmpty())
                     picture.add(prepared(new Ui.Setting(a, "🎬", a.getString(R.string.game_area_3d_scene), v -> scene(a, g, again)), sceneValue(a, g, SceneRes.presets(prof))).chevron(a).sub());
             }
@@ -205,18 +206,18 @@ final class GameSettings {
         if (simple) {   // the Upscaler stays as stored (GameActivity reads the preference); only testers change it for a game with Resolution presets
         } else if (Prefs.dlssGame(id)) {   // a game on the DLSS stand-in (game.tsv dlss_standin): its Upscaler is the stand-in (GSR2's sliders under GSR 2, the sharpness under FSR 1)
             int dm = GameUpscaler.dlssMode(a, id);
-            picture.add(track(recRows, Recommend.UPSCALER, new Ui.Setting(a, "🔍", a.getString(R.string.home_upscaler), v -> dlssMode(a, g, again)).value(shortName(DlssTune.MODE_NAMES[dm])).chevron(a)));
+            picture.add(track(recRows, Recommend.UPSCALER, new Ui.Setting(a, "🔍", a.getString(R.string.home_upscaler), v -> dlssMode(a, g, again)).value(shortName(dlssModes(a)[dm])).chevron(a)));
             if (DlssTune.showsClarity(dm))
-                picture.add(new Ui.Setting(a, "🌀", a.getString(R.string.game_settings_motion_clarity), v -> clarity(a, g, again)).value(dflt(GameUpscaler.ownClarity(a, id), DlssTune.clarityName(GameUpscaler.clarity(a, id)))).chevron(a).sub());
+                picture.add(new Ui.Setting(a, "🌀", a.getString(R.string.game_settings_motion_clarity), v -> clarity(a, g, again)).value(dflt(GameUpscaler.ownClarity(a, id), clarityName(a, GameUpscaler.clarity(a, id)))).chevron(a).sub());
             if (DlssTune.showsSharp(dm))
-                picture.add(new Ui.Setting(a, "✨", DlssTune.sharpTitle(dm), v -> dlssSharp(a, g, again)).value(dflt(GameUpscaler.ownDlssSharp(a, id), DlssTune.sharpName(GameUpscaler.dlssSharp(a, id)))).chevron(a).sub());
+                picture.add(new Ui.Setting(a, "✨", dlssSharpTitle(a, dm), v -> dlssSharp(a, g, again)).value(dflt(GameUpscaler.ownDlssSharp(a, id), dlssSharpName(a, GameUpscaler.dlssSharp(a, id)))).chevron(a).sub());
         } else {
-            picture.add(track(recRows, Recommend.UPSCALER, new Ui.Setting(a, "🔍", a.getString(R.string.home_upscaler), v -> upscaler(a, g, again)).value(shortName(GameUpscaler.MODES[GameUpscaler.mode(a, id)])).chevron(a)));
+            picture.add(track(recRows, Recommend.UPSCALER, new Ui.Setting(a, "🔍", a.getString(R.string.home_upscaler), v -> upscaler(a, g, again)).value(shortName(GameUpscaler.modeName(a, GameUpscaler.mode(a, id)))).chevron(a)));
             if (GameUpscaler.mode(a, id) == GameUpscaler.MODE_FSR)   // only with FSR 1 chosen
-                picture.add(new Ui.Setting(a, "✨", a.getString(R.string.home_fsr_sharpness), v -> sharpness(a, g, again)).value(dflt(GameUpscaler.ownSharp(a, id), GameUpscaler.sharpName(a, id))).chevron(a).sub());
+                picture.add(new Ui.Setting(a, "✨", a.getString(R.string.home_fsr_sharpness), v -> sharpness(a, g, again)).value(dflt(GameUpscaler.ownSharp(a, id), sharpName(a, GameUpscaler.sharp(a, id)))).chevron(a).sub());
         }
         picture.add(new Ui.Setting(a, "📺", a.getString(R.string.home_section_display), v -> display(a, g, again)).value(displayLabel(a, g)).chevron(a));   // displayLabel (Fill; the opened card's, #701 review)
-        picture.add(new Ui.Setting(a, "📼", a.getString(R.string.home_crt_filter), v -> crt(a, g, again)).value(CrtFilter.label(CrtFilter.mode(a, id))).chevron(a));   // CrtFilter
+        picture.add(new Ui.Setting(a, "📼", a.getString(R.string.home_crt_filter), v -> crt(a, g, again)).value(CrtFilter.label(a, CrtFilter.mode(a, id))).chevron(a));   // CrtFilter
         if (!aspects(prof).isEmpty())   // a profile with a native aspect mod (game.tsv variant rows labelled w:h)
             picture.add(new Ui.Setting(a, "🔳", a.getString(R.string.game_settings_aspect_ratio), v -> aspect(a, g, again)).value(aspectLabel(a, id)).chevron(a));
 
@@ -235,7 +236,7 @@ final class GameSettings {
             speed.add(full);
         }
         if (Prefs.drsGame(id) && !simple)   // the host's dynamic resolution slider: testers only for a game with Resolution presets (Quality is the game's own dynamic resolution)
-            speed.add(track(recRows, Recommend.DRS, new Ui.Setting(a, "📏", a.getString(R.string.home_dynamic_resolution), v -> drs(a, g, again)).value(drsValue(Prefs.drs(a, id))).chevron(a)));
+            speed.add(track(recRows, Recommend.DRS, new Ui.Setting(a, "📏", a.getString(R.string.home_dynamic_resolution), v -> drs(a, g, again)).value(drsValue(a, Prefs.drs(a, id))).chevron(a)));
         if (BuildConfig.NX_LSFG)   // the generator for this game (Lsfg.choice), a list as the Upscaler's; its target, multiplier and motion estimation stay Settings' for every game
             speed.add(new Ui.Setting(a, "✨", a.getString(R.string.home_frame_generation), v -> frameGen(a, g, again)).value(Lsfg.summary(a, id)).chevron(a));
         speed.add(track(recRows, Recommend.DRIVER, new Ui.Setting(a, "🎮", a.getString(R.string.home_gpu_driver), v -> dev.peanuts.ui.DriverActivity.openForGame(a, g.titleId, g.name)).value(driverShort(a, id)).chevron(a)));   // the full GPU driver page, scoped to this game
@@ -487,13 +488,82 @@ final class GameSettings {
     }
 
     /** Dynamic resolution's value: Off, or the range the render size moves in (Prefs.DRS_NAMES: the lowest size, as % of the window; always up to 100 %) */
-    static String drsValue(int i) { return i <= 0 ? "Off" : "Between " + Prefs.DRS_NAMES[i] + " and 100% of the window"; }
+    static String drsValue(Context c, int i) { return i <= 0 ? c.getString(R.string.kit_page_off) : c.getString(R.string.game_settings_drs_between, Prefs.DRS_NAMES[i]); }
 
     /** A list's choice without its explanation in brackets, as a row's value ("FSR 1 (sharp, fast)" reads "FSR 1"); the list shows it whole */
-    static String shortName(String s) { int i = s.indexOf(" ("); return i > 0 ? s.substring(0, i) : s; }
+    static String shortName(String s) { int i = s.indexOf(" ("); int j = s.indexOf("（"); if (j > 0 && (i < 0 || j < i)) i = j; return i > 0 ? s.substring(0, i) : s; }
+
+    // Display names for the canonical tables (GameUpscaler, DlssTune, ResPresets stay pure Java / English for stored indices and matching);
+    // MainActivity and SidePanel share these. A few short label sets share one packed resource, split on '|' in canonical order.
+    private static String[] packed(Context c, int res) { return c.getString(res).split("\\|", -1); }
+
+    static String[] upscalerModes(Context c) {
+        String[] n = new String[GameUpscaler.MODES.length];
+        for (int i = 0; i < n.length; i++) n[i] = GameUpscaler.modeName(c, i);
+        return n;
+    }
+
+    /** FSR sharpness names (GameUpscaler.SHARP_NAMES: Off, Softer, Soft, Default, Max) */
+    static String[] sharpNames(Context c) {
+        return new String[] {c.getString(R.string.kit_page_off), c.getString(R.string.game_settings_slider_softer),
+                packed(c, R.string.game_settings_sharp_labels)[0], c.getString(R.string.home_cap_default), maxLabel(c)};
+    }
+    static String sharpName(Context c, float s) { return sharpNames(c)[GameUpscaler.sharpIndex(s)]; }
+    static String maxLabel(Context c) { return packed(c, R.string.game_settings_sharp_labels)[1]; }
+
+    /** The DLSS stand-in's modes (DlssTune.MODE_NAMES); Bilinear reuses the upscaler's identical label */
+    static String[] dlssModes(Context c) {
+        String[] m = packed(c, R.string.game_settings_dlss_mode_names);
+        return new String[] {m[0], m[1], c.getString(R.string.game_upscaler_mode_bilinear), m[2]};
+    }
+
+    /** Motion clarity steps (DlssTune.CLARITY_NAMES with its flicker note on the last) */
+    static String[] clarityNames(Context c) {
+        String[] m = packed(c, R.string.game_settings_clarity_names);
+        return new String[] {m[0], c.getString(R.string.game_settings_clarity_steady), m[1],
+                c.getString(R.string.game_settings_clarity_clear), m[2]};
+    }
+    static String clarityName(Context c, int i) { return clarityNames(c)[DlssTune.clamp(i, DlssTune.CLARITY_NAMES.length, DlssTune.CLARITY_DEFAULT)]; }
+
+    /** DlssTune.sharpTitle: FSR sharpness / Sharpness / Temporal sharpness */
+    static String dlssSharpTitle(Context c, int mode) {
+        int m = DlssTune.clamp(mode, DlssTune.MODE_NAMES.length, DlssTune.MODE_DEFAULT);
+        return m == DlssTune.MODE_FSR1 ? c.getString(R.string.home_fsr_sharpness) : packed(c, R.string.game_settings_sharp_labels)[m == DlssTune.MODE_FSR3 ? 2 : 3];
+    }
+    static String dlssSharpName(Context c, int i) { int j = DlssTune.clamp(i, DlssTune.SHARPS.length, DlssTune.SHARP_DEFAULT); return DlssTune.SHARPS[j] == 0 ? c.getString(R.string.kit_page_off) : DlssTune.sharpName(j); }
+    static String[] dlssSharpNames(Context c) {
+        String[] n = new String[DlssTune.SHARPS.length];
+        for (int i = 0; i < n.length; i++) n[i] = dlssSharpName(c, i);
+        return n;
+    }
+
+    /** ResPresets.NOTE as shown */
+    static String presetNote(Context c) { return c.getString(R.string.game_settings_preset_note); }
+
+    /** ResPresets.Preset.detail as shown: "window 1280x720 \u00b7 3D about 960x540" */
+    static String presetDetail(Context c, ResPresets.Preset p) {
+        String[] part = packed(c, R.string.game_settings_preset_detail_parts);
+        String size = Math.round(p.outW * p.scale()) + "x" + p.height;
+        String sceneSize = (p.measured ? "" : part[3] + " ") + size;
+        String w = p.window.equals("original") ? part[0] : p.window;
+        String scene = !p.overlay() ? part[1] : p.mode.equals("floor") ? part[2] + " " + sceneSize : sceneSize;
+        return c.getString(R.string.game_settings_preset_detail, w, scene);
+    }
+
+    /** ResPresets.label as shown, or Advanced */
+    static String presetLabel(Context c, List<ResPresets.Preset> ps, String choice) {
+        ResPresets.Preset p = ResPresets.of(ps, choice);
+        return p != null ? p.label + " \u00b7 " + presetDetail(c, p) : c.getString(R.string.ingame_resolution_advanced);
+    }
+
+    /** ResPresets.itemText as shown */
+    static String presetItemText(Context c, ResPresets.Preset p, boolean dflt, boolean recommended) {
+        String[] tag = packed(c, R.string.game_settings_preset_tags);
+        return p.label + (recommended ? " " + tag[0] : dflt ? " " + tag[1] : "") + "\n" + presetDetail(c, p);
+    }
 
     /** The GPU driver row's value: System, or the installed driver's name and version */
-    static String driverShort(MainActivity a, String id) { GpuDriver.Info i = GpuDriver.selected(a, id); return i == null ? "System" : i.label(); }
+    static String driverShort(MainActivity a, String id) { GpuDriver.Info i = GpuDriver.selected(a, id); return i == null ? a.getString(R.string.game_settings_system) : i.label(); }
 
     /** The Performance tab's chip: the GPU (GLES's renderer, GpuGl) and the driver this game starts with (an installed one's name, else the system driver's from the kept facts) */
     static String chipText(MainActivity a, String id) {
@@ -582,12 +652,12 @@ final class GameSettings {
 
     /** Game settings' value of Resolution: the preset in force with its window and 3D scene, Advanced with its two values; and Prepare again when the pack lacks the overlay */
     private static String presetValue(MainActivity a, Game g, List<ResPresets.Preset> ps, String rc, boolean simple) {
-        if (ResPresets.ADVANCED.equals(rc)) return simple ? "Custom setup (window and 3D scene set apart)" : "Advanced: window and 3D scene apart";
+        if (ResPresets.ADVANCED.equals(rc)) return a.getString(simple ? R.string.game_settings_preset_simple : R.string.game_settings_preset_advanced);
         ResPresets.Preset p = ResPresets.of(ps, rc);
         if (p == null) return "";
-        String l = ResPresets.label(ps, rc);
+        String l = presetLabel(a, ps, rc);
         File pd = g.packDir != null ? new File(g.packDir) : null;
-        return !p.overlay() || SceneRes.overlay(packScenes(g), pd, p.id) != null ? l : l + " \u00b7 needs Prepare again";
+        return !p.overlay() || SceneRes.overlay(packScenes(g), pd, p.id) != null ? l : l + a.getString(R.string.game_settings_needs_prepare_suffix);
     }
 
     /**
@@ -604,14 +674,14 @@ final class GameSettings {
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         AlertDialog[] d = new AlertDialog[1];
         boolean simple = Prefs.simpleRes(a, g.titleId);
-        box.text(ResPresets.NOTE + a.getString(R.string.game_settings_presets_note));
+        box.text(presetNote(a) + a.getString(R.string.game_settings_presets_note));
         android.widget.RadioGroup rg = new android.widget.RadioGroup(a);
         for (int k = 0; k <= (simple ? ps.size() - 1 : ps.size()); k++) {   // the tester rows add Advanced after the presets
             android.widget.RadioButton rb = new android.widget.RadioButton(a);
             if (k < ps.size()) {
                 ResPresets.Preset p = ps.get(k);
                 boolean missing = p.overlay() && SceneRes.overlay(rows, pd, p.id) == null;
-                rb.setText(ResPresets.itemText(p, k == 0, p.id.equals(recPreset)) + (missing ? a.getString(R.string.game_settings_needs_prepare_suffix) : ""));
+                rb.setText(presetItemText(a, p, k == 0, p.id.equals(recPreset)) + (missing ? a.getString(R.string.game_settings_needs_prepare_suffix) : ""));
             } else rb.setText(a.getString(R.string.game_settings_advanced_choice));
             rb.setId(k + 1);
             rg.addView(rb);
@@ -635,7 +705,7 @@ final class GameSettings {
         SceneRes.Preset p = SceneRes.of(ps, choice);
         if (p == null || p.arg()) return label;   // game arguments (scene_arg) need nothing from Prepare
         File pd = g.packDir != null ? new File(g.packDir) : null;
-        return SceneRes.overlay(ps, packScenes(g), pd, choice) != null ? label : label + " · needs Prepare again";
+        return SceneRes.overlay(ps, packScenes(g), pd, choice) != null ? label : label + a.getString(R.string.game_settings_needs_prepare_suffix);
     }
 
     /**
@@ -647,7 +717,7 @@ final class GameSettings {
         List<SceneRes.Preset> ps = SceneRes.presets(Profile.of(g.titleId));
         if (ps.isEmpty()) return;
         String[] labels = new String[ps.size() + 1];
-        labels[0] = "Game default (its own dynamic resolution)";
+        labels[0] = a.getString(R.string.game_settings_scene_default);
         for (int k = 0; k < ps.size(); k++) labels[k + 1] = ps.get(k).label;
         SceneRes.Preset cur = SceneRes.of(ps, Prefs.sceneRes(a, g.titleId));
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
@@ -710,7 +780,7 @@ final class GameSettings {
     }
 
     /** The window list's title: Window under a game's Advanced (it has presets), Resolution otherwise */
-    private static String windowTitle(Game g) { return ResPresets.presets(Profile.of(g.titleId)).isEmpty() ? a.getString(R.string.home_resolution) : "Window"; }
+    private static String windowTitle(Context c, Game g) { return c.getString(ResPresets.presets(Profile.of(g.titleId)).isEmpty() ? R.string.home_resolution : R.string.game_settings_window); }
 
     private static void resolution(MainActivity a, Game g, Runnable done) {
         Profile mp = Profile.of(g.titleId);
@@ -870,7 +940,7 @@ final class GameSettings {
         Profile tp = Profile.of(g.titleId);
         int dflt = FrameRateCaps.targetDefault(tp, Prefs.of(a).contains("fps_cap") ? Prefs.fpsCap(a) : null);
         // the profile's own target when the main screen's cap was never set (fps cap audit B3: EA SPORTS FC 27 starts at its 30)
-        labels[0] = rc != null || dflt >= 0 || tp == null ? firstLabel(rc != null ? MainActivity.capLabel(rc) : null, MainActivity.capLabel(Prefs.fpsCap(a))) : "Default (this game's: " + tp.fpsTarget + " fps)";
+        labels[0] = rc != null || dflt >= 0 || tp == null ? firstLabel(a, rc != null ? MainActivity.capLabel(rc) : null, MainActivity.capLabel(Prefs.fpsCap(a))) : "Default (this game's: " + tp.fpsTarget + " fps)";
         labels[1] = MainActivity.capLabel(-1);
         int checked = 0;
         boolean own = Prefs.ownFpsCap(a, g.titleId);
@@ -908,7 +978,7 @@ final class GameSettings {
     static String dflt(boolean own, String v) { return v; }   // a row shows the value alone; the list's first choice says Default (Settings: …)
 
     /** The first choice of a list, which removes the game's own value: "Recommended (x)" where this phone has a recommendation (Prefs.recommended), else "Default (Settings: y)" */
-    private static String firstLabel(String recName, String settingsValue) { return recName != null ? "Recommended (" + recName + ")" : "Default (Settings: " + settingsValue + ")"; }
+    private static String firstLabel(Context c, String recName, String settingsValue) { return recName != null ? c.getString(R.string.game_settings_rec_paren, recName) : c.getString(R.string.game_settings_default_settings_paren, settingsValue); }
     private static String recLabel(String[] names, String[] words, String recommended) { int i = Recommend.index(words, recommended); return i >= 0 && i < names.length ? names[i] : null; }
 
     /** A choice with firstLabel's choice first: picking it removes the game's own value (set(null)) */
@@ -921,13 +991,13 @@ final class GameSettings {
     }
 
     private static void upscaler(MainActivity a, Game g, Runnable done) {   // the Upscaler (GameUpscaler: DM_VK_NDSR and the present's scaling); the in-game panel changes it live
-        choose(a, "Upscaler · " + g.name, GameUpscaler.MODES, firstLabel(recLabel(GameUpscaler.MODES, Recommend.UPSCALERS, Prefs.rec(a, g.titleId, Recommend.UPSCALER)), GameUpscaler.MODES[GameUpscaler.mode(a)]), GameUpscaler.ownMode(a, g.titleId), GameUpscaler.mode(a, g.titleId),
+        choose(a, sheetTitle(a, R.string.home_upscaler, g), upscalerModes(a), firstLabel(a, recLabel(upscalerModes(a), Recommend.UPSCALERS, Prefs.rec(a, g.titleId, Recommend.UPSCALER)), GameUpscaler.modeName(a, GameUpscaler.mode(a))), GameUpscaler.ownMode(a, g.titleId), GameUpscaler.mode(a, g.titleId),
                v -> GameUpscaler.mode(a, g.titleId, v), done);
     }
 
     private static void frameGen(MainActivity a, Game g, Runnable done) {   // the generator (Lsfg.choice: DM_LSFG, DM_FG_BACKEND); the in-game panel changes it live
         int[] o = FrameGenChoice.offered(BuildConfig.NX_ZEROFG);
-        choose(a, "Frame generation \u00B7 " + g.name, FrameGenChoice.labels(BuildConfig.NX_ZEROFG), firstLabel(null, FrameGenChoice.name(Lsfg.choice(a))), Lsfg.ownChoice(a, g.titleId),
+        choose(a, sheetTitle(a, R.string.home_frame_generation, g), FrameGenChoice.labels(BuildConfig.NX_ZEROFG), firstLabel(a, null, FrameGenChoice.name(Lsfg.choice(a))), Lsfg.ownChoice(a, g.titleId),
                FrameGenChoice.index(Lsfg.choice(a, g.titleId), BuildConfig.NX_ZEROFG), v -> {
                    Lsfg.choice(a, g.titleId, v == null ? null : o[v]);
                    if (Lsfg.needsDll(a, g.titleId)) a.pickLosslessDll();   // LSFG needs the player's own DLL: the picker at once, never ZeroFG instead
@@ -935,36 +1005,35 @@ final class GameSettings {
     }
 
     private static void sharpness(MainActivity a, Game g, Runnable done) {   // FSR's RCAS sharpening (GameUpscaler, DM_VK_NDSR_SHARP)
-        choose(a, "FSR sharpness · " + g.name, GameUpscaler.SHARP_NAMES, firstLabel(null, GameUpscaler.sharpName(GameUpscaler.sharp(a))), GameUpscaler.ownSharp(a, g.titleId),
+        choose(a, sheetTitle(a, R.string.home_fsr_sharpness, g), sharpNames(a), firstLabel(a, null, sharpName(a, GameUpscaler.sharp(a))), GameUpscaler.ownSharp(a, g.titleId),
                GameUpscaler.sharpIndex(GameUpscaler.sharp(a, g.titleId)), v -> GameUpscaler.sharp(a, g.titleId, v == null ? null : GameUpscaler.SHARPS[v]), done);
     }
 
     private static void crt(MainActivity a, Game g, Runnable done) {   // the CRT filter (CrtFilter, DM_VK_CRT); the in-game panel changes it live
-        choose(a, "CRT filter · " + g.name, CrtFilter.MODES, firstLabel(null, CrtFilter.label(CrtFilter.mode(a))), CrtFilter.ownMode(a, g.titleId), CrtFilter.mode(a, g.titleId),
+        choose(a, sheetTitle(a, R.string.home_crt_filter, g), CrtFilter.modes(a), firstLabel(a, null, CrtFilter.label(a, CrtFilter.mode(a))), CrtFilter.ownMode(a, g.titleId), CrtFilter.mode(a, g.titleId),
                v -> CrtFilter.mode(a, g.titleId, v), done);
     }
 
     private static void dlssMode(MainActivity a, Game g, Runnable done) {   // the DLSS stand-in's mode (GameUpscaler.dlssMode, DM_VK_DLSS); the in-game panel changes it live
-        choose(a, "Upscaler · " + g.name, DlssTune.MODE_NAMES, firstLabel(recLabel(DlssTune.MODE_NAMES, Recommend.DLSS_MODES, Prefs.rec(a, g.titleId, Recommend.UPSCALER)), DlssTune.MODE_NAMES[DlssTune.MODE_DEFAULT]), GameUpscaler.ownDlssMode(a, g.titleId), GameUpscaler.dlssMode(a, g.titleId),
+        choose(a, sheetTitle(a, R.string.home_upscaler, g), dlssModes(a), firstLabel(a, recLabel(dlssModes(a), Recommend.DLSS_MODES, Prefs.rec(a, g.titleId, Recommend.UPSCALER)), dlssModes(a)[DlssTune.MODE_DEFAULT]), GameUpscaler.ownDlssMode(a, g.titleId), GameUpscaler.dlssMode(a, g.titleId),
                v -> GameUpscaler.dlssMode(a, g.titleId, v), done);
     }
 
-    static final String CLARITY_LEFT = "Steady", CLARITY_RIGHT = a.getString(R.string.common_clear);   // the Motion clarity slider's ends: more history (steadier) / less ghosting
     private static void clarity(MainActivity a, Game g, Runnable done) {   // the GSR2 stand-in's clarity step (DlssTune, DM_VK_GSR2_CLARITY); the in-game panel changes it live
-        StepSlider.dialog(a, a.getString(R.string.game_settings_motion_clarity), " · " + g.name, DlssTune.clarityNames(), GameUpscaler.clarity(a, g.titleId), CLARITY_LEFT, CLARITY_RIGHT,
-                          DlssTune.clarityName(DlssTune.CLARITY_DEFAULT), GameUpscaler.ownClarity(a, g.titleId), v -> GameUpscaler.clarity(a, g.titleId, v), done);
+        StepSlider.dialog(a, a.getString(R.string.game_settings_motion_clarity), " · " + g.name, clarityNames(a), GameUpscaler.clarity(a, g.titleId), a.getString(R.string.game_settings_clarity_steady), a.getString(R.string.game_settings_clarity_clear),
+                          clarityName(a, DlssTune.CLARITY_DEFAULT), GameUpscaler.ownClarity(a, g.titleId), v -> GameUpscaler.clarity(a, g.titleId, v), done);
     }
     private static void dlssSharp(MainActivity a, Game g, Runnable done) {   // the DLSS stand-in's RCAS (DlssTune, DM_VK_DLSS_SHARP; GSR 2's and FSR 1's); the in-game panel changes it live
-        StepSlider.dialog(a, DlssTune.sharpTitle(GameUpscaler.dlssMode(a, g.titleId)), " · " + g.name, DlssTune.sharpNames(), GameUpscaler.dlssSharp(a, g.titleId), "Softer", "Sharper",
-                          DlssTune.sharpName(DlssTune.SHARP_DEFAULT), GameUpscaler.ownDlssSharp(a, g.titleId), v -> GameUpscaler.dlssSharp(a, g.titleId, v), done);
+        StepSlider.dialog(a, dlssSharpTitle(a, GameUpscaler.dlssMode(a, g.titleId)), " · " + g.name, dlssSharpNames(a), GameUpscaler.dlssSharp(a, g.titleId), a.getString(R.string.game_settings_slider_softer), a.getString(R.string.game_settings_slider_sharper),
+                          dlssSharpName(a, DlssTune.SHARP_DEFAULT), GameUpscaler.ownDlssSharp(a, g.titleId), v -> GameUpscaler.dlssSharp(a, g.titleId, v), done);
     }
 
     private static void motionSens(MainActivity a, Game g, Runnable done) {   // the phone's gyro scale (Prefs.MOTION_PCT, DM_MOTION_SENS); read when the game starts
-        StepSlider.dialog(a, "Motion sensitivity", " · " + g.name, Prefs.MOTION_NAMES, Prefs.motionSens(a, g.titleId), "Slower", "Faster",
+        StepSlider.dialog(a, a.getString(R.string.game_settings_motion_sensitivity), " · " + g.name, Prefs.MOTION_NAMES, Prefs.motionSens(a, g.titleId), a.getString(R.string.game_settings_slider_slower), a.getString(R.string.game_settings_slider_faster),
                           Prefs.MOTION_NAMES[Prefs.MOTION_DEFAULT], Prefs.ownMotionSens(a, g.titleId), v -> Prefs.motionSens(a, g.titleId, v), done);
     }
     private static void drs(MainActivity a, Game g, Runnable done) {   // the render size's range (Prefs.DRS), from the next start; the in-game panel changes it live
-        DrsSlider.dialog(a, " · " + g.name, Prefs.drs(a, g.titleId), firstLabel(recLabel(Prefs.DRS_NAMES, Recommend.DRS_VALUES, Prefs.rec(a, g.titleId, Recommend.DRS)), Prefs.DRS_NAMES[Prefs.drs(a)]), Prefs.ownDrs(a, g.titleId), v -> Prefs.drs(a, g.titleId, v), done);
+        DrsSlider.dialog(a, " · " + g.name, Prefs.drs(a, g.titleId), firstLabel(a, recLabel(Prefs.DRS_NAMES, Recommend.DRS_VALUES, Prefs.rec(a, g.titleId, Recommend.DRS)), Prefs.DRS_NAMES[Prefs.drs(a)]), Prefs.ownDrs(a, g.titleId), v -> Prefs.drs(a, g.titleId, v), done);
     }
 
     /** The profile's aspect variants' labels ("4:3"): its variant rows labelled w:h */

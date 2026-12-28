@@ -245,7 +245,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
 
     private static void copyLine(Context a, Game g, Ui.Setting s) {
         Who w = current(a, g);
-        s.value(w.removed ? "Gives this save to a user; theirs is backed up first" : "Gives " + w.name + "'s save to another user; theirs is backed up first");
+        s.value(w.removed ? a.getString(R.string.user_saves_copy_line_removed) : a.getString(R.string.user_saves_copy_line_named, w.name));
     }
 
     /** SaveUi.run, when a backup, restore, import, delete or copy is done: the cards and lines again */
@@ -287,7 +287,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
             c.setFocusable(true);
             c.setClickable(true);
             c.setTag(w.uid);
-            c.setContentDescription(w.name + (sel ? ", picked" : ""));
+            c.setContentDescription(sel ? a.getString(R.string.user_saves_picked_desc, w.name) : w.name);
             c.addView(dev.peanuts.users.UserFace.box(a, w.name, dev.peanuts.users.UserPictures.of(a.getFilesDir(), w.uid, w.index), 56, 14, false));
             TextView name = Ui.text(a, w.name, 14, R.color.pn_text, 600);
             name.setMaxLines(2);   // a long name, or "Removed user" and the start of its ID, on two lines
@@ -347,11 +347,11 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         File base = Folders.save(a, g);
         List<Users.User> to = new ArrayList<>();
         for (Users.User u : Users.list(a)) if (!u.uid.equals(src.uid)) to.add(u);
-        if (to.isEmpty()) { a.error("There is no other user to copy to. Settings › Users adds one."); return; }
+        if (to.isEmpty()) { a.error(a.getString(R.string.user_saves_no_other_user)); return; }
         String[] labels = new String[to.size()];
         for (int i = 0; i < labels.length; i++)
-            labels[i] = to.get(i).name + "\n" + (SaveStore.hasFiles(Users.saveDir(base, to.get(i).uid)) ? "Has a save of this game: it is backed up, then replaced" : "No save of this game yet");
-        new dev.peanuts.ui.Sheet(a).setTitle("Copy " + saveOf(a, g, "save") + " to")
+            labels[i] = a.getString(SaveStore.hasFiles(Users.saveDir(base, to.get(i).uid)) ? R.string.user_saves_label_has_save : R.string.user_saves_label_no_save, to.get(i).name);
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.user_saves_copy_title, saveOf(a, g, "save")))
                 .setItems(labels, (d, w) -> confirmCopy(a, g, src, from, to.get(w)))
                 .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
@@ -360,7 +360,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         File base = Folders.save(a, g);
         File target = Users.saveDir(base, dst.uid);
         String why = SaveStore.refuseSource(from, target);
-        if (why != null) { a.error("Not copied: " + why + "."); return; }
+        if (why != null) { a.error(a.getString(R.string.user_saves_not_copied_why, why)); return; }
         String st = SaveUi.stamp();
         File bk = SaveUi.target(a, g);
         boolean has = SaveStore.hasFiles(target);
@@ -369,7 +369,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
                 : dst.name + " gets a copy of " + src.said + "'s save of " + g.name + ". ")
                 + (src.removed ? "That save" : src.name + "'s save") + " stays as it is." + (dev ? "\n\nThe game's device save, which every user shares, stays as it is." : "") + Folders.sharedNote(a, g)
                 + "\n\nFrom: " + from + "\nTo: " + target + (has ? "\nBackup of it: " + new File(bk, st + SaveStore.BEFORE_RESTORE) : "");
-        Ui.confirmDanger(a, "Copy to " + dst.name + "?", body, a.getString(R.string.kit_report_copy), () -> {
+        Ui.confirmDanger(a, a.getString(R.string.user_saves_copy_to_question, dst.name), body, a.getString(R.string.kit_report_copy), () -> {
             if (!SaveUi.ready(a, g, "copy the save")) return;
             SaveUi.run(a, g, "Copying " + src.said + "'s save to " + dst.name + "…", () -> locked(a, g, target, () -> SaveStore.restore(from, target, bk, st)), (r, err) -> {
                 if (err != null) {
@@ -378,8 +378,8 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
                     return;
                 }
                 SaveStore.Restored x = (SaveStore.Restored) r;
-                Toasts.makeText(a, "Copied to " + dst.name + ": " + x.now.files + " files (" + SaveStore.size(x.now.bytes) + ")"
-                        + (x.before != null ? "; their old save is in Restore saves" : ""), Toast.LENGTH_LONG).show();
+                Toasts.makeText(a, a.getString(R.string.user_saves_copied_to, dst.name, x.now.files, SaveStore.size(x.now.bytes))
+                        + (x.before != null ? a.getString(R.string.user_saves_copied_old_restore) : ""), Toast.LENGTH_LONG).show();
             });
         });
     }

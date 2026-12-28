@@ -211,7 +211,7 @@ public final class OnlineArea {
 
         // the version
         if (s.requiredVersion != null) {
-            PUi.Setting ver = new PUi.Setting(a, "", NextendoText.VERSION, null).value(NextendoText.version(s.requiredVersion, r == null ? null : r.installed));
+            PUi.Setting ver = new PUi.Setting(a, "", NextendoTextUi.get(a, NextendoText.VERSION), null).value(NextendoTextUi.versionLine(a, s.requiredVersion, r == null ? null : r.installed));
             dev.peanuts.users.UserFace.rowIcon(a, ver.view, r != null && s.requiredVersion.equals(r.installed) ? "check" : "update");
             ver.view.setFocusable(true);
             card.addView(ver.view);
@@ -240,7 +240,7 @@ public final class OnlineArea {
         Friends f = friends.get(key);
         if (f == null || System.currentTimeMillis() - f.at > FRIENDS_MS) readFriends(a, uid, key, again);
         if (f != null && f.all == null) return;
-        PUi.add(body, PUi.section(a, NextendoText.FRIENDS_PLAYING), 18);
+        PUi.add(body, PUi.section(a, NextendoTextUi.get(a, NextendoText.FRIENDS_PLAYING)), 18);
         if (f == null) {
             ProgressBar ring = PUi.progress(a);
             ring.setIndeterminate(true);
@@ -250,8 +250,8 @@ public final class OnlineArea {
         LinearLayout card = PUi.listCard(a);
         for (NextendoFriends.Person x : NextendoFriends.ordered(f.all, java.util.Collections.emptyMap()))   // the favorites first, as on the Friends page
             if (x.presence != null && x.presence.status == 2 && titleId.equalsIgnoreCase(x.presence.titleId))
-                card.addView(FriendsPage.row(a, x, x.presence.detail != null ? x.presence.detail : NextendoText.PLAYING_NOW), PUi.fill());
-        if (card.getChildCount() == 0) PUi.add(body, PUi.small(a, NextendoText.NO_FRIENDS_PLAYING), 6);
+                card.addView(FriendsPage.row(a, x, x.presence.detail != null ? x.presence.detail : NextendoTextUi.get(a, NextendoText.PLAYING_NOW)), PUi.fill());
+        if (card.getChildCount() == 0) PUi.add(body, PUi.small(a, NextendoTextUi.get(a, NextendoText.NO_FRIENDS_PLAYING)), 6);
         else PUi.add(body, card, 6);
     }
 

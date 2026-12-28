@@ -62,6 +62,15 @@ public final class PnkImporter {
             this.label = label;
         }
 
+        /** The strings.xml key of this tier's display label; {@code label} stays the canonical English word */
+        public String labelKey() {
+            switch (this) {
+                case OFFICIAL: return "pnk_importer_tier_official";
+                case TRUSTED_CREATOR: return "pnk_importer_tier_trusted_creator";
+                default: return "pnk_importer_tier_local_unsigned";
+            }
+        }
+
         public boolean requiresExplicitOptIn() {
             return this == LOCAL_UNSIGNED;
         }

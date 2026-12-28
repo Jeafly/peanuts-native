@@ -517,7 +517,7 @@ public final class BuildsPage {
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(name);
             String place = q.placeText(i);  // canonical state words from BuildQueue
-            col.addView(PUi.small(a, a.getString(R.string.build_pages_comma_place, place.isEmpty() ? a.getString(R.string.build_page_waiting_short) : place, aboutShort(a, each.get(k)))));
+            col.addView(PUi.small(a, a.getString(R.string.settings_where_pair, place.isEmpty() ? a.getString(R.string.build_page_waiting_short) : place, aboutShort(a, each.get(k)))));
             r.addView(col, PUi.weight());
             moreMark(a, r);
             r.setFocusable(true);

@@ -394,16 +394,16 @@ public final class MainActivity extends Activity {
         perf.addView(new Ui.Setting(this, "✨", getString(R.string.home_learn_shaders), null).toggle(this, dev.peanuts.PeanutsPrefs.learnShaders(this), (b, on) -> dev.peanuts.PeanutsPrefs.learnShaders(this, on))
                 .value(getString(R.string.home_learn_shaders_note)).view);
         // the Xbox button label swap row is removed (owner 2026-11-26; Prefs.dropXboxSwap)
-        upsRow = new Ui.Setting(this, "🔍", getString(R.string.home_upscaler), v -> pick(getString(R.string.home_upscaler), GameUpscaler.MODES, GameUpscaler.mode(this), w -> GameUpscaler.modeDefault(this, w))).chevron(this);
+        upsRow = new Ui.Setting(this, "🔍", getString(R.string.home_upscaler), v -> pick(getString(R.string.home_upscaler), GameSettings.upscalerModes(this), GameUpscaler.mode(this), w -> GameUpscaler.modeDefault(this, w))).chevron(this);
         perf.addView(upsRow.view);
-        sharpRow = new Ui.Setting(this, "✨", getString(R.string.home_fsr_sharpness), v -> pick(getString(R.string.home_fsr_sharpness), GameUpscaler.SHARP_NAMES, GameUpscaler.sharpIndex(GameUpscaler.sharp(this)),
+        sharpRow = new Ui.Setting(this, "✨", getString(R.string.home_fsr_sharpness), v -> pick(getString(R.string.home_fsr_sharpness), GameSettings.sharpNames(this), GameUpscaler.sharpIndex(GameUpscaler.sharp(this)),
                 w -> GameUpscaler.sharpDefault(this, GameUpscaler.SHARPS[w]))).chevron(this);
         perf.addView(sharpRow.view);
         Ui.Setting crt = new Ui.Setting(this, "📼", getString(R.string.home_crt_filter), null).chevron(this);   // the default for every game (CrtFilter)
         crt.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.home_crt_filter))
-                .setSingleChoiceItems(CrtFilter.MODES, CrtFilter.mode(this), (d, w) -> { CrtFilter.modeDefault(this, w); crt.value(CrtFilter.label(w)); d.dismiss(); })
+                .setSingleChoiceItems(CrtFilter.modes(this), CrtFilter.mode(this), (d, w) -> { CrtFilter.modeDefault(this, w); crt.value(CrtFilter.label(this, w)); d.dismiss(); })
                 .setNegativeButton(getString(R.string.common_cancel), null).show());
-        crt.value(CrtFilter.label(CrtFilter.mode(this)));
+        crt.value(CrtFilter.label(this, CrtFilter.mode(this)));
         perf.addView(crt.view);
         if (dev.peanuts.companion.CompanionCrt.supported())   // the CRT filter on the companion's page too (dev.peanuts.companion.CompanionCrt; Android 13 and later)
             perf.addView(new Ui.Setting(this, "🖥️", getString(R.string.home_crt_filter_bottom), null).toggle(this, CrtFilter.bottom(this), (b, on) -> CrtFilter.bottom(this, on))
@@ -531,8 +531,8 @@ public final class MainActivity extends Activity {
         overlayRow.value(getString(dev.peanuts.overlay.HudSettings.LEVELS[level]) + (level == dev.peanuts.overlay.HudSettings.CUSTOM ? getString(R.string.home_overlay_lines, dev.peanuts.overlay.HudSettings.countInt(this)) : ""));
         resRow.value(resLabel());
         capRow.value(capLabel(Prefs.fpsCap(this)));
-        upsRow.value(GameUpscaler.MODES[GameUpscaler.mode(this)]);
-        sharpRow.value(GameUpscaler.sharpName(GameUpscaler.sharp(this)));
+        upsRow.value(GameUpscaler.modeName(this, GameUpscaler.mode(this)));
+        sharpRow.value(GameSettings.sharpName(this, GameUpscaler.sharp(this)));
         sharpRow.view.setVisibility(GameUpscaler.mode(this) == GameUpscaler.MODE_FSR ? View.VISIBLE : View.GONE);
         drsRow.value(Prefs.DRS_NAMES[Prefs.drs(this)]);
         lsfgRow.value(!BuildConfig.NX_LSFG ? getString(R.string.home_not_in_this_build) : Lsfg.summary(this, null));   // Lsfg.summary: the generator with its multiplier or target, or that LSFG needs the DLL

@@ -40,18 +40,18 @@ public final class ModKitGet {
             String failed = null;
             boolean may = ModKits.fetches() && Kits.allowed(app);
             if (may) {
-                say.accept("Getting the mod kit…");
+                say.accept(app.getString(R.string.mod_kit_get_getting));
                 ModKits.refresh(app, log);
                 ModKits.Kit k = ModKits.newest(app, mod.titleId, mod.port, false);
                 if (k != null && !ModKits.here(app, k)) {
-                    try { ModKits.download(app, k); } catch (IOException e) { failed = e.getMessage() == null ? "no internet" : e.getMessage(); log.line("mod kit " + k + ": " + failed); }
+                    try { ModKits.download(app, k); } catch (IOException e) { failed = e.getMessage() == null ? app.getString(R.string.kit_page_no_internet) : e.getMessage(); log.line("mod kit " + k + ": " + failed); }
                 }
             }
             ModKits.Kit newest = ModKits.newest(app, mod.titleId, mod.port, false);
-            if (newest == null) throw new NoKit("The mod kit of " + mod.name + " needs a newer Peanuts Native. Nothing was changed.");
+            if (newest == null) throw new NoKit(app.getString(R.string.mod_kit_get_needs_newer, mod.name));
             ModPort here = ModKits.here(app, mod.titleId, mod.port, log);
             boolean ask = here == null || !may && ModKits.fetches() && !offered && !picked;
-            if (!ask) { say.accept("Mod kit " + here.version + "."); return here; }
+            if (!ask) { say.accept(app.getString(R.string.mod_kit_get_version, here.version)); return here; }
             switch (ask(a, mod, newest, here, may, failed)) {
                 case ALLOW: Kits.allow(app, true); KitsAhead.schedule(app); break;
                 case HERE: offered = true; break;
@@ -71,12 +71,12 @@ public final class ModKitGet {
             String size = BuildLogBundle.size(k.size);
             box.text(here != null ? mod.name + " installs with its mod kit. Version " + here.version + " is on this device. Allow downloads to install with the newest one."
                     : !ModKits.fetches() ? mod.name + " was made for another version of the game. Its mod kit converts it, and this app does not download kits. Pick the kit's file."
-                    : !may ? mod.name + " was made for another version of the game. Its mod kit converts it for yours and is downloaded once, " + size + "."
-                    : "Version " + k.version + " of " + mod.name + "'s mod kit could not be downloaded" + (failed == null ? "." : " (" + failed + ")."));
+                    : !may ? a.getString(R.string.mod_kit_get_ask_download, mod.name, size)
+                    : a.getString(R.string.mod_kit_get_ask_failed, k.version, mod.name, failed == null ? "." : " (" + failed + ")."));
             box.note(a.getString(R.string.mod_kit_get_kits_note));
             AlertDialog.Builder d = PUi.sheet(a, here != null ? mod.name + "'s mod kit" : may ? "Mod kit not downloaded" : mod.name + " needs its mod kit", box);
-            if (ModKits.fetches()) d.setPositiveButton(may ? "Try again" : "Allow downloads", Feel.confirm((x, w) -> answer.offer(may ? Answer.AGAIN : Answer.ALLOW)));
-            if (here != null) d.setNegativeButton("Use " + here.version, (x, w) -> answer.offer(Answer.HERE));
+            if (ModKits.fetches()) d.setPositiveButton(may ? a.getString(R.string.library_try_again) : a.getString(R.string.mod_kit_get_allow_downloads), Feel.confirm((x, w) -> answer.offer(may ? Answer.AGAIN : Answer.ALLOW)));
+            if (here != null) d.setNegativeButton(a.getString(R.string.kit_file_use_version, here.version), (x, w) -> answer.offer(Answer.HERE));
             else {
                 d.setNeutralButton(a.getString(R.string.kit_mod_file), (x, w) -> answer.offer(Answer.FILE));
                 d.setNegativeButton(a.getString(R.string.common_cancel), (x, w) -> answer.offer(Answer.CANCEL));

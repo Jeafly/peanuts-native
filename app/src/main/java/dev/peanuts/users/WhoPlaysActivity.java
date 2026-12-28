@@ -193,7 +193,7 @@ public final class WhoPlaysActivity extends Activity {
         TextView n = PUi.text(this, u.name, 18, R.color.pn_text, 700);
         n.setPadding(0, PUi.dp(this, 6), 0, 0);
         c.addView(n, PUi.wrap());
-        c.addView(PUi.small(this, game == null ? UsersPage.savesText(this, UsersPage.saves(this, u.uid)) : hasSave(u.uid) ? "Has a save" : "No save yet"), PUi.wrap());
+        c.addView(PUi.small(this, game == null ? UsersPage.savesText(this, UsersPage.saves(this, u.uid)) : getString(hasSave(u.uid) ? R.string.who_plays_has_save : R.string.who_plays_no_save_yet)), PUi.wrap());
         cards.put(u.uid, c);
         if (u.uid.equals(picked)) { c.setScaleX(1.035f); c.setScaleY(1.035f); }
         c.setOnFocusChangeListener((v, has) -> { if (has) pick(u.uid); });
@@ -221,7 +221,7 @@ public final class WhoPlaysActivity extends Activity {
         UsersPort.User u = user(picked);
         LinearLayout box = PUi.listCard(this);
         PUi.Setting s = new PUi.Setting(this, "", game == null ? getString(R.string.who_plays_always, u.name) : getString(R.string.who_plays_always_game, u.name), null)
-                .value(game == null ? "Skips this question and the one before games from shortcuts or frontends" : "Skips this question for this game")
+                .value(getString(game == null ? R.string.who_plays_skips_all : R.string.who_plays_skips_game))
                 .toggle(this, always, (b, on) -> { Feel.toggled(b, on); always = on; });
         s.view.setOnClickListener(v -> s.toggle.toggle());
         box.addView(s.view);
@@ -260,7 +260,7 @@ public final class WhoPlaysActivity extends Activity {
         text.addView(n);
         LinearLayout chips = new LinearLayout(c);
         chips.setPadding(0, PUi.dp(c, 6), 0, 0);
-        chips.addView(PUi.chip(c, hasSave(u.uid) ? u.name + " has a save" : "A new save for " + u.name));
+        chips.addView(PUi.chip(c, hasSave(u.uid) ? c.getString(R.string.who_plays_name_has_save, u.name) : c.getString(R.string.who_plays_new_save_for, u.name)));
         text.addView(chips);
         card.addView(text, PUi.weight());
         col.addView(card, PUi.fill());

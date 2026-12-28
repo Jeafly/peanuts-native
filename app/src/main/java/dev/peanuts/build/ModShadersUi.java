@@ -73,7 +73,7 @@ public final class ModShadersUi {
         bar.setMax(1000);
         box.group(bar);
         AlertDialog wait = PUi.sheet(a, a.getString(R.string.mod_shaders_ui_translating), box).setCancelable(false)
-                .setNegativeButton(play ? "Play without them" : "Not now", (d, w) -> {
+                .setNegativeButton(play ? a.getString(R.string.mod_shaders_ui_play_without) : a.getString(R.string.kit_offer_not_now), (d, w) -> {
                     try { if (service[0] != null) service[0].send(Message.obtain(null, 8)); } catch (RemoteException e) { /* the packer is gone: its answer ends the wait */ }   // PackService.MSG_MOD_SHADERS_STOP
                 }).create();
 

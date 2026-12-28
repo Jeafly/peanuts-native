@@ -133,7 +133,7 @@ public final class ThemePage extends Activity {
         card.setClipToOutline(true);
         card.setFocusable(true);
         card.setClickable(true);
-        card.setContentDescription(Themes.name(k) + (inUse ? ", in use" : ""));
+        card.setContentDescription(inUse ? c.getString(R.string.driver_activity_title_in_use, Themes.name(k)) : Themes.name(k));
         Preview preview = new Preview(c, k);
         preview.setMinimumHeight(PUi.dp(c, 112));   // across: as tall as the words, at least this
         if (across) {   // the ready mark on the picture's corner, so the words keep their width
@@ -216,8 +216,7 @@ public final class ThemePage extends Activity {
             }
             again(Themes.current(c), false, true);
         });
-        row.value(!can ? Themes.name(now) + " has no background for glass to bend."
-                : "Panels of clear glass that bend your theme's background, a gliding focus ring and soft springs.");
+        row.value(!can ? c.getString(R.string.theme_page_no_glass_bg, Themes.name(now)) : c.getString(R.string.theme_page_glass_desc));
         if (!can) {
             row.toggle.setEnabled(false);
             row.view.setAlpha(0.6f);
@@ -273,7 +272,7 @@ public final class ThemePage extends Activity {
 
     private void pick(Intent i, int request) {
         try { startActivityForResult(i, request); }
-        catch (android.content.ActivityNotFoundException e) { Toasts.makeText(this, "No app on this device can pick a file.", Toast.LENGTH_LONG).show(); }
+        catch (android.content.ActivityNotFoundException e) { Toasts.makeText(this, getString(R.string.theme_page_no_picker), Toast.LENGTH_LONG).show(); }
     }
 
     /** Custom's settings under the cards (only while Custom is in use) */
@@ -294,23 +293,21 @@ public final class ThemePage extends Activity {
             again(Themes.CUSTOM);
         }), 8);
         if (picture) {
-            String state = CustomTheme.picture(c) != null ? "Your picture. It stays on this device; the original may go."
-                    : CustomTheme.missing(c) ? "The picture is no longer here (the app's data was cleared, or a backup came back without it). Choose it again."
-                    : "No picture yet.";
+            String state = c.getString(CustomTheme.picture(c) != null ? R.string.theme_page_your_picture_state : CustomTheme.missing(c) ? R.string.theme_page_picture_gone : R.string.theme_page_no_picture);
             PUi.add(card, PUi.small(c, state), 8);
-            PUi.add(card, PUi.button(c, CustomTheme.picture(c) != null ? "Choose another picture" : "Choose a picture", PUi.Kind.TONAL, v -> choosePicture()), 10, PUi.wrap());
+            PUi.add(card, PUi.button(c, c.getString(CustomTheme.picture(c) != null ? R.string.theme_page_choose_another : R.string.theme_page_choose_picture), PUi.Kind.TONAL, v -> choosePicture()), 10, PUi.wrap());
             if (CustomTheme.picture(c) != null) {
-                PUi.Setting both = new PUi.Setting(c, "", "Over both screens", null);
+                PUi.Setting both = new PUi.Setting(c, "", c.getString(R.string.theme_page_over_both), null);
                 both.toggle(c, CustomTheme.both(c), (b, on) -> {
                     CustomTheme.both(c, on);
-                    both.value(on ? "One picture, its top above and the rest below" : "The whole picture on each screen");
+                    both.value(c.getString(on ? R.string.theme_page_one_picture : R.string.theme_page_whole_picture));
                 });
-                both.value(CustomTheme.both(c) ? "One picture, its top above and the rest below" : "The whole picture on each screen");
+                both.value(c.getString(CustomTheme.both(c) ? R.string.theme_page_one_picture : R.string.theme_page_whole_picture));
                 Icons.tile((TextView) both.view.getChildAt(0), "screens_cover");
                 PUi.add(card, both.view, 8);
             }
         } else {
-            PUi.add(card, swatches(c, CustomTheme.COLOURS, CustomTheme.COLOUR_NAMES, CustomTheme.colour(c), i -> {
+            PUi.add(card, swatches(c, CustomTheme.COLOURS, colourNames(c), CustomTheme.colour(c), i -> {
                 CustomTheme.colour(c, CustomTheme.COLOURS[i]);
                 again(Themes.CUSTOM);
             }), 10);
@@ -319,8 +316,7 @@ public final class ThemePage extends Activity {
         boolean light = CustomTheme.light(c);
         card.addView(label(c, light ? "Lighten" : "Dim"), topGap(c, 16));
         float least = CustomTheme.least(c);
-        PUi.add(card, PUi.small(c, light ? "At least as light as the quiet text needs. The slider only goes lighter."
-                : "At least as dark as the quiet text needs. The slider only goes darker."), 4);
+        PUi.add(card, PUi.small(c, light ? "At least as light as the quiet text needs. The slider only goes lighter." : "At least as dark as the quiet text needs. The slider only goes darker."), 4);
         SeekBar dim = new SeekBar(c);
         int from = Math.round(least * 100);
         dim.setMax(Math.max(1, 95 - from));
@@ -371,6 +367,12 @@ public final class ThemePage extends Activity {
                 i -> { CustomTheme.focus(c, CustomTheme.FOCUSES[i]); again(Themes.CUSTOM); }), 8);
     }
 
+    /** CustomTheme.COLOUR_NAMES for display, in its order (the canonical names stay in CustomTheme; the resource packs the twelve, |-separated) */
+    private static String[] colourNames(Context c) {
+        String[] names = c.getString(R.string.theme_page_colour_names).split("\\|", -1);
+        return names.length == CustomTheme.COLOUR_NAMES.length ? names : CustomTheme.COLOUR_NAMES;
+    }
+
     private void pickAccent(String a) {
         if (a.equals(CustomTheme.accent(this))) return;
         CustomTheme.accent(this, a);
@@ -406,7 +408,7 @@ public final class ThemePage extends Activity {
             s.setBackground(d);
             s.setFocusable(true);
             s.setClickable(true);
-            s.setContentDescription(names[i] + (on ? ", chosen" : ""));
+            s.setContentDescription(on ? c.getString(R.string.theme_page_chosen, names[i]) : names[i]);
             s.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> pick.accept(k)));
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = size;

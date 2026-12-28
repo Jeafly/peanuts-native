@@ -131,7 +131,7 @@ public final class JoinScreen extends FrameLayout {
         boolean can = s.canEnd;
         String missing = s.missing();
         cont.setEnabled(can);
-        cont.setText(can || missing == null ? "Continue" : missing);
+        cont.setText(can || missing == null ? c.getString(R.string.library_continue) : missing);
         cont.setBackground(Look.round(can ? Look.YELLOW : Look.CHIP, Look.dp(c, 999)));
         cont.setTextColor(can ? Look.ON_YELLOW : Look.QUIET);
         cont.setCompoundDrawablesRelative(can ? glyph(c, "A", true) : null, null, null, null);
@@ -253,8 +253,11 @@ public final class JoinScreen extends FrameLayout {
             g.setGravity(Gravity.CENTER);
             card.addView(g);
         }
-        card.setContentDescription("Player " + slot.player + ", " + (joined ? name + ", ready" : (tag == null ? "" : tag.toLowerCase(java.util.Locale.ROOT) + ", ")
-                + "open. Press L and R together on a controller to join") + (touch ? ", or play with touch" : "") + (slot.text.isEmpty() ? "" : ", " + slot.text));
+        String suffix = touch ? c.getString(R.string.join_screen_touch_suffix) : "";
+        card.setContentDescription((joined ? c.getString(R.string.join_screen_player_ready, slot.player, name)
+                : tag == null ? c.getString(R.string.join_screen_player_open, slot.player, suffix)
+                : c.getString(R.string.join_screen_player_open_tag, slot.player, tag.toLowerCase(java.util.Locale.ROOT), suffix))
+                + (slot.text.isEmpty() ? "" : ", " + slot.text));
     }
 
     private LinearLayout.LayoutParams pictureParams(Context c) {

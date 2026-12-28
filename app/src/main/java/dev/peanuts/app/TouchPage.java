@@ -216,7 +216,7 @@ public final class TouchPage extends Activity {
         preview.setBackdrop(EditorBackdrop.load(this, titleId));   // a game played since may have left a newer frame
         if (backdropRow != null) backdropRow.value(backdropLabel());
         if (gamesRow != null) gamesRow.value(gamesLabel(GameLayouts.games(prefs().getAll()).size()));   // a game may have made its own since
-        if (colorsRow != null) colorsRow.value(Colors.name(TouchColors.look(this)));
+        if (colorsRow != null) colorsRow.value(TouchColors.presetName(this, TouchColors.look(this)));
         skinRow.value(TouchSkins.label(this, titleId));
         feelRow.value(feelLabel());
         for (Runnable s : sliders) s.run();
@@ -455,13 +455,21 @@ public final class TouchPage extends Activity {
     }
 
     // ---- Editor background (EditorBackdrop): the last game played, a picture of your own, or none ----
-    private String backdropLabel() { return EditorBackdrop.NAMES[java.util.Arrays.asList(EditorBackdrop.MODES).indexOf(EditorBackdrop.mode(this))]; }
+    /** EditorBackdrop.NAMES for display, in EditorBackdrop.MODES' order (the mode kept in prefs stays canonical): the first two are
+     *  packed, |-separated, in one resource; None reuses the game-settings word */
+    private String[] backdropNames() {
+        String[] packed = getString(R.string.touch_page_backdrop_names).split("\\|", -1);
+        if (packed.length != 2) return EditorBackdrop.NAMES;
+        return new String[] {packed[0], packed[1], getString(R.string.game_settings_none)};
+    }
+
+    private String backdropLabel() { return backdropNames()[java.util.Arrays.asList(EditorBackdrop.MODES).indexOf(EditorBackdrop.mode(this))]; }
 
     private void backdrop() {
         int at = java.util.Arrays.asList(EditorBackdrop.MODES).indexOf(EditorBackdrop.mode(this));
         new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_editor_background)
                 .setMessage(R.string.touch_page_editor_background_desc)
-                .setSingleChoiceItems(EditorBackdrop.NAMES, at, (d, k) -> {
+                .setSingleChoiceItems(backdropNames(), at, (d, k) -> {
                     d.dismiss();
                     if (EditorBackdrop.OWN.equals(EditorBackdrop.MODES[k]))
                         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), BACKDROP);

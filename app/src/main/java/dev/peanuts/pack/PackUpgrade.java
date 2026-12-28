@@ -1,5 +1,7 @@
 package dev.peanuts.pack;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -162,7 +164,7 @@ public final class PackUpgrade {
             plan = new String(b, 0, n, StandardCharsets.UTF_8).contains("\"load_plan\"");
         } catch (IOException e) { /* no manifest to read: the general sentence */ }
         return plan
-                ? new String[] {"Direct actions are off", "This companion can act in the game directly, but the game's build is missing a file it needs for that, so it presses buttons instead. Rebuild the game to turn direct actions on."}
-                : new String[] {"Built before companions could read the game", "Parts of this companion may stay empty because the game's build is missing a file they need. Rebuild the game to fix that."};
+                ? new String[] {c.getString(R.string.pack_upgrade_direct_off), c.getString(R.string.pack_upgrade_direct_text)}
+                : new String[] {c.getString(R.string.pack_upgrade_old_title), c.getString(R.string.pack_upgrade_old_text)};
     }
 }

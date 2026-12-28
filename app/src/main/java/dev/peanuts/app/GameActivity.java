@@ -388,7 +388,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         Boolean shown = dev.peanuts.companion.Companion.toggleScreen(this);
         if (shown == null) return;
         if (rootView != null) rootView.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
-        dev.peanuts.ui.Popups.info(this, shown ? "Second screen back. Four-finger tap to hide it." : "Second screen hidden. Four-finger tap to show it.", "second-screen");   // a pop-up over the game, not a toast
+        dev.peanuts.ui.Popups.info(this, getString(shown ? R.string.game_activity_second_screen_back : R.string.game_activity_second_screen_hidden), "second-screen");   // a pop-up over the game, not a toast
     }
 
     /**
@@ -418,7 +418,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         String st = Native.skipStatus();
         Native.note("skipped work: notice shown (" + pct + " % of draws; driver: " + (drv == null ? "system" : drv.label()) + ")");
         TextView h = new TextView(this);
-        h.setText(SkipNotice.noMesh(st) ? SkipNotice.textNoMesh(pct) : SkipNotice.text(pct, drv == null ? null : drv.label()));
+        h.setText(SkipNoticeText.text(this, st, pct, drv == null ? null : drv.label()));
         h.setTextColor(Color.WHITE);
         h.setTextSize(13);
         float dp = getResources().getDisplayMetrics().density;
@@ -469,7 +469,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
                 rootView.addView(warmView, panel != null ? rootView.indexOfChild(panel) : rootView.getChildCount(), lp);
                 Native.note("preparing graphics: notice shown (" + n + " pipelines waiting)");
             }
-            warmView.setText(dev.peanuts.ui.WarmNotice.text(n));
+            warmView.setText(dev.peanuts.ui.WarmNotice.text(this, n));
         } else if (warmView != null) {
             rootView.removeView(warmView);
             warmView = null;
@@ -579,16 +579,16 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         File app = AppStorage.save(this, id), old = Prefs.oldSaveDefault(game, id);
         if (Prefs.migratedFrom(this, id) != null) return app;
         SaveMigrate.Result r = SaveMigrate.migrate(old, app);
-        String into = SaveStore.same(app, AppStorage.appSave(this, id)) ? "the app's storage" : "your saves folder";
+        String into = getString(SaveStore.same(app, AppStorage.appSave(this, id)) ? R.string.game_activity_into_app_storage : R.string.game_activity_into_saves_folder);
         switch (r.state) {
             case COPIED:
                 Prefs.migratedFrom(this, id, old.getPath());
                 saveNote = "copied once from " + old + " (" + r.copied.files + " files, " + SaveStore.size(r.copied.bytes) + ", checked); that folder is kept as it was";
-                dev.peanuts.ui.Toasts.makeText(this, "Your save was copied into " + into + " (" + app + "). The old folder " + old + " is kept as it was.", Toast.LENGTH_LONG).show();
+                dev.peanuts.ui.Toasts.makeText(this, getString(R.string.game_activity_save_copied_into, into, app, old), Toast.LENGTH_LONG).show();
                 return app;
             case FAILED:
                 saveNote = "not copied into " + into + " (" + r.message + "): this start plays the save in " + old + "; the next start tries again";
-                dev.peanuts.ui.Toasts.makeText(this, "Your save could not be copied into " + into + " (" + r.message + "). This start plays it where it is, " + old + ".", Toast.LENGTH_LONG).show();
+                dev.peanuts.ui.Toasts.makeText(this, getString(R.string.game_activity_save_copy_failed, into, r.message, old), Toast.LENGTH_LONG).show();
                 return old;
             default:   // the app has a save already, or there is none to copy
                 return app;
@@ -617,10 +617,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             String why = e.getMessage() != null ? e.getMessage() : e.toString();
             // the game's own pack while code mods are on (Play without mods): the start #514 lost saves to, so it does not go on without the copy (start's catch: fail)
             if (!dev.peanuts.build.ModdedBuild.isVariantPack(packDir))
-                throw new IOException("Your save could not be backed up (" + why + "), so the game does not start without its code mods: it could write over the save you made with them. "
-                        + "Back up saves on the game's Saves tab, or wait for the build with mods.");
+                throw new IOException(getString(R.string.game_activity_save_backup_failed_mods, why));
             note = "not backed up before the first start after an update or a pack change (" + why + ")";
-            dev.peanuts.ui.Toasts.makeText(this, "Your save could not be backed up before the first start after an update or a pack change: " + why, Toast.LENGTH_LONG).show();
+            dev.peanuts.ui.Toasts.makeText(this, getString(R.string.game_activity_save_backup_failed, why), Toast.LENGTH_LONG).show();
         }
         saveNote = saveNote == null ? note : saveNote + "; " + note;
     }
@@ -859,7 +858,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         String[] denv = Readiness.gameEnv(genv, PROTECTED);
         readinessEnv = denv.length;
         probedChoice = probedChoice(denv, id);
-        overlay.setText(getIntent().getStringExtra("name") + ": checking this phone's GPU…");
+        overlay.setText(getString(R.string.game_activity_checking_gpu, getIntent().getStringExtra("name")));
         final boolean[] answered = {false};
         Runnable decide = () -> {   // on the UI thread, once: with the facts, or without them after READINESS_WAIT_MS
             if (answered[0] || isFinishing()) return;
@@ -976,7 +975,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (again == null) b.setMessage(msg);
         else {
             dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(this);   // Sheet scrolls it: a short screen with several warnings still reaches the box
-            box.text(msg + "\n\nDetails are also in Settings › Readiness check.");
+            box.text(getString(R.string.game_activity_readiness_details, msg));
             again.setText(getString(R.string.game_activity_dont_show));
             box.group(again);
             b.setView(box);
@@ -1379,7 +1378,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      */
     private void fail(String why) {
         if (dev.peanuts.build.ShaderCapture.active(this)) { dev.peanuts.build.ShaderCapture.failure(this, why); end(); return; }   // Build owns preparation errors
-        new dev.peanuts.ui.Sheet(this).setTitle("Cannot start " + getIntent().getStringExtra("name")).setMessage(why)
+        new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.game_activity_cannot_start_name, getIntent().getStringExtra("name"))).setMessage(why)
                 .setPositiveButton(getString(R.string.common_ok), (d, w) -> end()).setCancelable(false).show();
     }
 
@@ -1430,8 +1429,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         super.onNewIntent(i);
         String want = i.getStringExtra("title_id"), have = getIntent().getStringExtra("title_id");
         if (want == null || want.equals(have)) return;
-        new dev.peanuts.ui.Sheet(this).setTitle(getIntent().getStringExtra("name") + " is running")
-                .setMessage("Stop it first (the in-game panel › Stop the game), then start " + i.getStringExtra("name") + ". One game runs at a time.")
+        new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.game_activity_is_running_name, getIntent().getStringExtra("name")))
+                .setMessage(getString(R.string.game_activity_stop_first, i.getStringExtra("name")))
                 .setPositiveButton(getString(R.string.common_ok), null).show();
     }
 
@@ -1870,10 +1869,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (Prefs.panelHinted(this)) return;
         Prefs.panelHinted(this, true);
         int how = Prefs.panelPad(this);
-        String pad = how == PadPanel.OPEN_OFF ? "" : how == PadPanel.OPEN_HOME ? "\nController: press Home" : how == PadPanel.OPEN_MINUS_PLUS ? "\nController: hold − and +"
-                : "\nController: press Home, or hold − and +";
+        String pad = how == PadPanel.OPEN_OFF ? "" : getString(how == PadPanel.OPEN_HOME ? R.string.game_activity_menu_pad_home : how == PadPanel.OPEN_MINUS_PLUS ? R.string.game_activity_menu_pad_minus_plus : R.string.game_activity_menu_pad_both);
         TextView h = new TextView(this);
-        h.setText("Menu: swipe in from the right edge, or press Back" + pad);
+        h.setText(getString(R.string.game_activity_menu_hint, pad));
         h.setTextColor(Color.WHITE);
         h.setTextSize(14);
         float dp = getResources().getDisplayMetrics().density;

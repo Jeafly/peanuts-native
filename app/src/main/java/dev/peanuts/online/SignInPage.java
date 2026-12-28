@@ -39,12 +39,12 @@ final class SignInPage {
 
     /** The sign-in did not finish: why, in the player's words (NextendoText.failLine; Nextendo's own words went to the log), Try again and Back */
     static void failed(Activity a, UsersPort.User u, int index, UsersPage.Sink sink, String why, Runnable again, Runnable changed) {
-        LocalPage p = new LocalPage(a, NextendoText.ROW, u.name, false).onBack(changed);
-        TextView title = PUi.text(a, NextendoText.failTitle(u.name), 22, R.color.pn_text, 800);
+        LocalPage p = new LocalPage(a, NextendoTextUi.get(a, NextendoText.ROW), u.name, false).onBack(changed);
+        TextView title = PUi.text(a, NextendoTextUi.failTitle(a, u.name), 22, R.color.pn_text, 800);
         title.setAccessibilityHeading(true);
         PUi.add(p.main, title, 8);
-        PUi.add(p.main, PUi.body(a, NextendoText.failLine(why)), 8);
-        PUi.Action retry = p.button(p.keys, "A", NextendoText.TRY_AGAIN, PUi.Kind.PRIMARY, Feel.button(v -> { p.close(); again.run(); }));
+        PUi.add(p.main, PUi.body(a, NextendoTextUi.failLine(a, why)), 8);
+        PUi.Action retry = p.button(p.keys, "A", NextendoTextUi.get(a, NextendoText.TRY_AGAIN), PUi.Kind.PRIMARY, Feel.button(v -> { p.close(); again.run(); }));
         p.backButton(p.keys);
         p.show(retry);
     }
@@ -91,7 +91,7 @@ final class SignInPage {
 
     /** A game of the library that plays online: its icon, its name and Tested (or Not tested yet); A or a tap opens its page */
     static View gameRow(Activity a, Runnable close, String titleId, String name) {
-        String chip = Nextendo.tested(titleId) ? NextendoText.TESTED : NextendoText.NOT_TESTED;
+        String chip = NextendoTextUi.get(a, Nextendo.tested(titleId) ? NextendoText.TESTED : NextendoText.NOT_TESTED);
         PUi.Setting s = new PUi.Setting(a, "", name, Feel.row(v -> { close.run(); dev.peanuts.app.GamePagePort.open(a, titleId, null); })).value(chip).chevron(a);
         Bitmap icon = BitmapFactory.decodeFile(new File(dev.peanuts.PeanutsPrefs.iconsDir(a), titleId + ".png").getPath());
         if (icon != null) PUi.tileIcon((TextView) ((LinearLayout) s.view).getChildAt(0), icon);
@@ -111,7 +111,7 @@ final class SignInPage {
 
     static String flagTitle(Context c, String uid) {
         String cc = Nextendo.country(c, uid);
-        return cc == null ? NextendoText.FLAG_NONE : NextendoText.flagTitle(countryName(cc));
+        return cc == null ? NextendoTextUi.get(c, NextendoText.FLAG_NONE) : NextendoTextUi.flagTitle(c, countryName(cc));
     }
 
     static String countryName(String cc) { return new Locale.Builder().setRegion(cc).build().getDisplayCountry(); }
@@ -125,7 +125,7 @@ final class SignInPage {
         String[] items = new String[all.size() + 1];
         items[0] = NextendoTextUi.phoneFlag(a, phone == null ? null : countryName(phone));
         for (int i = 0; i < all.size(); i++) items[i + 1] = all.get(i)[1];
-        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(NextendoText.FLAG_PICK).setItems(items, (x, w) -> {
+        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(NextendoTextUi.get(a, NextendoText.FLAG_PICK)).setItems(items, (x, w) -> {
             Feel.picked(x);
             Nextendo.country(a, uid, w == 0 ? null : all.get(w - 1)[0]);
             picked.run();

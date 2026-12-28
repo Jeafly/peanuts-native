@@ -26,7 +26,7 @@ public final class KitReport {
 
     public static void open(Activity a, String titleId, String name) {
         String[] words = new String[KitTestReport.ANSWERS.length];
-        for (int i = 0; i < words.length; i++) words[i] = KitTestReport.ANSWERS[i][0];
+        for (int i = 0; i < words.length; i++) words[i] = answerWord(a, KitTestReport.ANSWERS[i][1], KitTestReport.ANSWERS[i][0]);   // the display word; the status code sent stays ANSWERS[k][1]
         new Sheet(a).setTitle(a.getString(R.string.site_send_how_runs)).setItems(words, (d, k) -> {
             Context c = a.getApplicationContext();
             new Thread(() -> {
@@ -34,6 +34,17 @@ public final class KitReport {
                 a.runOnUiThread(() -> { if (!a.isFinishing() && !a.isDestroyed()) show(a, name, text); });
             }, "kit-report").start();
         }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
+    }
+
+    /** An answer's display word by its status code (KitTestReport.ANSWERS' English stays canonical; the code itself is never localized) */
+    private static String answerWord(Context c, String status, String fallback) {
+        switch (status) {
+            case "playable": return c.getString(R.string.kit_report_answer_playable);
+            case "ingame": return c.getString(R.string.kit_report_answer_ingame);
+            case "menus": return c.getString(R.string.kit_report_answer_menus);
+            case "broken": return c.getString(R.string.kit_report_answer_broken);
+            default: return fallback;
+        }
     }
 
     private static String text(Context c, String titleId, String name, String status) {
@@ -46,15 +57,15 @@ public final class KitReport {
     }
 
     private static void show(Activity a, String name, String text) {
-        new Sheet(a).icon("share").setTitle(a.getString(R.string.kit_report_your_test_report)).setMessage("It is about your last run. If you changed the driver since then, correct it. The form asks for the log too: Share log… saves it."
-                        + (text.contains("status = \"playable\"") ? "" : " Please write under notes what goes wrong.") + "\n\n" + text)
+        new Sheet(a).icon("share").setTitle(a.getString(R.string.kit_report_your_test_report)).setMessage(a.getString(R.string.kit_report_message)
+                        + (text.contains("status = \"playable\"") ? "" : a.getString(R.string.kit_report_notes)) + "\n\n" + text)
                 .setPositiveButton(a.getString(R.string.kit_report_open_form), (d, w) -> {
                     copy(a, text);
                     Uri u = Uri.parse(FORM).buildUpon().appendQueryParameter("title", "Test report: " + name).appendQueryParameter("report", text).build();
                     try { a.startActivity(new Intent(Intent.ACTION_VIEW, u)); }
-                    catch (android.content.ActivityNotFoundException e) { Toasts.makeText(a, "No browser here. The report is copied.", Toast.LENGTH_LONG).show(); }
+                    catch (android.content.ActivityNotFoundException e) { Toasts.makeText(a, R.string.kit_report_no_browser, Toast.LENGTH_LONG).show(); }
                 })
-                .setNeutralButton(a.getString(R.string.kit_report_copy), (d, w) -> { copy(a, text); Toasts.makeText(a, "Copied", Toast.LENGTH_SHORT).show(); })
+                .setNeutralButton(a.getString(R.string.kit_report_copy), (d, w) -> { copy(a, text); Toasts.makeText(a, R.string.kit_report_copied, Toast.LENGTH_SHORT).show(); })
                 .setNegativeButton(a.getString(R.string.settings_close), null).show();
     }
 

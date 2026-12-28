@@ -57,7 +57,7 @@ public final class OnlineAccount {
         LinearLayout words = new LinearLayout(a);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(PUi.dp(a, 12), 0, PUi.dp(a, 4), 0);
-        words.addView(PUi.text(a, NextendoText.ROW, 15, R.color.pn_text, 600));
+        words.addView(PUi.text(a, NextendoTextUi.get(a, NextendoText.ROW), 15, R.color.pn_text, 600));
         State s = state(a, u.uid);
         TextView line = PUi.small(a, s.line);
         words.addView(line);
@@ -71,8 +71,8 @@ public final class OnlineAccount {
             LinearLayout waiting = PUi.row(a);
             waiting.setGravity(Gravity.CENTER_VERTICAL);
             waiting.addView(ring, PUi.wrap());
-            Button cancel = PUi.button(a, NextendoText.CANCEL, PUi.Kind.TONAL, Feel.button(v -> Nextendo.cancelSignIn()));
-            cancel.setContentDescription(NextendoText.CANCEL_SPOKEN);
+            Button cancel = PUi.button(a, NextendoTextUi.get(a, NextendoText.CANCEL), PUi.Kind.TONAL, Feel.button(v -> Nextendo.cancelSignIn()));
+            cancel.setContentDescription(NextendoTextUi.get(a, NextendoText.CANCEL_SPOKEN));
             LinearLayout.LayoutParams lp = PUi.weight();
             lp.leftMargin = PUi.dp(a, 12);
             waiting.addView(cancel, lp);
@@ -119,8 +119,8 @@ public final class OnlineAccount {
         LinearLayout words = new LinearLayout(a);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(PUi.dp(a, 12), 0, PUi.dp(a, 8), 0);
-        words.addView(PUi.text(a, NextendoText.PEANUTS_ONLINE, 15, R.color.pn_text, 600));
-        words.addView(PUi.small(a, NextendoText.NOT_CONNECTED.equals(s.line) ? NextendoText.NOT_CONNECTED_SHORT : s.line));   // Connect beside it says the rest
+        words.addView(PUi.text(a, NextendoTextUi.get(a, NextendoText.PEANUTS_ONLINE), 15, R.color.pn_text, 600));
+        words.addView(PUi.small(a, NextendoTextUi.get(a, NextendoText.NOT_CONNECTED).equals(s.line) ? NextendoTextUi.get(a, NextendoText.NOT_CONNECTED_SHORT) : s.line));   // Connect beside it says the rest
         if (s.second != null) PUi.add(words, PUi.text(a, s.second, 13, R.color.pn_danger, 400), 2);
         r.addView(words, PUi.weight());
         String spoken = NextendoTextUi.spoken(a, s.line, s.second);
@@ -128,8 +128,8 @@ public final class OnlineAccount {
             ProgressBar ring = PUi.progress(a);
             ring.setIndeterminate(true);
             r.addView(ring, new LinearLayout.LayoutParams(PUi.dp(a, 28), PUi.dp(a, 28)));
-            Button cancel = PUi.button(a, NextendoText.CANCEL, PUi.Kind.SOFT, Feel.button(v -> Nextendo.cancelSignIn()));
-            cancel.setContentDescription(NextendoText.CANCEL_SPOKEN);
+            Button cancel = PUi.button(a, NextendoTextUi.get(a, NextendoText.CANCEL), PUi.Kind.SOFT, Feel.button(v -> Nextendo.cancelSignIn()));
+            cancel.setContentDescription(NextendoTextUi.get(a, NextendoText.CANCEL_SPOKEN));
             LinearLayout.LayoutParams lp = PUi.wrap();
             lp.leftMargin = PUi.dp(a, 8);
             r.addView(cancel, lp);
@@ -162,10 +162,10 @@ public final class OnlineAccount {
     }
 
     static State state(Context c, String uid) {
-        if (!Nextendo.configured()) return new State(NextendoText.NO_APPLICATION, null, null, false);
-        if (Nextendo.signedIn(c, uid)) return new State(NextendoText.connected(Nextendo.username(c, uid)), NextendoText.refused(Nextendo.refused(c, uid)), NextendoText.OPEN_ACCOUNT, true);
-        if (Nextendo.expired(c, uid)) return new State(NextendoText.expired(Nextendo.username(c, uid) == null ? null : Nextendo.username(c, uid)), null, NextendoText.SIGN_IN_AGAIN, false);
-        return new State(NextendoText.NOT_CONNECTED, null, NextendoText.CONNECT, false);
+        if (!Nextendo.configured()) return new State(NextendoTextUi.get(c, NextendoText.NO_APPLICATION), null, null, false);
+        if (Nextendo.signedIn(c, uid)) return new State(NextendoTextUi.connected(c, Nextendo.username(c, uid)), NextendoTextUi.refused(c, Nextendo.refused(c, uid)), NextendoTextUi.get(c, NextendoText.OPEN_ACCOUNT), true);
+        if (Nextendo.expired(c, uid)) return new State(NextendoTextUi.expired(c, Nextendo.username(c, uid)), null, NextendoTextUi.get(c, NextendoText.SIGN_IN_AGAIN), false);
+        return new State(NextendoTextUi.get(c, NextendoText.NOT_CONNECTED), null, NextendoTextUi.get(c, NextendoText.CONNECT), false);
     }
 
     // ---- After Add a user, once ----
@@ -174,11 +174,11 @@ public final class OnlineAccount {
     public static void askAfterAdd(Activity a, UsersPort.User u, int index, UsersPage.Sink sink, Runnable changed) {
         if (!Nextendo.configured()) return;
         Sheet.Body box = new Sheet.Body(a);
-        box.text(NextendoText.askText(u.name));
-        box.note(NextendoText.ASK_SMALL);
-        AlertDialog d = PUi.sheet(a, NextendoText.askTitle(u.name), box)
-                .setPositiveButton(NextendoText.CONNECT, Feel.confirm((x, w) -> connect(a, u, index, sink, changed)))
-                .setNegativeButton(NextendoText.LATER, null).create();
+        box.text(NextendoTextUi.askText(a, u.name));
+        box.note(NextendoTextUi.get(a, NextendoText.ASK_SMALL));
+        AlertDialog d = PUi.sheet(a, NextendoTextUi.askTitle(a, u.name), box)
+                .setPositiveButton(NextendoTextUi.get(a, NextendoText.CONNECT), Feel.confirm((x, w) -> connect(a, u, index, sink, changed)))
+                .setNegativeButton(NextendoTextUi.get(a, NextendoText.LATER), null).create();
         LocalPage.keys(d);
         Feel.dialog(d);
         d.show();
@@ -191,14 +191,14 @@ public final class OnlineAccount {
         SharedPreferences p = a.getSharedPreferences("peanuts", Context.MODE_PRIVATE);
         if (!p.getBoolean(NOTICE_SEEN, false)) {
             Sheet.Body box = new Sheet.Body(a);
-            for (String para : NextendoText.NOTICE) box.text(para);
-            box.note(NextendoText.NOTICE_SUBTITLE);
-            AlertDialog d = PUi.sheet(a, NextendoText.NOTICE_TITLE, box)
-                    .setPositiveButton(NextendoText.CONTINUE, Feel.confirm((x, w) -> {
+            for (String para : NextendoText.NOTICE) box.text(NextendoTextUi.get(a, para));
+            box.note(NextendoTextUi.get(a, NextendoText.NOTICE_SUBTITLE));
+            AlertDialog d = PUi.sheet(a, NextendoTextUi.get(a, NextendoText.NOTICE_TITLE), box)
+                    .setPositiveButton(NextendoTextUi.get(a, NextendoText.CONTINUE), Feel.confirm((x, w) -> {
                         p.edit().putBoolean(NOTICE_SEEN, true).apply();
                         signIn(a, u, index, sink, changed);
                     }))
-                    .setNegativeButton(NextendoText.NOT_NOW, null).create();
+                    .setNegativeButton(NextendoTextUi.get(a, NextendoText.NOT_NOW), null).create();
             LocalPage.keys(d);
             Feel.dialog(d);
             d.show();
@@ -219,7 +219,7 @@ public final class OnlineAccount {
             changed.run();
             if (a.isFinishing() || a.isDestroyed()) return;
             if (why == null || Nextendo.signedIn(a, u.uid)) {   // held back by Nextendo (a Discord to link, say) is still connected: the account page says why
-                dev.peanuts.ui.Toasts.makeText(a, NextendoText.connectedNote(u.name, Nextendo.username(a, u.uid)), android.widget.Toast.LENGTH_SHORT).show();
+                dev.peanuts.ui.Toasts.makeText(a, NextendoTextUi.connectedNote(a, u.name, Nextendo.username(a, u.uid)), android.widget.Toast.LENGTH_SHORT).show();
                 AccountPage.open(a, u, index, sink, changed);
             } else SignInPage.failed(a, u, index, sink, why, () -> connect(a, u, index, sink, changed), changed);
         });
@@ -242,6 +242,6 @@ public final class OnlineAccount {
     /** For SignInPage and the game page: whether a user is connected, by name for TalkBack */
     static String userName(Context c, String uid) {
         for (UsersPort.User u : UsersPort.list(c)) if (u.uid.equals(uid)) return u.name;
-        return "Player";
+        return c.getString(R.string.settings_help_default_player);
     }
 }

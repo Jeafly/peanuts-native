@@ -26,7 +26,21 @@ public final class QuickButton {
     /** The row's value: the button, or that none is set */
     public static String label(Context c) {
         int k = key(c);
-        return k == 0 ? "Not set: hold Home (on the AYN Thor: Back) for the quick menu" : "Opens the quick menu in a game: " + name(k);
+        return k == 0 ? c.getString(R.string.quick_button_label_not_set) : c.getString(R.string.quick_button_label_opens, name(c, k));
+    }
+
+    /** A button's display name: direction/stick words localized, the button's own name (A, +, Start…) kept; canonical name(int) stays for callers without a Context */
+    public static String name(Context c, int k) {
+        switch (k) {
+            case KeyEvent.KEYCODE_BUTTON_THUMBL: return c.getString(R.string.pad_mapping_stick_click_left);
+            case KeyEvent.KEYCODE_BUTTON_THUMBR: return c.getString(R.string.pad_mapping_stick_click_right);
+            case KeyEvent.KEYCODE_DPAD_UP: return c.getString(R.string.pad_mapping_dpad_up);
+            case KeyEvent.KEYCODE_DPAD_DOWN: return c.getString(R.string.pad_mapping_dpad_down);
+            case KeyEvent.KEYCODE_DPAD_LEFT: return c.getString(R.string.pad_mapping_dpad_left);
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return c.getString(R.string.pad_mapping_dpad_right);
+            case KeyEvent.KEYCODE_DPAD_CENTER: return c.getString(R.string.touch_name_dpad) + " " + c.getString(R.string.settings_help_default_centre);
+            default: return name(k);
+        }
     }
 
     /** A button's name as players know it */
@@ -100,7 +114,7 @@ public final class QuickButton {
         int k = key(a);
         if (k == 0) { setUp(a, done); return; }
         new Sheet(a)
-                .setTitle(a.getString(R.string.home_status_description, a.getString(R.string.settings_quick_menu_button), name(k)))
+                .setTitle(a.getString(R.string.home_status_description, a.getString(R.string.settings_quick_menu_button), name(a, k)))
                 .setItems(new CharSequence[] {a.getString(R.string.game_common_change), a.getString(R.string.library_remove)}, (d, w) -> {
                     if (w == 0) setUp(a, done);
                     else { PeanutsPrefs.quickKey(a, 0); if (done != null) done.run(); }
@@ -131,7 +145,7 @@ public final class QuickButton {
     /** A button games use: taken only when the player says so */
     private static void warn(Activity a, int k, Runnable done) {
         new Sheet(a)
-                .setTitle(name(k) + " is a button games use")
+                .setTitle(a.getString(R.string.quick_button_games_use_title, name(a, k)))
                 .setMessage(a.getString(R.string.quick_button_games_use_warning))
                 .setPositiveButton(a.getString(R.string.quick_button_use_anyway), (x, w) -> take(a, k, done))
                 .setNegativeButton(a.getString(R.string.library_folders_pick_another), (x, w) -> setUp(a, done))
@@ -140,7 +154,7 @@ public final class QuickButton {
 
     private static void take(Activity a, int k, Runnable done) {
         PeanutsPrefs.quickKey(a, k);
-        Toasts.makeText(a, name(k) + " now opens the quick menu in a game", Toast.LENGTH_SHORT).show();
+        Toasts.makeText(a, a.getString(R.string.quick_button_now_opens, name(a, k)), Toast.LENGTH_SHORT).show();
         if (done != null) done.run();
     }
 }

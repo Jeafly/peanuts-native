@@ -133,7 +133,7 @@ final class SessionCard {
         all.setClipChildren(false);
         LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(w, w * H / W);
         all.addView(v, vl);
-        v.setContentDescription("The session card: " + f.played + " in " + f.game + ", " + f.average + " fps on average");
+        v.setContentDescription(a.getString(R.string.session_card_description, f.played, f.game, f.average));
         // Under it, as wide as the card: whether it names the device at the left, what to do with it at the right
         LinearLayout foot = new LinearLayout(a), who = new LinearLayout(a);
         foot.setGravity(Gravity.CENTER_VERTICAL);
@@ -157,7 +157,7 @@ final class SessionCard {
         who.setOnClickListener(x -> { MenuFeel.select(x); device[0] = !device[0]; on.set(device[0]); draw.run(); });
         foot.addView(who, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Look.dp(a, 42)));
         foot.addView(new android.widget.Space(a), new LinearLayout.LayoutParams(0, 1, 1));
-        TextView close = pill(a, "Close", false), save = pill(a, "Save picture", false), share = pill(a, "Share", true);
+        TextView close = pill(a, a.getString(R.string.settings_close), false), save = pill(a, "Save picture", false), share = pill(a, a.getString(R.string.build_log_share_button), true);
         Drawable icon = Look.line(a, "share");
         if (icon != null) {
             icon.setTint(Look.ON_YELLOW);
@@ -176,7 +176,7 @@ final class SessionCard {
         save.setOnClickListener(x -> {
             MenuFeel.select(x);
             save.setText(a.getString(R.string.peanuts_tab_saving));
-            host.savePicture(card[0], "Peanuts session " + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new java.util.Date()), ok -> save.setText(ok ? "Saved" : "Not saved"));
+            host.savePicture(card[0], "Peanuts session " + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new java.util.Date()), ok -> save.setText(a.getString(ok ? R.string.peanuts_tab_saved : R.string.peanuts_tab_not_saved)));
         });
         share.setOnClickListener(x -> {
             MenuFeel.select(x);

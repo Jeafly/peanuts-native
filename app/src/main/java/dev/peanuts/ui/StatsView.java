@@ -227,7 +227,7 @@ public final class StatsView extends FrameLayout {
         name.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout pills = PUi.row(c);
         live = dot(c, good);
-        LinearLayout livePill = pill(c, live, "Live");
+        LinearLayout livePill = pill(c, live, c.getString(R.string.stats_view_live));
         modeText = (TextView) livePill.getChildAt(1);
         livePill.setOnClickListener(v -> openControl(v, MODE));
         pills.addView(livePill);
@@ -323,7 +323,7 @@ public final class StatsView extends FrameLayout {
             }
             paceView.setTextSize(18);
             paceRow.addView(paceView, paceRow.getChildCount() > 0 ? gapLeft(c, 6) : PUi.wrap());
-            paceRow.addView(label(c, "On pace"), gapLeft(c, 6));
+            paceRow.addView(label(c, c.getString(R.string.stats_view_on_pace)), gapLeft(c, 6));
             col.addView(paceRow, PUi.wrap());
             fpsBlock = col;
         } else if (simple) {
@@ -348,7 +348,7 @@ public final class StatsView extends FrameLayout {
             pc.setGravity(simple ? Gravity.END : Gravity.START);
             if (!simple) paceView.setTextSize(16);
             pc.addView(paceView, PUi.wrap());
-            PUi.add(pc, label(c, "On pace"), 3, PUi.wrap());   // wrap: a match_parent child in a wrap_content column is cut to its sibling's width
+            PUi.add(pc, label(c, c.getString(R.string.stats_view_on_pace)), 3, PUi.wrap());   // wrap: a match_parent child in a wrap_content column is cut to its sibling's width
             LinearLayout.LayoutParams pl = gapLeft(c, 20);
             pl.bottomMargin = PUi.dp(c, 12);
             if (simple) big.addView(pc, pl); else paceBox = pc;
@@ -371,19 +371,19 @@ public final class StatsView extends FrameLayout {
 
         // the tiles: every one made, the shown ones (StatsConfig.tiles) laid out in rows of four at most, or two (Simple's 2 x 2)
         mGpu = new Meter(c); mCpu = new Meter(c); mSoc = new Meter(c); mBat = new Meter(c); mRam = new Meter(c);
-        frame = new Num(tileView(c, StatsConfig.FRAME, "Frame", cFps, null), v -> unit(String.format(Locale.ROOT, "%.1f", v), " ms"), "\u2014", 1f);
-        vLow = tileView(c, StatsConfig.LOW, "1% low", cFps, null);
+        frame = new Num(tileView(c, StatsConfig.FRAME, c.getString(R.string.theme_page_frame), cFps, null), v -> unit(String.format(Locale.ROOT, "%.1f", v), " ms"), "\u2014", 1f);
+        vLow = tileView(c, StatsConfig.LOW, c.getString(R.string.hud_line_1pct_low), cFps, null);
         gpu = new Num(tileView(c, StatsConfig.GPU, "GPU", cGpu, mGpu), v -> {
             String clock = gpuClock > 0 ? " " + gpuClock + (gpuCeiling > 0 ? "/" + gpuCeiling : "") + "MHz" : "";
             return unit(Math.round(v) + "%", clock);
         }, "\u2014", 5f);
         vCpu = tileView(c, StatsConfig.CPU, "CPU", cCpu, mCpu);
-        soc = new Num(tileView(c, StatsConfig.SOC, "Temp", cSoc, mSoc), v -> Math.round(v) + "\u00B0", "\u2014", 2f);
+        soc = new Num(tileView(c, StatsConfig.SOC, c.getString(R.string.stats_view_temp), cSoc, mSoc), v -> Math.round(v) + "\u00B0", "\u2014", 2f);
         vBat = tileView(c, StatsConfig.BAT, c.getString(R.string.hud_line_battery), cBat, mBat);
         watts = new Num(vBat, v -> unit((wasCharging ? "+" : "") + String.format(Locale.ROOT, "%.1f", v), "W"), "\u2014", 0.5f);
-        vRam = tileView(c, StatsConfig.RAM, "Game RAM", cMem, mRam);
+        vRam = tileView(c, StatsConfig.RAM, c.getString(R.string.stats_view_game_ram), cMem, mRam);
         Meter none = new Meter(c);
-        vRun = tileView(c, StatsConfig.RUN, "This run", PUi.col(c, R.color.pn_primary), none);
+        vRun = tileView(c, StatsConfig.RUN, c.getString(R.string.stats_view_this_run), PUi.col(c, R.color.pn_primary), none);
         none.setVisibility(View.INVISIBLE);   // no meter, but its room: the clock lines up with its neighbours
         List<String> shownTiles = StatsConfig.tiles(shown, device.hasGpu(), device.cpuKHz() > 0);
         List<String> gridTiles = new java.util.ArrayList<>(shownTiles);
@@ -918,6 +918,18 @@ public final class StatsView extends FrameLayout {
             {StatsConfig.RUN, "Time", "How long this game has been running.", "How long this game has run."},
     };
 
+    /** A guide row's title in the player's words (the GUIDE words stay canonical; FPS/GPU/CPU/RAM are the same) */
+    private static String guideTitle(Context c, String[] g) {
+        switch (g[0]) {
+            case "pace": return c.getString(R.string.stats_view_on_pace);
+            case StatsConfig.FRAME: return c.getString(R.string.theme_page_frame);
+            case StatsConfig.LOW: return c.getString(R.string.hud_line_1pct_low);
+            case StatsConfig.SOC: return c.getString(R.string.stats_view_temp);
+            case StatsConfig.BAT: return c.getString(R.string.hud_line_power);
+            default: return g[1];
+        }
+    }
+
     /** A tile's line of the guide in a pop-up, as the console mode's; a tap anywhere closes it */
     private void explain(View from, String key) {
         for (String[] g : GUIDE) if (g[0].equals(key) && popup == null) {
@@ -930,7 +942,7 @@ public final class StatsView extends FrameLayout {
             int p = PUi.dp(c, 16);
             box.setPadding(p, p, p, p);
             box.setBackground(PUi.round(tileBg, PUi.dp(c, 16), track, PUi.dp(c, 1)));
-            box.addView(section(c, g[1]));
+            box.addView(section(c, guideTitle(c, g)));
             TextView t = PUi.text(c, g[2], 15, R.color.pn_text, 400);
             t.setTextColor(text);
             PUi.add(box, t, 8);
@@ -963,13 +975,13 @@ public final class StatsView extends FrameLayout {
         box.setClickable(true);   // a tap on the box is not a tap outside
         if (kind == FG) fgRefresh = h.frameGenRows(box);   // the in-game panel's rows, with their own heading
         else if (kind == MODE) {
-            box.addView(section(c, "Console mode"));
+            box.addView(section(c, c.getString(R.string.settings_console_mode)));
             int cur = h.consoleMode();
-            PUi.add(box, choices(c, new String[] {"Docked", "Handheld"}, cur, new boolean[] {cur >= 0, cur >= 0},
-                    m -> { h.consoleMode(m); modeText.setText((m == 0 ? "Docked" : "Handheld") + " \u25BE"); closeControl(); }), 8);
+            PUi.add(box, choices(c, new String[] {c.getString(R.string.settings_value_docked), c.getString(R.string.settings_value_handheld)}, cur, new boolean[] {cur >= 0, cur >= 0},
+                    m -> { h.consoleMode(m); modeText.setText((m == 0 ? c.getString(R.string.settings_value_docked) : c.getString(R.string.settings_value_handheld)) + " \u25BE"); closeControl(); }), 8);
             if (cur < 0) { TextView n = PUi.small(c, c.getString(R.string.stats_view_resolution_note)); n.setTextColor(labelCol); PUi.add(box, n, 8); }
         } else {
-            box.addView(section(c, "Frame rate cap"));
+            box.addView(section(c, c.getString(R.string.home_frame_rate_cap)));
             int[] caps = h.caps();
             int cur = h.cap(), at = -1;
             String[] labels = new String[caps.length];
@@ -1054,12 +1066,12 @@ public final class StatsView extends FrameLayout {
         int pad = PUi.dp(c, 16);
         col.setPadding(pad + PUi.dp(c, 2), pad, pad + PUi.dp(c, 2), pad);
         // as the top screen's side panel (SidePanel, PanelPolish): a boxed back button beside the title, the presets one track, a switch a row
-        col.addView(sheetHead(c, "Bottom Screen Stats", "Close", v -> openSheet(false)));
+        col.addView(sheetHead(c, c.getString(R.string.stats_view_bottom_screen_stats), c.getString(R.string.game_sheet_close), v -> openSheet(false)));
 
-        PUi.add(col, section(c, "Preset"), 16);
+        PUi.add(col, section(c, c.getString(R.string.hud_preset)), 16);
         android.widget.RadioGroup seg = new android.widget.RadioGroup(c);   // PanelPolish makes it one track, the picked one brown
         String now = StatsConfig.match(shown);
-        String[] names = {"Simple", "Full"};   // two presets; what each shows is fixed (no picking items by hand)
+        String[] names = {c.getString(R.string.stats_view_simple), c.getString(R.string.hud_level_full)};   // two presets; what each shows is fixed (no picking items by hand)
         String[] keys = {StatsConfig.SIMPLE, StatsConfig.FULL};
         for (int i = 0; i < keys.length; i++) {
             String k = keys[i];
@@ -1107,7 +1119,7 @@ public final class StatsView extends FrameLayout {
         });
         PUi.add(col, bright, 2);
         String[] guards = {StatsConfig.BLACK, StatsConfig.SHIFT, StatsConfig.AUTO_DIM};
-        String[] guardNames = {"Black background", "Pixel shifter", "Dim after 10 min"};
+        String[] guardNames = {c.getString(R.string.stats_view_black_background), c.getString(R.string.stats_view_pixel_shifter), c.getString(R.string.stats_view_dim_after_10_min)};
         for (int i = 0; i < guards.length; i++) {
             String k = guards[i];
             half(c, col, toggle(c, guardNames[i], PeanutsPrefs.statsGuard(getContext(), k), v -> {
@@ -1176,7 +1188,7 @@ public final class StatsView extends FrameLayout {
         for (int i = 0; i < GUIDE.length; i++) {
             if (i % 2 == 0) { row = PUi.row(c); row.setBaselineAligned(false); PUi.add(col, row, i == 0 ? 16 : 12); }   // not baseline aligned: both columns start at the top
             LinearLayout cell = column(c);
-            TextView n = PUi.text(c, GUIDE[i][1], 15, R.color.pn_text, 500);
+            TextView n = PUi.text(c, guideTitle(c, GUIDE[i]), 15, R.color.pn_text, 500);
             n.setTextColor(text);
             cell.addView(n);
             TextView b = PUi.small(c, GUIDE[i][3]);
@@ -1322,8 +1334,8 @@ public final class StatsView extends FrameLayout {
         String icon, title;
         int col;
         switch (key) {
-            case StatsConfig.SOC: icon = "temp"; title = "Temp"; col = cSoc; break;
-            case StatsConfig.BAT: icon = "battery"; title = "Power"; col = cBat; break;
+            case StatsConfig.SOC: icon = "temp"; title = c.getString(R.string.stats_view_temp); col = cSoc; break;
+            case StatsConfig.BAT: icon = "battery"; title = c.getString(R.string.hud_line_power); col = cBat; break;
             case StatsConfig.RAM: icon = "storage"; title = "RAM"; col = cMem; break;
             case StatsConfig.RUN: icon = "clock"; title = "Time"; col = PUi.col(c, R.color.pn_primary); break;
             default: return;   // not one of Simple's: as it is

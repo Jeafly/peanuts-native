@@ -44,7 +44,7 @@ public final class ProfileButton {
         UsersPort.User now = current(a, users);
         item.content(UserFace.box(a, now.name, UserPictures.of(a.getFilesDir(), now.uid, users.indexOf(now)), HomeBar.ICON, HomeBar.ICON / 2, false));   // round in the capsule
         item.name = now.name;
-        item.setContentDescription(now.name + ", playing now. Profile and switching users");
+        item.setContentDescription(a.getString(R.string.profile_button_playing_desc, now.name));
     }
 
     private static UsersPort.User current(Context c, List<UsersPort.User> users) {
@@ -67,7 +67,7 @@ public final class ProfileButton {
         pop.setBackgroundDrawable(new ColorDrawable(0));
         pop.setOutsideTouchable(true);
 
-        View profile = row(a, null, users, 0, "Profile", "Picture, name and saves", v -> {
+        View profile = row(a, null, users, 0, a.getString(R.string.profile_button_profile), a.getString(R.string.profile_button_profile_line), v -> {
             pop.dismiss();
             openSettings.run();
             a.getWindow().getDecorView().post(() -> dev.peanuts.ui.SettingsPage.go(a, "users"));   // once Settings is laid out: its Users section, this user's card focused
@@ -118,7 +118,7 @@ public final class ProfileButton {
             c.setBackground(PUi.ripple(a, PUi.round(PUi.col(a, R.color.pn_card), PUi.dp(a, 16), PUi.col(a, on ? R.color.pn_primary : R.color.pn_card_stroke), PUi.dp(a, on ? 2 : 1))));
             c.setFocusable(true);
             c.setClickable(true);
-            c.setContentDescription(u.name + (on ? ", playing now" : ""));
+            c.setContentDescription(on ? a.getString(R.string.profile_button_playing_name, u.name) : u.name);
             c.addView(UserFace.box(a, u.name, UserPictures.of(a.getFilesDir(), u.uid, i), 112, 14, false));
             TextView n = PUi.text(a, u.name, 16, R.color.pn_text, 700);
             n.setSingleLine(true);
@@ -126,7 +126,7 @@ public final class ProfileButton {
             n.setMaxWidth(PUi.dp(a, 112));
             n.setPadding(0, PUi.dp(a, 6), 0, 0);
             c.addView(n, PUi.wrap());
-            c.addView(PUi.small(a, on ? "Playing now" : UsersPage.savesText(UsersPage.saves(a, u.uid))), PUi.wrap());
+            c.addView(PUi.small(a, on ? a.getString(R.string.online_playing_now) : UsersPage.savesText(a, UsersPage.saves(a, u.uid))), PUi.wrap());
             c.setOnClickListener(Feel.button(v -> {
                 d.dismiss();
                 if (!on) switchTo(a, u, anchor, openSettings);
@@ -164,7 +164,7 @@ public final class ProfileButton {
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
         mid.addView(new dev.peanuts.ui.CrackingPeanut(a), new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
-        TextView t = PUi.text(a, "Switching to " + u.name, 20, R.color.pn_text, 700);
+        TextView t = PUi.text(a, a.getString(R.string.profile_button_switching, u.name), 20, R.color.pn_text, 700);
         t.setPadding(0, PUi.dp(a, 12), 0, 0);
         mid.addView(t, PUi.wrap());
         cover.addView(mid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

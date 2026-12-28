@@ -229,10 +229,10 @@ public final class CheatsBridge {
         String t = null;
         try { t = s.text(build); } catch (IOException ignored) { }
         int n = t == null ? 0 : CheatFile.parse(t, -1).switchable();
-        String msg = (t == null ? "None of its cheats are for this game's build: they start to work when the game is that version." : n + " cheats for this game's build.")
-                + (s.enabled ? " They are listed in the in-game panel from the next start." : " It is off: its cheats are not in the in-game panel.");
+        String msg = (t == null ? a.getString(R.string.cheats_bridge_none_for_build) : a.getString(R.string.cheats_bridge_count_for_build, n))
+                + a.getString(s.enabled ? R.string.cheats_bridge_listed_next : R.string.cheats_bridge_off_panel);
         new dev.peanuts.ui.Sheet(a).setTitle(s.name).setMessage(msg)
-                .setPositiveButton(s.enabled ? "Turn off" : "Turn on", (x, y) -> {
+                .setPositiveButton(a.getString(s.enabled ? R.string.game_common_turn_off : R.string.game_common_turn_on), (x, y) -> {
                     try { CheatSources.enabled(folder, s.id, !s.enabled); } catch (IOException e) { a.error(a.getString(R.string.cheats_refused, "It could not be changed. Its files are as they were.")); }
                     again.run();
                 })
@@ -245,7 +245,7 @@ public final class CheatsBridge {
 
     private static void pick(Activity a, Intent i, int request) {
         try { a.startActivityForResult(i, request); }
-        catch (android.content.ActivityNotFoundException e) { dev.peanuts.ui.Toasts.makeText(a, "This device has no file picker.", Toast.LENGTH_LONG).show(); }
+        catch (android.content.ActivityNotFoundException e) { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.kit_import_no_picker), Toast.LENGTH_LONG).show(); }
     }
 
     // ---- The pickers' results ----
@@ -327,7 +327,7 @@ public final class CheatsBridge {
             a.error(a.getString(R.string.cheats_refused, "It could not be kept in the app's storage. Free some space and import it again."));
             return;
         }
-        if (added.isEmpty()) { dev.peanuts.ui.Toasts.makeText(a, "Imported already: " + String.join(", ", same) + ".", Toast.LENGTH_LONG).show(); return; }
+        if (added.isEmpty()) { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_bridge_imported_already, String.join(", ", same)), Toast.LENGTH_LONG).show(); return; }
         dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_imported, String.join(", ", added)), Toast.LENGTH_LONG).show();
     }
 }

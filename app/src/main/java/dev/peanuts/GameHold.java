@@ -1,5 +1,7 @@
 package dev.peanuts;
 
+import dev.peanuts.app.R;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -92,8 +94,8 @@ public final class GameHold extends Service {
     private Notification note() {
         Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_media_play).setOngoing(true);   // (the channel's importance is MIN: no sound, no peek)
         boolean named = name != null && !name.isEmpty();
-        if (hosting == null) return b.setContentTitle(named ? name : "Game running").setContentText("Playing").build();
-        return b.setContentTitle(named ? "Hosting " + name : "Hosting a room").setContentText(hosting)
+        if (hosting == null) return b.setContentTitle(named ? name : getString(R.string.game_hold_running)).setContentText(getString(R.string.settings_glance_playing)).build();
+        return b.setContentTitle(named ? getString(R.string.game_hold_hosting_name, name) : getString(R.string.game_hold_hosting_room)).setContentText(hosting)
                 .setStyle(new Notification.BigTextStyle().bigText(hosting + "\n" + PlayersList.KEEP_ON)).build();
     }
 

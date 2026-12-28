@@ -89,7 +89,7 @@ final class PcBar {
         ProgressBar bar = v.findViewWithTag("progress");
         bar.setVisibility(pc.progress == null ? View.GONE : View.VISIBLE);
         if (pc.progress != null) bar.setProgress((int) Math.round(pc.progress * 1000));
-        v.setContentDescription(pc.barText + ". " + pc.name + (pc.hold ? ". Do not unplug." : ""));
+        v.setContentDescription(v.getContext().getString(pc.hold ? R.string.pc_bar_desc_hold : R.string.settings_sentence_pair, pc.barText, pc.name));
     }
 
     /** Home's "On your PC" shelf (Library.render, at the end): the PC's offers of new games, each with Get it; hidden while there are none */
@@ -170,7 +170,7 @@ final class PcBar {
             card.setContentDescription(o.name + ". " + a.getString(R.string.pc_bar_getting_ready));
         } else {
             Button get = PUi.button(a, a.getString(R.string.kit_get), PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> PcWatch.request(a, o.titleId, COPY)));
-            get.setContentDescription("Get " + o.name + " from the PC");
+            get.setContentDescription(a.getString(R.string.pc_bar_get_from_pc, o.name));
             PUi.add(card, get, 10);
         }
         return card;

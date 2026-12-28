@@ -19,6 +19,9 @@ final class ScreenMode {
     static final String KEY = "console_mode";   // int: 0 docked, 1 handheld; absent: the default (the game's own key: Prefs.gameKey)
     static final String[] NAMES = {"Docked: the TV picture, up to 1080p", "Handheld: up to 720p, lighter on the GPU"};
     static final String[] SHORT = {"Docked", "Handheld"};
+    /** NAMES/SHORT as shown (canonical arrays stay English; SidePanel still shows SHORT directly) */
+    static String[] names(Context c) { return new String[] {c.getString(R.string.screen_mode_name_docked), c.getString(R.string.screen_mode_name_handheld)}; }
+    static String shortName(Context c, int m) { return c.getString(m == 1 ? R.string.settings_value_handheld : R.string.settings_value_docked); }
     /** Title IDs whose profile says op_mode handheld (build.gradle handheldGames) */
     private static final Set<String> HANDHELD = new HashSet<>(Arrays.asList(BuildConfig.NX_PEANUTS_HANDHELD.split(" ")));
     /** op_mode handheld: an APK game by HANDHELD, as before; a game a build kit added (not compiled into NX_PEANUTS_HANDHELD) by its index row (Profile.kitHandheld) */
@@ -82,30 +85,31 @@ final class ScreenMode {
         if (m != profile(id)) env.add("DM_OPMODE=" + (1 - m));
     }
 
-    static String globalLabel(Context c) { int g = global(c); return g < 0 ? "Each game's own (most: Docked)" : SHORT[g]; }
+    static String globalLabel(Context c) { int g = global(c); return g < 0 ? c.getString(R.string.screen_mode_global_each) : shortName(c, g); }
 
     /** The game's row in Picture, or null for a game without one */
     static Ui.Setting row(MainActivity a, Game g, Runnable done) {
         String id = g.titleId, fx = fixed(id);
         if (fx != null && fx.isEmpty()) return null;
-        if (fx != null) return new Ui.Setting(a, "📺", a.getString(R.string.settings_console_mode), null).value(fx);
+        if (fx != null) return new Ui.Setting(a, "📺", a.getString(R.string.settings_console_mode), null).value(a.getString(R.string.screen_mode_fixed_handheld));
         Ui.Setting s = new Ui.Setting(a, "📺", a.getString(R.string.settings_console_mode), v -> {
-            String[] labels = {"Default (" + (global(a) < 0 ? "this game: " + SHORT[ownMode(a, id)] /* ownMode */ : "Settings: " + SHORT[global(a)]) + ")", NAMES[0], NAMES[1]};
-            new dev.peanuts.ui.Sheet(a).setTitle("Console mode \u00b7 " + g.name).setSingleChoiceItems(labels, own(a, id) ? mode(a, id) + 1 : 0, (x, w) -> {
+            String[] labels = {a.getString(global(a) < 0 ? R.string.game_settings_default_game_paren : R.string.game_settings_default_settings_paren,
+                    shortName(a, global(a) < 0 ? ownMode(a, id) : global(a))), names(a)[0], names(a)[1]};
+            new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_console_mode) + " \u00b7 " + g.name).setSingleChoiceItems(labels, own(a, id) ? mode(a, id) + 1 : 0, (x, w) -> {
                 set(a, id, w == 0 ? null : w - 1);
                 x.dismiss();
                 done.run();
             }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
-        }).value(SHORT[mode(a, id)] + (own(a, id) ? "" : " (default)")).chevron(a);
+        }).value(own(a, id) ? shortName(a, mode(a, id)) : a.getString(R.string.game_settings_default_paren, shortName(a, mode(a, id)))).chevron(a);
         String n = note(id);
-        return s.note((n != null ? n + " " : "The picture size the game draws at, as on a Switch. Handheld also turns on the game's touch screen. ") + "From the next start; while the game runs, its in-game panel changes it at once.");
+        return s.note(a.getString(R.string.screen_mode_note_next, n != null ? n : a.getString(R.string.game_help_console_mode)));
     }
 
     /** Settings › Performance and picture */
     static Ui.Setting defaultRow(MainActivity a) {
         Ui.Setting[] s = new Ui.Setting[1];
         s[0] = new Ui.Setting(a, "📺", a.getString(R.string.settings_console_mode), v -> new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_console_mode))
-                .setSingleChoiceItems(new String[] {a.getString(R.string.settings_help_default_each_game), NAMES[0], NAMES[1]}, global(a) + 1, (d, w) -> {
+                .setSingleChoiceItems(new String[] {a.getString(R.string.settings_help_default_each_game), names(a)[0], names(a)[1]}, global(a) + 1, (d, w) -> {
                     global(a, w - 1);
                     s[0].value(globalLabel(a));
                     d.dismiss();

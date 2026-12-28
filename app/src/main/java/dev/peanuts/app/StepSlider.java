@@ -29,7 +29,7 @@ final class StepSlider {
         CheckBox def = null;
         if (dflt != null) {
             def = new CheckBox(c);
-            def.setText("Default (" + dflt + ")");
+            def.setText(c.getString(R.string.game_settings_default_paren, dflt));
             def.setChecked(!own);
             slider.setAlpha(own ? 1f : 0.4f);
             def.setOnCheckedChangeListener((b, on) -> slider.setAlpha(on ? 0.4f : 1f));

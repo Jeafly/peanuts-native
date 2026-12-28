@@ -242,7 +242,7 @@ public final class UsersPage {
         r.setBackground(PUi.ripple(a, PUi.round(0, PUi.dp(a, 14), 0, 0)));
         r.setFocusable(true);
         r.setClickable(true);
-        r.setContentDescription(u.name + (open ? ", open" : ""));
+        r.setContentDescription(open ? a.getString(R.string.users_page_open_desc, u.name) : u.name);
         r.addView(UserFace.box(a, u.name, UserPictures.of(a.getFilesDir(), u.uid, index), open ? 56 : 46, 13, false));
         LinearLayout text = new LinearLayout(a);
         text.setOrientation(LinearLayout.VERTICAL);

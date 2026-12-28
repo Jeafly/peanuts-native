@@ -557,7 +557,7 @@ final class SidePanel extends FrameLayout {
         // Console mode (Docked / Handheld) while the game runs, for a game whose Resolution does not set the mode (ScreenMode): the host changes the
         // operation mode and posts the console's change notifications, as when a Switch is taken out of its dock (Native.graphicsModeSet with the scale following the
         // mode, hle_oe.c nxhost_graphics_mode_set); the choice is kept for the game
-        if (console) k.choice(ID_CONSOLE, "docked", act.getString(R.string.settings_console_mode), act.getString(R.string.ingame_console_mode_desc), ScreenMode.SHORT, ScreenMode.mode(act, g), m -> {
+        if (console) k.choice(ID_CONSOLE, "docked", act.getString(R.string.settings_console_mode), act.getString(R.string.ingame_console_mode_desc), new String[] {ScreenMode.shortName(act, 0), ScreenMode.shortName(act, 1)}, ScreenMode.mode(act, g), m -> {
             ScreenMode.set(act, g, m);
             if (act instanceof GameActivity && !Native.graphicsModeSet(-1, 1 - m)) Native.note("Console mode: this host cannot change it while the game runs; it applies at the next start");
         });
@@ -581,7 +581,7 @@ final class SidePanel extends FrameLayout {
      * under Advanced the window row follows as before.
      */
     private void resolution(dev.peanuts.ingame.Cards k, Profile p, boolean simple) {
-        String g = game(), next = "From the next start";
+        String g = game(), next = act.getString(R.string.ingame_from_next_start);
         boolean now = p.resolutionLive() && act instanceof GameActivity;
         java.util.List<ResPresets.Preset> ps = ResPresets.presets(p);
         if (!ps.isEmpty()) {
@@ -593,7 +593,7 @@ final class SidePanel extends FrameLayout {
                 String[] names = new String[n], notes = new String[n];
                 for (int i = 0; i < ps.size(); i++) {
                     names[i] = ps.get(i).label;
-                    notes[i] = ps.get(i).detail() + (ps.get(i).id.equals(rec) ? act.getString(R.string.ingame_rec_for_device) : i == 0 ? act.getString(R.string.ingame_game_own_suffix) : "");
+                    notes[i] = GameSettings.presetDetail(act, ps.get(i)) + (ps.get(i).id.equals(rec) ? act.getString(R.string.ingame_rec_for_device) : i == 0 ? act.getString(R.string.ingame_game_own_suffix) : "");
                 }
                 if (!simple) { names[n - 1] = act.getString(R.string.ingame_resolution_advanced); notes[n - 1] = act.getString(R.string.ingame_res_tester_note); }
                 dev.peanuts.ingame.Pop.choose(act, "resolution", act.getString(R.string.ingame_resolution), names, notes, cur != null ? ps.indexOf(cur) : simple ? -1 : ps.size(), w -> {
@@ -612,7 +612,7 @@ final class SidePanel extends FrameLayout {
             if (now) window(p.resolutionLive(Prefs.gameWindow(act, g)));
         };
         if (modes != null) {   // one docked and one handheld row (Profile.modes)
-            k.choice(ID_RES, "docked", act.getString(R.string.settings_console_mode), line, ScreenMode.SHORT, Math.max(0, p.modeOf(cur)), i -> set.accept(modes[i])).sub(now ? null : next);   // Original shows as Docked (Profile.modeOf)
+            k.choice(ID_RES, "docked", act.getString(R.string.settings_console_mode), line, new String[] {ScreenMode.shortName(act, 0), ScreenMode.shortName(act, 1)}, Math.max(0, p.modeOf(cur)), i -> set.accept(modes[i])).sub(now ? null : next);   // Original shows as Docked (Profile.modeOf)
             return;
         }
         k.open(ID_RES, "resolution", title, line, Prefs.ownWindow(act, g) ? shortWindow(cur) : act.getString(R.string.ingame_game_option_default), () -> {
@@ -634,8 +634,10 @@ final class SidePanel extends FrameLayout {
     /** "Bilinear (fastest, softest)" as a name and its line: "Bilinear", "Fastest, softest" */
     static String[] split(String s) {
         int a = s.indexOf(" ("), b = s.lastIndexOf(')');
+        int fa = s.indexOf("（"), fb = s.lastIndexOf('）');
+        if (fa > 0 && (a < 0 || fa < a)) { a = fa; b = fb; }
         if (a < 0 || b < a) return new String[] {s, ""};
-        String n = s.substring(a + 2, b);
+        String n = s.substring(a + (s.charAt(a) == '（' ? 1 : 2), b);
         return new String[] {s.substring(0, a), n.isEmpty() ? "" : Character.toUpperCase(n.charAt(0)) + n.substring(1)};
     }
 
@@ -650,7 +652,7 @@ final class SidePanel extends FrameLayout {
     private void upscaler(dev.peanuts.ingame.Cards k) {
         String g = game();
         boolean dlss = Prefs.dlssGame(g);
-        String[] all = dlss ? DlssTune.MODE_NAMES : GameUpscaler.MODES;
+        String[] all = dlss ? GameSettings.dlssModes(act) : GameSettings.upscalerModes(act);
         int at = dlss ? GameUpscaler.dlssMode(act, g) : GameUpscaler.mode(act, g);
         dev.peanuts.ingame.Row up = k.open(ID_UP, "upscale", act.getString(R.string.ingame_upscaler), act.getString(R.string.ingame_upscaler_desc), split(all[at])[0], () ->
                 choose(act, "upscale", act.getString(R.string.ingame_upscaler), all, dlss ? GameUpscaler.dlssMode(act, g) : GameUpscaler.mode(act, g), i -> {
@@ -659,15 +661,15 @@ final class SidePanel extends FrameLayout {
                 }));
         if (act instanceof GameActivity && !((GameActivity) act).live()) up.sub(act.getString(R.string.ingame_from_next_start));   // this run takes no live changes: DM_CTL is off
         if (dlss && DlssTune.showsClarity(at)) {
-            String[] c = {act.getString(R.string.game_settings_clarity_steady), "", "", "", act.getString(R.string.common_clear)};
-            k.notches(0, "clarity", act.getString(R.string.ingame_motion_clarity), act.getString(R.string.ingame_motion_detail_clarity), c, GameUpscaler.clarity(act, g), i -> DlssTune.CLARITY_NAMES[i], i -> GameUpscaler.clarity(act, g, i));
+            String[] c = {act.getString(R.string.game_settings_clarity_steady), "", "", "", act.getString(R.string.game_settings_clarity_clear)};
+            k.notches(0, "clarity", act.getString(R.string.ingame_motion_clarity), act.getString(R.string.ingame_motion_detail_clarity), c, GameUpscaler.clarity(act, g), i -> GameSettings.clarityName(act, i), i -> GameUpscaler.clarity(act, g, i));
         }
         if (dlss ? !DlssTune.showsSharp(at) : at != GameUpscaler.MODE_FSR) return;
-        String[] names = dlss ? DlssTune.sharpNames() : GameUpscaler.SHARP_NAMES;
+        String[] names = dlss ? GameSettings.dlssSharpNames(act) : GameSettings.sharpNames(act);
         int max = names.length - 1, s = dlss ? GameUpscaler.dlssSharp(act, g) : GameUpscaler.sharpIndex(GameUpscaler.sharp(act, g));
         dev.peanuts.ingame.Row[] row = new dev.peanuts.ingame.Row[1];
         java.util.function.IntConsumer look = i -> row[0].hot(i == max).help(act.getString(R.string.ingame_sharp_max) : act.getString(R.string.ingame_sharp_after));
-        row[0] = k.notches(ID_SHARP, "sharpness", act.getString(R.string.ingame_sharpness), "", names, s, i -> i == max ? act.getString(R.string.ingame_sharp_max_label) : names[i], i -> {
+        row[0] = k.notches(ID_SHARP, "sharpness", act.getString(R.string.ingame_sharpness), "", names, s, i -> i == max ? GameSettings.maxLabel(act) : names[i], i -> {
             if (dlss) GameUpscaler.dlssSharp(act, g, i); else GameUpscaler.sharp(act, g, GameUpscaler.SHARPS[i]);
             look.accept(i);
         });
@@ -766,9 +768,9 @@ final class SidePanel extends FrameLayout {
 
         k.section(act.getString(R.string.overlay_section_filter));
         int crt = CrtFilter.mode(act, g);
-        k.open(ID_CRT, "crt", act.getString(R.string.overlay_screen_filter), act.getString(R.string.overlay_screen_filter_desc), CrtFilter.label(crt), () -> {
+        k.open(ID_CRT, "crt", act.getString(R.string.overlay_screen_filter), act.getString(R.string.overlay_screen_filter_desc), CrtFilter.label(act, crt), () -> {
             String[] names = new String[CrtFilter.MODES.length];
-            for (int i = 0; i < names.length; i++) names[i] = CrtFilter.label(i);
+            for (int i = 0; i < names.length; i++) names[i] = CrtFilter.label(act, i);
             dev.peanuts.ingame.FilterPick.open(act, names, CrtFilter.mode(act, g), i -> CrtFilter.mode(act, g, i), () -> restyle(ID_CRT));
         });
         if (crt != CrtFilter.OFF && dev.peanuts.companion.CompanionCrt.supported())   // the bottom screen's companion page, live (dev.peanuts.companion.CompanionPage follows it)

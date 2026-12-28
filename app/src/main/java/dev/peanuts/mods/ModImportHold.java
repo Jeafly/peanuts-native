@@ -11,6 +11,8 @@ import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.util.Log;
 
+import dev.peanuts.app.R;
+
 /**
  * Keeps the app's process in the foreground group while a mod is added ({@link ModImportUi}: a zip unpacked, a folder copied, a cloud zip copied). A 4 GB mod
  * is minutes of writes, and the page that started it may go meanwhile (Home, another app, Add mod's page relaunched by Android). Without a foreground
@@ -46,9 +48,9 @@ public final class ModImportHold extends Service {
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         pending = false;
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Adding mods", NotificationManager.IMPORTANCE_LOW));
-        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("Adding a mod")
-                .setContentText("It shows in the game's Mods & Cheats when it is done.").setOngoing(true).setOnlyAlertOnce(true).setProgress(0, 0, true);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.mod_import_hold_adding_mods), NotificationManager.IMPORTANCE_LOW));
+        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(getString(R.string.mod_import_hold_adding_mod))
+                .setContentText(getString(R.string.mod_import_hold_shows_when_done)).setOngoing(true).setOnlyAlertOnce(true).setProgress(0, 0, true);
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open != null) b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         try {

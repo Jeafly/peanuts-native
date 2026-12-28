@@ -50,8 +50,8 @@ public final class ModCatalogUi {
     public static View row(Activity a, ModKitUi.Row row, String titleId, String gameName, String gameDir, String packDir, File modsDir, boolean enabled) {
         List<ModCatalog.Entry> all = catalog(a, titleId);
         if (all.isEmpty()) return null;
-        View v = row.make(all.size() == 1 ? all.get(0).name + ", tested in Peanuts Native" : all.size() + " mods tested in Peanuts Native",
-                Feel.row(x -> { if (!dev.peanuts.mods.CheatsPage.getMods()) Toasts.makeText(a, "Open the game's Mods & Cheats again to get mods.", Toast.LENGTH_LONG).show(); }));
+        View v = row.make(all.size() == 1 ? a.getString(R.string.mod_catalog_ui_row_one, all.get(0).name) : a.getString(R.string.mod_catalog_ui_row_many, all.size()),
+                Feel.row(x -> { if (!dev.peanuts.mods.CheatsPage.getMods()) Toasts.makeText(a, a.getString(R.string.mod_catalog_ui_open_mods_again), Toast.LENGTH_LONG).show(); }));
         v.setEnabled(enabled);
         v.setAlpha(enabled ? 1f : 0.5f);
         return v;
@@ -229,8 +229,8 @@ public final class ModCatalogUi {
     private static void get(Activity a, Game g, ModCatalog.Entry e) {
         ModSource src = e.source();
         LinearLayout box = column(a);
-        PUi.add(box, PUi.body(a, e.name + " comes from its makers' site, " + host(src.link()) + ". Download it there, then open the download with Add mod, or share it with Peanuts Native."), 0);
-        if (e.kit != null) PUi.add(box, PUi.small(a, "It was made for another version of " + g.name + ". Its mod kit converts it for yours when you add it."), 6);
+        PUi.add(box, PUi.body(a, a.getString(R.string.mod_catalog_ui_get_from_site, e.name, host(src.link()))), 0);
+        if (e.kit != null) PUi.add(box, PUi.small(a, a.getString(R.string.mod_catalog_ui_made_other_version, g.name)), 6);
         PUi.sheet(a, a.getString(R.string.kit_get_version, e.name), box).setPositiveButton(a.getString(R.string.mod_catalog_ui_open_download), (x, w) -> open(a, src.link())).setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 

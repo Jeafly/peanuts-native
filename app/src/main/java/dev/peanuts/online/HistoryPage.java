@@ -23,7 +23,7 @@ final class HistoryPage {
     private HistoryPage() {}
 
     static void open(Activity a, String uid, String userName) {
-        LocalPage p = new LocalPage(a, NextendoText.PLAY_HISTORY, userName, false).themed();
+        LocalPage p = new LocalPage(a, NextendoTextUi.get(a, NextendoText.PLAY_HISTORY), userName, false).themed();
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         PUi.add(p.main, body, 4);
@@ -44,15 +44,15 @@ final class HistoryPage {
     }
 
     private static void lay(Activity a, LinearLayout body, List<NextendoHistory.Played> played) {
-        if (played.isEmpty()) { PUi.add(body, PUi.body(a, NextendoText.NO_HISTORY), 0); return; }
+        if (played.isEmpty()) { PUi.add(body, PUi.body(a, NextendoTextUi.get(a, NextendoText.NO_HISTORY)), 0); return; }
         List<NextendoHistory.Played> sorted = new ArrayList<>(played);
         sorted.sort((x, y) -> Long.compare(y.lastPlayed, x.lastPlayed));   // newest first
         long now = System.currentTimeMillis();
         LinearLayout card = PUi.listCard(a);
         for (NextendoHistory.Played g : sorted) {
             long ms = g.lastPlayed * 1000L;   // Nextendo sends seconds
-            String when = g.lastPlayed <= 0 ? null : NextendoText.lastPlayed((now - ms) / DateUtils.DAY_IN_MILLIS, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(ms)));
-            card.addView(row(a, g.name == null ? g.titleId : g.name, NextendoText.playedLine(g.seconds, when)), PUi.fill());
+            String when = g.lastPlayed <= 0 ? null : NextendoTextUi.lastPlayed(a, (now - ms) / DateUtils.DAY_IN_MILLIS, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(ms)));
+            card.addView(row(a, g.name == null ? g.titleId : g.name, NextendoTextUi.playedLine(a, g.seconds, when)), PUi.fill());
         }
         PUi.add(body, card, 0);
         card.getChildAt(0).requestFocus();
@@ -71,7 +71,7 @@ final class HistoryPage {
         r.addView(n);
         r.addView(PUi.small(c, line));
         r.setFocusable(true);
-        r.setContentDescription(a.getString(R.string.settings_sentence_pair, name, line));
+        r.setContentDescription(c.getString(R.string.settings_sentence_pair, name, line));
         return r;
     }
 }

@@ -140,7 +140,7 @@ public final class PictureActivity extends Activity {
         c.setBackground(cardBg(this, source.equals(pick.source)));
         c.setFocusable(true);
         c.setClickable(true);
-        c.setContentDescription(label != null ? label : "A picture from your firmware");
+        c.setContentDescription(label != null ? label : getString(R.string.picture_activity_firmware));
         View box = UserFace.box(this, label != null ? label : name, p, 84, 14, true);
         box.setTag(BOX);
         c.addView(box);
@@ -216,7 +216,7 @@ public final class PictureActivity extends Activity {
         for (int k = 0; k < UserPictures.BACKGROUNDS.length; k++) {
             int kk = k;
             View s = new View(this);
-            s.setContentDescription(UserPictures.BACKGROUND_NAMES[k]);
+            s.setContentDescription(backgroundName(k));
             s.setFocusable(true);
             s.setClickable(true);
             s.setOnClickListener(Feel.row(v -> { pick = pick.withBackground(kk); recolor(); markBar(); bottom.refresh(); }));
@@ -251,7 +251,7 @@ public final class PictureActivity extends Activity {
     /** The bar for the pick as it is now: its background ringed and named, Edit this Mii only for a Mii, Use this picture once there is one */
     private void markBar() {
         if (barLabel == null) return;
-        barLabel.setText("Background: " + UserPictures.BACKGROUND_NAMES[pick.background]);
+        barLabel.setText(getString(R.string.picture_activity_background, backgroundName(pick.background)));
         for (int k = 0; k < swatches.size(); k++) {
             boolean on = k == pick.background;
             swatches.get(k).setBackground(PUi.ripple(this, PUi.round(0xff000000 | UserPictures.BACKGROUNDS[k], PUi.dp(this, 11), PUi.col(this, on ? R.color.pn_primary : R.color.pn_card_stroke), PUi.dp(this, on ? 3 : 1))));
@@ -293,9 +293,23 @@ public final class PictureActivity extends Activity {
         n.setEllipsize(android.text.TextUtils.TruncateAt.END);
         n.setGravity(Gravity.CENTER);
         PUi.add(col, n, 12, PUi.wrap());
-        String bg = UserPictures.BACKGROUND_NAMES[pick.background].toLowerCase(java.util.Locale.ROOT);
-        PUi.add(col, PUi.small(c, pick.mii() != null ? "For " + name + ", on " + bg : "On " + bg), 4, PUi.wrap());   // the title names the user already when it is not a Mii
+        String bg = c.getString(R.string.picture_activity_background, backgroundName(pick.background));
+        PUi.add(col, PUi.small(c, pick.mii() != null ? c.getString(R.string.settings_where_pair, name, bg) : bg), 4, PUi.wrap());   // the title names the user already when it is not a Mii
         return col;
+    }
+
+    /** UserPictures.BACKGROUND_NAMES[k] for display (the stored background stays its index): Blue, Green and Brown reuse the Mii colour
+     *  words; Rose, Amber, Violet, Teal and Rust are packed, |-separated, in that order in one resource */
+    private String backgroundName(int k) {
+        switch (k) {
+            case 0: return getString(R.string.mii_color_blue);
+            case 1: return getString(R.string.mii_color_green);
+            case 5: return getString(R.string.mii_color_brown);
+            default:
+                String[] names = getString(R.string.picture_activity_background_names).split("\\|", -1);
+                int at = k < 5 ? k - 2 : k - 3;   // Rose, Amber, Violet before Brown; Teal, Rust after it
+                return names.length == 5 && at >= 0 && at < names.length ? names[at] : UserPictures.BACKGROUND_NAMES[k];
+        }
     }
 
     private String shownName() {
@@ -307,7 +321,7 @@ public final class PictureActivity extends Activity {
 
     private void use() {
         try { UserPictures.set(getFilesDir(), uid, pick); }
-        catch (IOException e) { dev.peanuts.ui.Toasts.makeText(this, "The picture was not saved: the app could not write its files. Try again.", Toast.LENGTH_LONG).show(); return; }
+        catch (IOException e) { dev.peanuts.ui.Toasts.makeText(this, getString(R.string.picture_activity_not_saved), Toast.LENGTH_LONG).show(); return; }
         UserImages.write(this, uid, pick);   // the picture a game asks the console for
         Feel.done(this);
         setResult(RESULT_OK);

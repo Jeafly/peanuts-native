@@ -37,7 +37,7 @@ final class UpdateHint {
             Offer o = Updates.offer();
             if (o != null) {
                 b.word.setText(word(a));
-                b.setContentDescription("Update " + UpdatePage.offered(o.version) + ". " + line());
+                b.setContentDescription(a.getString(R.string.update_hint_desc, UpdatePage.offered(a, o.version), line(a)));
             }
         });
         return b;
@@ -56,14 +56,14 @@ final class UpdateHint {
     static String line(Context c) {
         Offer o = Updates.offer();
         if (o == null) return "";
-        String v = "Version " + UpdatePage.offered(o.version) + (o.beta ? " (beta)" : ""), part = Math.round(Updates.done() / 1048576.0) + " of " + Problem.mb(Updates.total());
+        String v = c.getString(R.string.kit_row_version, UpdatePage.offered(c, o.version)) + (o.beta ? " (beta)" : ""), part = Math.round(Updates.done() / 1048576.0) + " of " + Problem.mb(Updates.total());
         switch (Updates.phase()) {
-            case RUNNING: return v + ", downloading, " + part;
-            case PAUSED: return v + ", paused at " + part;
-            case READY: return v + " is downloaded and ready to install";
-            case INSTALLING: return v + " is being installed";
+            case RUNNING: return c.getString(R.string.update_hint_downloading, v, part);
+            case PAUSED: return c.getString(R.string.update_hint_paused_at, v, part);
+            case READY: return c.getString(R.string.update_hint_ready, v);
+            case INSTALLING: return c.getString(R.string.update_hint_installing, v);
             case FAILED: return v + ". " + ProblemText.title(c, Updates.problem().why);
-            default: return v + " is available, " + Problem.mb(o.apk.size);
+            default: return c.getString(R.string.update_hint_available, v, Problem.mb(o.apk.size));
         }
     }
 }

@@ -333,7 +333,7 @@ public final class PlayTogether {
             t.setEllipsize(TextUtils.TruncateAt.END);
             box.addView(t);
             String game = r.game != null ? r.game : g.name;
-            box.addView(PUi.small(a, a.getString(R.string.build_pages_comma_place, game, LocalTextUi.get(a, LocalText.players(r.count, r.max)).toLowerCase(java.util.Locale.ROOT))));
+            box.addView(PUi.small(a, a.getString(R.string.settings_where_pair, game, LocalTextUi.get(a, LocalText.players(r.count, r.max)).toLowerCase(java.util.Locale.ROOT))));
             LocalText.Why why = RoomsView.why(list, r);
             if (r.joinable()) {
                 String version = r.display != null ? r.display : r.here.display;

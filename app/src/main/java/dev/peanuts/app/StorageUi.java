@@ -89,7 +89,7 @@ final class StorageUi {
         Runnable sum = () -> {
             long n = 0;
             for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isChecked()) n += order.get(i).bytes;
-            total.setText("Found " + StorageScan.bytes(StorageScan.total(items)) + " that can go; " + StorageScan.bytes(n) + " ticked. Saves are never listed or removed.");
+            total.setText(a.getString(R.string.storage_ui_found_ticked, StorageScan.bytes(StorageScan.total(items)), StorageScan.bytes(n)));
         };
         if (items.isEmpty()) box.note(a.getString(R.string.storage_ui_nothing_clean));
         for (Map.Entry<StorageScan.Kind, List<StorageScan.Item>> e : StorageScan.byKind(items).entrySet()) {
@@ -112,13 +112,13 @@ final class StorageUi {
             box.note(a.getString(R.string.storage_ui_game_data_desc));
         }
         AlertDialog[] d = {null};
-        for (Game g : games) box.under(Ui.button(a, "Remove " + g.name + " data…", Ui.Kind.TONAL, v -> { d[0].dismiss(); gameData(a, r, games, g); }));
+        for (Game g : games) box.under(Ui.button(a, a.getString(R.string.storage_ui_remove_game_data, g.name), Ui.Kind.TONAL, v -> { d[0].dismiss(); gameData(a, r, games, g); }));
         AlertDialog.Builder b = Ui.sheet(a, a.getString(R.string.home_storage), box).setNegativeButton(a.getString(R.string.game_sheet_close), null);
         if (!items.isEmpty()) b.setPositiveButton(a.getString(R.string.storage_ui_remove_ticked), (x, w) -> {
             List<StorageScan.Item> pick = new ArrayList<>();
             for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isChecked()) pick.add(order.get(i));
             if (pick.isEmpty()) return;
-            confirm(a, r, "Remove " + pick.size() + " item" + (pick.size() == 1 ? "" : "s") + "?", pick, null);
+            confirm(a, r, a.getString(R.string.storage_ui_remove_items, pick.size()), pick, null);
         });
         d[0] = b.show();
     }
@@ -147,7 +147,7 @@ final class StorageUi {
                     wait.dismiss();
                     if (gone(a)) return;
                     a.refresh();
-                    String done = StorageScan.bytes(res.freed) + " freed.";
+                    String done = a.getString(R.string.storage_ui_freed, StorageScan.bytes(res.freed));
                     if (res.problems.isEmpty()) new dev.peanuts.ui.Sheet(a).setMessage(done).setPositiveButton(a.getString(R.string.common_ok), null).show();
                     else Ui.explain(a, a.getString(R.string.storage_ui_not_everything), done, String.join("\n", res.problems)).setPositiveButton(a.getString(R.string.common_ok), null).show();
                 });

@@ -129,7 +129,7 @@ final class SaveUi {
         run(a, g, a.getString(R.string.save_ui_backing_up, UserSaves.saveOf(a, g, "save")), () -> UserSaves.locked(a, g, save, () -> SaveStore.backup(save, to, stamp())), (r, err) -> {   // whose; the game's lock for another user's
             if (err != null) { Ui.explain(a, a.getString(R.string.save_ui_no_backup), a.getString(R.string.save_ui_no_backup_text), err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show(); return; }
             SaveStore.Backup b = (SaveStore.Backup) r;
-            Ui.explain(a, a.getString(R.string.save_ui_backed_up), a.getString(R.string.save_ui_files_line, b.files, SaveStore.size(b.bytes), b.device ? a.getString(R.string.save_ui_with_device) : "") + ", checked file by file. The app never deletes a backup.", b.dir.getPath()).setPositiveButton(a.getString(R.string.common_ok), null).show();
+            Ui.explain(a, a.getString(R.string.save_ui_backed_up), a.getString(R.string.save_ui_files_line, b.files, SaveStore.size(b.bytes), b.device ? a.getString(R.string.save_ui_with_device) : "") + a.getString(R.string.save_ui_checked_never_deleted), b.dir.getPath()).setPositiveButton(a.getString(R.string.common_ok), null).show();
         });
     }
 
@@ -144,13 +144,10 @@ final class SaveUi {
         String st = stamp();
         File to = target(a, g);
         String whom = UserSaves.forWhom(a, g);   // taken now: a removed user's save, once deleted, is no longer on the tab
-        Ui.confirmDanger(a, a.getString(R.string.touch_colors_delete_ask, UserSaves.saveOf(a, g, "save data")), (UserSaves.removed(a, g) ? "" : "The game starts from the beginning" + whom + " the next time. ") + "The save is backed up first (checked), so "
-                + "Restore saves can bring it back. No backup is deleted." + UserSaves.deleteNote(a, g) + Folders.sharedNote(a, g)
-                + (keepDevice ? " The game's device save, which every user shares, stays as it is." : "")
-                + "\n\nSave: " + save + "\nBackup of it: " + new File(to, st),
+        Ui.confirmDanger(a, a.getString(R.string.touch_colors_delete_ask, UserSaves.saveOf(a, g, "save data")), (UserSaves.removed(a, g) ? "" : a.getString(R.string.save_ui_delete_starts_again, whom)) + a.getString(R.string.save_ui_delete_confirm, UserSaves.deleteNote(a, g), Folders.sharedNote(a, g), keepDevice ? a.getString(R.string.save_ui_delete_device_stays) : "", save, new File(to, st)),
                 a.getString(R.string.touch_colors_delete), () -> {
                     if (!ready(a, g, "delete the save")) return;
-                    run(a, g, "Backing up, then deleting " + UserSaves.saveOf(a, g, "save") + "…", () -> UserSaves.locked(a, g, save, () -> {
+                    run(a, g, a.getString(R.string.save_ui_backing_up_deleting, UserSaves.saveOf(a, g, "save")), () -> UserSaves.locked(a, g, save, () -> {
                         SaveStore.Backup b = SaveStore.backup(save, to, st);
                         try (SaveStore.Lock l = SaveStore.lock(save)) {   // the save's lock again for the delete (a game started since the backup holds it: nothing is deleted then)
                             for (java.util.Map.Entry<String, File> part : SaveStore.parts(save).entrySet()) {
@@ -161,13 +158,11 @@ final class SaveUi {
                         return b;
                     }), (r, err) -> {
                         if (err != null) {
-                            Ui.explain(a, a.getString(R.string.save_ui_not_deleted), r == null && !hasSave(save) ? "The save is gone, but something went wrong at the end." : "Something went wrong. What is left of the save is as it was; "
-                                    + "if a backup was made it is in Restore saves.", err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                            Ui.explain(a, a.getString(R.string.save_ui_not_deleted), r == null && !hasSave(save) ? a.getString(R.string.save_ui_delete_gone_wrong) : a.getString(R.string.save_ui_delete_wrong), err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show();
                             return;
                         }
                         SaveStore.Backup b = (SaveStore.Backup) r;
-                        Ui.explain(a, a.getString(R.string.save_ui_deleted), g.name + " starts from the beginning" + whom + ". The old save (" + b.files + " files, " + SaveStore.size(b.bytes)
-                                + ") is in Restore saves.", b.dir.getPath()).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                        Ui.explain(a, a.getString(R.string.save_ui_deleted), a.getString(R.string.save_ui_deleted_starts, g.name, whom, b.files, SaveStore.size(b.bytes)), b.dir.getPath()).setPositiveButton(a.getString(R.string.common_ok), null).show();
                     });
                 });
     }
@@ -204,8 +199,7 @@ final class SaveUi {
                 return;
             }
             SaveStore.Backup b = (SaveStore.Backup) r;
-            Ui.explain(a, a.getString(R.string.save_ui_backed_up), a.getString(R.string.save_ui_files_line, b.files, SaveStore.size(b.bytes), b.device ? a.getString(R.string.save_ui_with_device) : "") + ", in the zip you picked, checked "
-                    + "file by file. Import save… brings it back. A copy stays in the app (Restore saves lists it).", "Zip: " + doc + "\nIn the app: " + b.dir)
+            Ui.explain(a, a.getString(R.string.save_ui_backed_up), a.getString(R.string.save_ui_files_line, b.files, SaveStore.size(b.bytes), b.device ? a.getString(R.string.save_ui_with_device) : "") + a.getString(R.string.save_ui_export_checked), "Zip: " + doc + "\nIn the app: " + b.dir)
                     .setPositiveButton(a.getString(R.string.common_ok), null).show();
         });
     }
@@ -250,7 +244,7 @@ final class SaveUi {
                         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                         a.startActivityForResult(i, PICK_IMPORT_ZIP);
                     } else {
-                        dev.peanuts.ui.Toasts.makeText(a, "Pick the save folder (the one that holds the save's files)", Toast.LENGTH_LONG).show();
+                        dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.save_ui_pick_save_folder), Toast.LENGTH_LONG).show();
                         a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_IMPORT_DIR);
                     }
                 })
@@ -273,7 +267,7 @@ final class SaveUi {
         if (!ready(a, g, "import")) return;
         ContentResolver cr = a.getContentResolver();
         File base = new File(AppStorage.root(a), "save-import"), st = new File(base, stamp());
-        run(a, g, "Reading the save…", () -> {
+        run(a, g, a.getString(R.string.save_ui_reading_save), () -> {
             SaveStore.deleteTree(base);   // an import left there when its question was cancelled
             if (tree) emulatorCopy(cr, doc, new File(st, name(cr, DocumentsContract.buildDocumentUriUsingTree(doc, DocumentsContract.getTreeDocumentId(doc)), "save")), Folders.saveId(g));   // of an emulator's tree, this game's folders alone (#375)
             else try (InputStream in = cr.openInputStream(doc)) {
@@ -284,10 +278,10 @@ final class SaveUi {
         }, (r, err) -> {
             if (err != null) {
                 SaveStore.deleteTree(st);
-                Ui.explain(a, a.getString(R.string.save_ui_not_imported), "That " + (tree ? "folder" : "zip") + " could not be read as a save. Nothing was changed.", err + "\n" + doc).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                Ui.explain(a, a.getString(R.string.save_ui_not_imported), a.getString(tree ? R.string.save_ui_unreadable_folder : R.string.save_ui_unreadable_zip), err + "\n" + doc).setPositiveButton(a.getString(R.string.common_ok), null).show();
                 return;
             }
-            emulator(a, g, (File) r, tree ? "the picked folder" : "the picked zip", () -> SaveStore.deleteTree(st));   // this game's save inside an emulator's save folder (#375)
+            emulator(a, g, (File) r, a.getString(tree ? R.string.settings_folder : R.string.settings_zip_file), () -> SaveStore.deleteTree(st));   // this game's save inside an emulator's save folder (#375)
         });
     }
 
@@ -342,16 +336,16 @@ final class SaveUi {
         String why = EmulatorSave.refuse(from, look, id);
         if (why != null) {
             after.run();
-            Ui.explain(a, a.getString(R.string.save_ui_not_imported), "That is not the save of " + g.name + ". Nothing was changed.", why).setPositiveButton(a.getString(R.string.common_ok), null).show();
+            Ui.explain(a, a.getString(R.string.save_ui_not_imported), a.getString(R.string.save_ui_not_save_of, g.name), why).setPositiveButton(a.getString(R.string.common_ok), null).show();
             return;
         }
         if (look.found.isEmpty()) { confirm(a, g, from, what, after); return; }
-        if (look.found.size() == 1) { confirm(a, g, look.found.get(0).dir, "the save of " + g.name + " found in " + what, after); return; }
+        if (look.found.size() == 1) { confirm(a, g, look.found.get(0).dir, a.getString(R.string.save_ui_found_in, g.name, what), after); return; }
         String[] labels = new String[look.found.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = EmulatorSave.label(look.found.get(i));
         boolean[] picked = {false};
-        new dev.peanuts.ui.Sheet(a).setTitle(look.found.size() + " users have a save of " + g.name + ". Import which?")
-                .setItems(labels, (d, w) -> { picked[0] = true; confirm(a, g, look.found.get(w).dir, "the save of " + g.name + " found in " + what, after); })
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.save_ui_users_have_save, look.found.size(), g.name))
+                .setItems(labels, (d, w) -> { picked[0] = true; confirm(a, g, look.found.get(w).dir, a.getString(R.string.save_ui_found_in, g.name, what), after); })
                 .setNegativeButton(a.getString(R.string.common_cancel), null).setOnDismissListener(d -> { if (!picked[0]) after.run(); }).show();
     }
 
@@ -402,20 +396,17 @@ final class SaveUi {
         if (why != null) { if (after != null) after.run(); a.error("Not restored: " + why + "."); return; }
         String st = stamp();
         File to = target(a, g);
-        Ui.confirmDanger(a, "Restore " + UserSaves.saveOf(a, g, "save") + "?", UserSaves.yours(a, g) + " is replaced with " + what + ". It is backed up first (checked), so Restore "   // whose
-                + "saves… can undo this. No backup is deleted." + UserSaves.restoreNote(a, g, from) + Folders.sharedNote(a, g) + "\n\nSave: " + save + "\nBackup of it: " + new File(to, st + SaveStore.BEFORE_RESTORE),   // restoreNote
+        Ui.confirmDanger(a, a.getString(R.string.save_ui_restore_question, UserSaves.saveOf(a, g, "save")), a.getString(R.string.save_ui_restore_confirm, UserSaves.yours(a, g), what, UserSaves.restoreNote(a, g, from), Folders.sharedNote(a, g), save, new File(to, st + SaveStore.BEFORE_RESTORE)),   // whose, restoreNote
                 a.getString(R.string.home_restore_saves), () -> {
                     if (!ready(a, g, "restore")) { if (after != null) after.run(); return; }
-                    run(a, g, "Restoring " + UserSaves.saveOf(a, g, "save") + "…", () -> UserSaves.locked(a, g, save, () -> SaveStore.restore(from, save, to, st)), (r, err) -> {   // whose; the game's lock for another user's
+                    run(a, g, a.getString(R.string.save_ui_restoring, UserSaves.saveOf(a, g, "save")), () -> UserSaves.locked(a, g, save, () -> SaveStore.restore(from, save, to, st)), (r, err) -> {   // whose; the game's lock for another user's
                         if (after != null) after.run();
                         if (err != null) {
-                            Ui.explain(a, a.getString(R.string.save_ui_not_restored), "The save is as it was" + (SaveStore.pending(save) ? ", but for a swap that finishes at the next backup, restore or game start" : "")
-                                    + ".", err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                            Ui.explain(a, a.getString(R.string.save_ui_not_restored), a.getString(SaveStore.pending(save) ? R.string.save_ui_save_as_was_pending : R.string.save_ui_save_as_was), err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show();
                             return;
                         }
                         SaveStore.Restored x = (SaveStore.Restored) r;
-                        dev.peanuts.ui.Toasts.makeText(a, "Restored " + x.now.files + " files (" + SaveStore.size(x.now.bytes) + (x.parts.contains(SaveStore.DEVICE) ? ", with the device save" : "") + ")"
-                                + (x.before != null ? "; the old save is in " + x.before.dir : ""),
+                        dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.save_ui_restored_files, x.now.files, SaveStore.size(x.now.bytes), x.parts.contains(SaveStore.DEVICE) ? a.getString(R.string.save_ui_with_device) : "", x.before != null ? a.getString(R.string.save_ui_restored_old_suffix, x.before.dir) : ""),
                                 Toast.LENGTH_LONG).show();
                     });
                 });
