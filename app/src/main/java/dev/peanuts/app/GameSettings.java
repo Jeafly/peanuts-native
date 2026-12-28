@@ -223,8 +223,8 @@ final class GameSettings {
 
         // ---- Speed ----
         Ui.Setting cap = speed.add(track(recRows, Recommend.FPS_CAP, new Ui.Setting(a, "⏱️", a.getString(R.string.home_frame_rate_cap), v -> cap(a, g, again)).value(capLabel(a, id)).chevron(a)));
-        if (Prefs.limited(id) && Prefs.presentOnly(id)) { cap.badge(a.getString(R.string.game_settings_experimental)); speed.info += " " + Prefs.PRESENT_ONLY_NOTE; }
-        if (Prefs.limited(id) && Prefs.fpsVariant(id)) speed.info += " " + Prefs.FPS_VARIANT_NOTE;   // the cap starts another version of the game (Profile.fpsVariant)
+        if (Prefs.limited(id) && Prefs.presentOnly(id)) { cap.badge(a.getString(R.string.game_settings_experimental)); speed.info += " " + a.getString(R.string.prefs_present_only_note); }
+        if (Prefs.limited(id) && Prefs.fpsVariant(id)) speed.info += " " + a.getString(R.string.prefs_fps_variant_note);   // the cap starts another version of the game (Profile.fpsVariant)
         if (Prefs.steps(id)) {   // a framework of whole steps a frame (fps_steps): Hold 60 fps keeps one step at the cap of 60. The in-game panel changes it live
             Ui.Setting hold = new Ui.Setting(a, "🎯", a.getString(R.string.game_settings_hold_60), null).toggle(a, Prefs.hold60(a, id), (b, on) -> { Prefs.hold60(a, id, on); refresh[0].run(); });
             hold.says(a.getString(R.string.game_settings_hold60_on), a.getString(R.string.game_settings_hold60_off));
@@ -578,15 +578,15 @@ final class GameSettings {
         String w = Prefs.gameWindow(a, id);
         Profile p = Profile.of(id);
         if (p != null && p.modeOf(w) >= 0) return p.modeLabel(p.modeOf(w));   // the two-choice form (Profile.modes): Docked or Handheld
-        String l = Prefs.windowName(w, false);
+        String l = Prefs.windowName(a, w, false);
         return l;
     }
 
     static String capLabel(MainActivity a, String id) {
-        if (!Prefs.limited(id) && Prefs.ownRate(a, id)) return "Game owned";
+        if (!Prefs.limited(id) && Prefs.ownRate(a, id)) return a.getString(R.string.game_settings_game_owned);
         if (Prefs.limited(id)) {   // a stored 90 or 120 the display cannot show is kept, the game runs at the display's highest rate (fps cap audit B5)
             int v = Prefs.paceCap(a, id), hz = Prefs.displayMaxHz(a);
-            return Prefs.paceLabel(v) + (FrameRateCaps.onScreen(v, hz) != v ? ", runs at " + FrameRateCaps.limitRate(v, hz) + " fps on this screen" : "");
+            return Prefs.paceLabel(v) + (FrameRateCaps.onScreen(v, hz) != v ? a.getString(R.string.game_settings_cap_screen, FrameRateCaps.limitRate(v, hz)) : "");
         }
         int v = Prefs.fpsCap(a, id);
         Profile p = Profile.of(id);
@@ -796,8 +796,8 @@ final class GameSettings {
             return;
         }
         String[] labels = new String[Prefs.WINDOWS.length + 1];
-        labels[0] = "Default (" + Prefs.windowName(Prefs.defaultWindow(a, g.titleId), false) + ")";
-        { Profile lp = Profile.of(g.titleId); for (int li = 0; li < Prefs.WINDOWS.length; li++) labels[li + 1] = lp != null ? lp.windowLabel(Prefs.WINDOWS[li], Prefs.WINDOW_NAMES[li]) : Prefs.WINDOW_NAMES[li]; }   // a choice the game draws at another size says so (Profile.windowLabel)
+        labels[0] = a.getString(R.string.game_settings_default_settings_paren, Prefs.windowName(a, Prefs.defaultWindow(a, g.titleId), false));
+        { Profile lp = Profile.of(g.titleId); for (int li = 0; li < Prefs.WINDOWS.length; li++) labels[li + 1] = lp != null ? lp.windowLabel(Prefs.WINDOWS[li], Prefs.windowName(a, Prefs.WINDOWS[li], false)) : Prefs.windowName(a, Prefs.WINDOWS[li], false); }   // a choice the game draws at another size says so (Profile.windowLabel)
         int checked = Prefs.ownWindow(a, g.titleId) ? 1 + Math.max(0, Arrays.asList(Prefs.WINDOWS).indexOf(Prefs.gameWindow(a, g.titleId))) : 0;
         new dev.peanuts.ui.Sheet(a).setTitle(sheetTitle(a, ResPresets.presets(Profile.of(g.titleId)).isEmpty() ? R.string.home_resolution : R.string.game_settings_window, g)).setSingleChoiceItems(labels, checked, (x, w) -> {
             Prefs.gameWindow(a, g.titleId, w == 0 ? null : Prefs.WINDOWS[w - 1]);
@@ -835,8 +835,8 @@ final class GameSettings {
             return null;   // no pack yet, or not readable: Fill is offered as the profile has it
         }
     }
-    static String displayLabel(android.content.Context a, String id) { return filling(a, id) ? "Fill the screen" : Prefs.DISPLAY_NAMES[Prefs.stretch(a, id) ? 1 : 0]; }
-    static String displayLabel(android.content.Context a, Game g) { return filling(a, g) ? "Fill the screen" : Prefs.DISPLAY_NAMES[Prefs.stretch(a, g.titleId) ? 1 : 0]; }
+    static String displayLabel(android.content.Context a, String id) { return filling(a, id) ? a.getString(R.string.prefs_display_fill) : Prefs.displayNames(a)[Prefs.stretch(a, id) ? 1 : 0]; }
+    static String displayLabel(android.content.Context a, Game g) { return filling(a, g) ? a.getString(R.string.prefs_display_fill) : Prefs.displayNames(a)[Prefs.stretch(a, g.titleId) ? 1 : 0]; }
     /** Display's choice w: 0 Fit, 1 Stretch, 2 Fill (a fillable game only). The dialog below and the adb control's set display (dev.peanuts.ctl.Up) both store it here */
     static void setDisplay(android.content.Context a, String id, int w) { storeDisplay(a, id, w, filling(a, id)); }
     static void setDisplay(android.content.Context a, Game g, int w) { storeDisplay(a, g.titleId, w, filling(a, g)); }   // the dialog's: Fill as the opened card has it (#701 review)
@@ -850,7 +850,7 @@ final class GameSettings {
         String why = Profile.noFill(Profile.of(g.titleId), mainBuild(g));   // null for a game that can fill, else the line that says why Fill is not offered
         boolean fill = why == null;   // a third choice for a game that can fill (this pack's build, #362)
         boolean guess = fill && Profile.of(g.titleId).aspectUntested;   // rows nobody has run on a device (not in release/aspect-tested.tsv)
-        String[] labels = {Prefs.DISPLAY_NAMES[0], Prefs.DISPLAY_NAMES[1], fill ? FILL_NAME + (guess ? ". Untested on this game: it may look wrong or not start; pick Fit to go back" : "") : why};
+        String[] labels = {Prefs.displayNames(a)[0], Prefs.displayNames(a)[1], fill ? a.getString(R.string.prefs_display_fill_name) + (guess ? a.getString(R.string.prefs_display_fill_untested) : "") : why};
         // where Fill is not offered, its line is greyed and can be neither picked nor focused (capItems, as Frame rate cap's)
         android.widget.ListAdapter names = capItems(a, labels, new boolean[] {true, true, fill});
         new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.game_settings_display_prefix, g.name)).setSingleChoiceItems(names, filling(a, g) ? 2 : Prefs.stretch(a, g.titleId) ? 1 : 0, (x, w) -> {   // names, Fill (the opened card's, #701 review)
@@ -1033,7 +1033,7 @@ final class GameSettings {
                           Prefs.MOTION_NAMES[Prefs.MOTION_DEFAULT], Prefs.ownMotionSens(a, g.titleId), v -> Prefs.motionSens(a, g.titleId, v), done);
     }
     private static void drs(MainActivity a, Game g, Runnable done) {   // the render size's range (Prefs.DRS), from the next start; the in-game panel changes it live
-        DrsSlider.dialog(a, " · " + g.name, Prefs.drs(a, g.titleId), firstLabel(a, recLabel(Prefs.DRS_NAMES, Recommend.DRS_VALUES, Prefs.rec(a, g.titleId, Recommend.DRS)), Prefs.DRS_NAMES[Prefs.drs(a)]), Prefs.ownDrs(a, g.titleId), v -> Prefs.drs(a, g.titleId, v), done);
+        DrsSlider.dialog(a, " · " + g.name, Prefs.drs(a, g.titleId), firstLabel(a, recLabel(Prefs.drsNames(a.getString(R.string.kit_page_off)), Recommend.DRS_VALUES, Prefs.rec(a, g.titleId, Recommend.DRS)), Prefs.drsName(Prefs.drs(a), a.getString(R.string.kit_page_off))), Prefs.ownDrs(a, g.titleId), v -> Prefs.drs(a, g.titleId, v), done);
     }
 
     /** The profile's aspect variants' labels ("4:3"): its variant rows labelled w:h */

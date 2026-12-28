@@ -63,9 +63,6 @@ public final class PlayersTab extends LinearLayout {
         default List<String> players() { return new ArrayList<>(); }
     }
 
-    /** The online players' heading (the card's own words would need Nextendo's classes here) */
-    static final String PLAYING_WITH = "Playing with you";
-
     private final Consumer<View> style;
     private final Card card;
     private final IntFunction<int[]> keys;   // a controller's keys in the panel by device id (its own A and B over the game's, InGamePanel.keys), for the room code's dialog
@@ -175,7 +172,7 @@ public final class PlayersTab extends LinearLayout {
             addView(v, lp);
             if (styled && style != null) style.accept(v);
             if (!met.isEmpty()) {   // whom the game met online: as "In your room" lists a Local room
-                add(heading(c, PLAYING_WITH, String.valueOf(met.size()), "players"));
+                add(heading(c, c.getString(R.string.players_tab_playing_with_you), String.valueOf(met.size()), met.size() + " " + c.getString(R.string.local_players)));
                 for (int i = 0; i < met.size(); i++) {
                     LinearLayout row = entry(c, initial(met.get(i)), met.get(i), false, null);
                     row.setFocusable(true);   // the controller steps through the list
@@ -198,7 +195,8 @@ public final class PlayersTab extends LinearLayout {
             t.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
             add(t);
         } else {
-            add(heading(c, PlayersList.heading(r), PlayersList.count(r), "players"));
+            String count = PlayersList.count(r);
+            add(heading(c, PlayersList.heading(r), count, count == null ? null : count + " " + c.getString(R.string.local_players)));
             for (int i = 0; i < rows.size(); i++) {
                 PlayersList.Row w = rows.get(i);
                 add(row(c, w, joined.get(i)));
@@ -248,7 +246,7 @@ public final class PlayersTab extends LinearLayout {
         String why = RoomState.LEFT.equals(r.phase) ? PlayersList.state(r) : null;   // why the last room ended
         add(card(c, !wifi ? LocalText.NO_WIFI_TITLE_SHORT : why != null ? why : LocalText.READY_TITLE, !wifi ? LocalStart.NO_WIFI : LocalText.READY_LINE, !wifi));
         List<RoomBrowser.Found> rooms = LocalGame.rooms();
-        add(heading(c, LocalText.ROOMS_NEARBY, rooms.isEmpty() ? null : String.valueOf(rooms.size()), rooms.size() == 1 ? "room" : "rooms"));
+        add(heading(c, LocalText.ROOMS_NEARBY, rooms.isEmpty() ? null : String.valueOf(rooms.size()), rooms.isEmpty() ? null : rooms.size() == 1 ? c.getString(R.string.local_nearby_one) : c.getString(R.string.local_nearby_many, rooms.size())));
         if (rooms.isEmpty()) {
             add(entry(c, null, LocalText.NO_ROOMS, true, null));   // the list's place; the controller's focus goes to what it can press
         }
@@ -442,8 +440,8 @@ public final class PlayersTab extends LinearLayout {
         return card;
     }
 
-    /** A heading in the panel's section look (peanut tan, capitals) with the count at its right (unit: what it counts, for TalkBack) */
-    private View heading(Context c, String title, String count, String unit) {
+    /** A heading in the panel's section look (peanut tan, capitals) with the count at its right (countDesc: the count in words, for TalkBack) */
+    private View heading(Context c, String title, String count, String countDesc) {
         LinearLayout h = new LinearLayout(c);
         h.setOrientation(HORIZONTAL);
         h.setGravity(Gravity.CENTER_VERTICAL);
@@ -456,7 +454,7 @@ public final class PlayersTab extends LinearLayout {
         t.setEllipsize(TextUtils.TruncateAt.END);
         h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (count != null) h.addView(text(c, count, 12, Look.QUIET, true));
-        h.setContentDescription(count != null ? LocalTextUi.pair(c, title, count + " " + unit) : title);
+        h.setContentDescription(countDesc != null ? LocalTextUi.pair(c, title, countDesc) : title);
         h.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         h.setAccessibilityHeading(true);
         return h;
@@ -465,14 +463,14 @@ public final class PlayersTab extends LinearLayout {
     /** One player: the initial, the name (and This device, or when they joined), the Host mark, and for the host a Remove that asks first */
     private View row(Context c, PlayersList.Row w, String joined) {
         String name = w.node.name;
-        LinearLayout r = entry(c, initial(name), w.name(), name.isEmpty(), w.self ? "This device" : joined);
-        if (w.node.isHost()) r.addView(pill(c, "Host", Look.YELLOW, Look.ON_YELLOW));
+        LinearLayout r = entry(c, initial(name), w.name(), name.isEmpty(), w.self ? c.getString(R.string.game_area_group_on_this_device) : joined);
+        if (w.node.isHost()) r.addView(pill(c, c.getString(R.string.players_tab_host), Look.YELLOW, Look.ON_YELLOW));
         StringBuilder desc = new StringBuilder(w.name());
-        if (w.node.isHost()) desc.append(", host");
-        if (w.self) desc.append(", this device");
+        if (w.node.isHost()) desc.append(", ").append(c.getString(R.string.players_tab_host));
+        if (w.self) desc.append(", ").append(c.getString(R.string.game_area_group_on_this_device));
         else if (joined != null) desc.append(", ").append(joined.toLowerCase(Locale.ROOT));
         if (w.removable) {
-            TextView rm = text(c, "Remove", 13, Look.TEXT, true);   // the row itself is the button (a tap, or the controller's A on the row)
+            TextView rm = text(c, c.getString(R.string.library_remove), 13, Look.TEXT, true);   // the row itself is the button (a tap, or the controller's A on the row)
             rm.setGravity(Gravity.CENTER);
             rm.setPadding(Look.dp(c, 12), 0, Look.dp(c, 12), 0);
             rm.setMinHeight(Look.dp(c, 34));
@@ -480,7 +478,7 @@ public final class PlayersTab extends LinearLayout {
             r.addView(rm);
             r.setClickable(true);
             r.setOnClickListener(v -> ask(w));
-            desc.append(". Remove from the room");
+            desc.append(". ").append(c.getString(R.string.players_tab_remove_from_room));
         }
         r.setFocusable(true);   // every row: the controller steps through the list
         r.setTag("node:" + w.node.index);
@@ -553,8 +551,8 @@ public final class PlayersTab extends LinearLayout {
             }
         };
         b.setOrientation(HORIZONTAL);
-        TextView cancel = button(c, "Cancel", Look.TEXT, v -> cancel());
-        TextView remove = button(c, "Remove", Look.BAD, v -> remove(w));
+        TextView cancel = button(c, c.getString(R.string.common_cancel), Look.TEXT, v -> cancel());
+        TextView remove = button(c, c.getString(R.string.library_remove), Look.BAD, v -> remove(w));
         cancel.setTag("cancel");
         remove.setTag("remove");
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, Look.dp(c, 40), 1);

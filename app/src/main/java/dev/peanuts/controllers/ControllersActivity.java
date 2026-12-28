@@ -260,18 +260,27 @@ public final class ControllersActivity extends Activity implements InputManager.
     public static int connected(Activity a) { return gamepads(a).size(); }
 
     /** The count in a card's few words: "None connected", "1 connected", "2 connected" (Settings' own line names them, longer than a card shows) */
+    public static String connectedShort(Context c, int n) {
+        return n <= 0 ? c.getString(R.string.controllers_activity_none_connected)
+                : c.getString(R.string.controllers_activity_connected_count, n);
+    }
+
+    /** Canonical English count for callers without a Context; display callers use connectedShort(Context, int) */
     public static String connectedShort(int n) { return n <= 0 ? "None connected" : n + " connected"; }
 
     /** Settings' line for the page: who is connected, and which player each one is */
     public static String summary(Activity a) {
         List<InputDevice> all = gamepads(a);
-        if (all.isEmpty()) return "No controller connected. Buttons, set-up, sticks and rumble for each one";
+        if (all.isEmpty()) return a.getString(R.string.controllers_activity_summary_none);
         order(a, all);
-        if (all.size() == 1) return "1 connected: " + name(all.get(0));
-        if (all.size() > 3) return all.size() + " connected";
-        StringBuilder b = new StringBuilder(all.size() + " connected: ");
-        for (int i = 0; i < all.size(); i++) b.append(i == 0 ? "" : ", ").append(name(all.get(i))).append(" is player ").append(i + 1);
-        return b.toString();
+        if (all.size() == 1) return a.getString(R.string.controllers_activity_connected_list, 1, name(a, all.get(0)));
+        if (all.size() > 3) return a.getString(R.string.controllers_activity_connected_count, all.size());
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < all.size(); i++) {
+            if (i > 0) b.append(", ");
+            b.append(a.getString(R.string.controllers_activity_is_player, name(a, all.get(i)), i + 1));
+        }
+        return a.getString(R.string.controllers_activity_connected_list, all.size(), b.toString());
     }
 
     /** In the order a game gives them players: the chosen player 1; in the hands the handheld's own controls; external controllers; at a TV the handheld's own last */
@@ -688,7 +697,9 @@ public final class ControllersActivity extends Activity implements InputManager.
         } else if (mode == DONE && !doneCapValues.isEmpty()) {
             InputDevice d = wizardDevice();
             if (d == null || d.getId() != devId) return;
-            String text = (vibrator(d) != null ? "Rumble yes" : "Rumble no") + ", " + (motionLine(d).equals("From the controller") ? "motion yes" : "motion no");
+            String text = getString(R.string.controller_rumble_motion_line,
+                    getString(vibrator(d) != null ? R.string.controller_motion_yes : R.string.controller_motion_no),
+                    getString(motionLine(d).equals(getString(R.string.controller_motion_from_controller)) ? R.string.controller_motion_yes : R.string.controller_motion_no));
             for (TextView tv : doneCapValues) tv.setText(text);
         }
     }
@@ -770,10 +781,12 @@ public final class ControllersActivity extends Activity implements InputManager.
         return getString(gyro ? R.string.controller_motion_from_controller : player == 0 ? R.string.controller_motion_from_device : R.string.controller_not_on_this);
     }
 
-    private String name(InputDevice d) {
-        String fallback = getString(R.string.controller_name_generic);
+    private String name(InputDevice d) { return name(this, d); }
+
+    private static String name(Context c, InputDevice d) {
+        String fallback = c.getString(R.string.controller_name_generic);
         if (d == null) return fallback;
-        if (PadPrefs.kind(d) == PadKind.HANDHELD) return deviceName();
+        if (PadPrefs.kind(d) == PadKind.HANDHELD) return deviceName(c);
         String n = d.getName();
         return n == null || n.isEmpty() ? fallback : n;
     }
@@ -866,7 +879,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         View first = null;
         for (int i = 0; i < PadSetup.SWITCH_ROWS.length; i++) {
             String sw = PadSetup.SWITCH_ROWS[i], src = PadSetup.sourceOf(eff, sw);
-            String own = src == null ? "None" : PadSetup.partName(parts.get(src), s.layout, kind);
+            String own = src == null ? getString(R.string.pad_mapping_none) : PadSetup.partName(parts.get(src), s.layout, kind);
             View r = item(WHAT[i] == 0 ? PadSetup.switchName(sw) : PadSetup.switchName(sw) + "   " + getString(WHAT[i]),
                     sw.equals(capture) ? getString(R.string.controller_press_button_want) : own, v -> { capture = sw.equals(capture) ? null : sw; render(); });
             r.setOnFocusChangeListener((v, has) -> { if (has) { focusedRow = sw; showRow(eff, parts, s.layout, kind); } });
@@ -1448,9 +1461,9 @@ public final class ControllersActivity extends Activity implements InputManager.
 
     // ---- Small helpers ----
 
-    private static String deviceName() {
+    private static String deviceName(Context c) {
         String maker = android.os.Build.MANUFACTURER == null ? "" : android.os.Build.MANUFACTURER.trim(), model = android.os.Build.MODEL == null ? "" : android.os.Build.MODEL.trim();
-        if (model.isEmpty()) return "This device";
+        if (model.isEmpty()) return c.getString(R.string.controllers_activity_this_device);
         return maker.isEmpty() || model.toLowerCase(java.util.Locale.ROOT).startsWith(maker.toLowerCase(java.util.Locale.ROOT)) ? model : maker + " " + model;
     }
 }

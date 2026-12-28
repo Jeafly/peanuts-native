@@ -473,8 +473,8 @@ final class SidePanel extends FrameLayout {
             k.toggle(0, "fast-forward", act.getString(R.string.ingame_full_speed_below_60), act.getString(R.string.ingame_full_speed_below_60_desc), Prefs.decouple(act, g), on -> { Prefs.decouple(act, g, on); Native.decoupleSet(on); });
         if (Prefs.steps(g))   // Hold 60 fps: one step a frame at the cap of 60 (Game settings has the same), live in the host
             k.toggle(0, "lock", act.getString(R.string.ingame_rate_hold_60), act.getString(R.string.ingame_rate_hold_60_desc), Prefs.hold60(act, g), on -> { Prefs.hold60(act, g, on); Native.hold60Set(on); });
-        if (limited && Prefs.presentOnly(g)) k.note(Prefs.PRESENT_ONLY_NOTE);   // fps_limit_present: the limit paces the presents only
-        if (limited && Prefs.fpsVariant(g)) k.note(Prefs.FPS_VARIANT_NOTE);     // the cap starts another version of the game (Profile.fpsVariant)
+        if (limited && Prefs.presentOnly(g)) k.note(act.getString(R.string.prefs_present_only_note));   // fps_limit_present: the limit paces the presents only
+        if (limited && Prefs.fpsVariant(g)) k.note(act.getString(R.string.prefs_fps_variant_note));     // the cap starts another version of the game (Profile.fpsVariant)
         showRate();
     }
 
@@ -526,7 +526,7 @@ final class SidePanel extends FrameLayout {
         ownRow.setEnabled(!fixed);
 
         String line = null;
-        if (heat) line = Prefs.HEAT_TEXT;
+        if (heat) line = act.getString(R.string.prefs_heat_text);
         else if (limited) {
             boolean startedOwned = act instanceof GameActivity && ((GameActivity) act).gameOwnedAtStart();
             boolean restart = act instanceof GameActivity ? ((GameActivity) act).fpsRestartRequired(chosen) : (chosen == FrameRateCaps.GAME_OWNED) != startedOwned;
@@ -566,7 +566,7 @@ final class SidePanel extends FrameLayout {
         if (drs) {   // the render size's range (Prefs.DRS), applied at each step: the smallest size at the left, Off (the full size) at the right
             int n = Prefs.DRS.length;
             String[] names = new String[n];
-            for (int i = 0; i < n; i++) names[i] = Prefs.DRS_NAMES[n - 1 - i];
+            for (int i = 0; i < n; i++) names[i] = Prefs.drsName(n - 1 - i, act.getString(R.string.kit_page_off));
             k.notches(ID_DRS, "dynamic", act.getString(R.string.ingame_dynamic_resolution), act.getString(R.string.ingame_dynamic_resolution_desc), names, n - 1 - Prefs.drs(act, g),
                     i -> i == n - 1 ? act.getString(R.string.touch_mode_off) : act.getString(R.string.ingame_drs_down_to, names[i]), i -> { int v = n - 1 - i; Prefs.drs(act, g, v); Native.drsSet(Prefs.DRS[v][0], Prefs.DRS[v][1]); });
         }
@@ -620,7 +620,7 @@ final class SidePanel extends FrameLayout {
             names[0] = act.getString(R.string.ingame_game_option_default);
             notes[0] = act.getString(R.string.ingame_as_in_settings, shortWindow(Prefs.defaultWindow(act, g)));
             for (int i = 0; i < Prefs.WINDOWS.length; i++) {   // a choice the game draws at another size says so (Profile.windowLabel)
-                String[] s = split(p.windowLabel(Prefs.WINDOWS[i], Prefs.WINDOW_NAMES[i]));
+                String[] s = split(p.windowLabel(Prefs.WINDOWS[i], Prefs.windowName(act, Prefs.WINDOWS[i], false)));
                 names[i + 1] = s[0]; notes[i + 1] = s[1];
             }
             int at = Prefs.ownWindow(act, g) ? 1 + Math.max(0, java.util.Arrays.asList(Prefs.WINDOWS).indexOf(cur)) : 0;
@@ -629,7 +629,7 @@ final class SidePanel extends FrameLayout {
     }
 
     private static void window(int[] m) { if (m != null && !Native.graphicsModeSet(m[0], m[1])) Native.note("Resolution: this host cannot change the window live; it applies at the next start"); }
-    private static String shortWindow(String w) { int i = java.util.Arrays.asList(Prefs.WINDOWS).indexOf(w); return i < 0 ? w : Prefs.WINDOW_SHORT[i]; }
+    private String shortWindow(String w) { return Prefs.windowName(act, w, true); }
 
     /** "Bilinear (fastest, softest)" as a name and its line: "Bilinear", "Fastest, softest" */
     static String[] split(String s) {

@@ -449,7 +449,7 @@ public final class SettingsPage {
             if (now != null) facts.add(new String[] {a.getString(R.string.settings_glance_playing), now.name});
             if (users.size() > 1) facts.add(new String[] {a.getString(R.string.home_users), String.valueOf(users.size())});
         } else if (s.key.equals("controls")) {   // the Controllers row names each controller, longer than a card shows: here only how many
-            facts.add(new String[] {a.getString(R.string.home_controllers), dev.peanuts.controllers.ControllersActivity.connectedShort(dev.peanuts.controllers.ControllersActivity.connected(a))});
+            facts.add(new String[] {a.getString(R.string.home_controllers), dev.peanuts.controllers.ControllersActivity.connectedShort(a, dev.peanuts.controllers.ControllersActivity.connected(a))});
         } else facts = SettingsSections.glance(s, SettingsPage::valueNow);
         if (facts.isEmpty()) return SettingsText.brief(a, s);
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();

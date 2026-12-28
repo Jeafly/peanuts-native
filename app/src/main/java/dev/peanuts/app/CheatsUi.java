@@ -48,7 +48,7 @@ final class CheatsUi {
     static void rows(MainActivity a, Game g, java.util.function.Consumer<Ui.Setting> add, Runnable again) {
         String id = g.titleId;
         Ui.Setting sw = new Ui.Setting(a, "🧪", a.getString(R.string.cheats_title), null).toggle(a, Prefs.cheats(a, id), (b, on) -> Prefs.cheats(a, id, on));
-        sw.badge(a.getString(R.string.game_settings_experimental)).says(a.getString(R.string.cheats_on), a.getString(R.string.cheats_off));
+        sw.badge(a.getString(R.string.game_settings_experimental)).says(a.getString(R.string.cheats_toggle_on), a.getString(R.string.cheats_off));
         add.accept(sw);
         add.accept(CheatsBridge.filesRow(a, g, again));   // the game's cheat sources (.txt, .zip, a folder) in place of imported/: was the row with sheet(a, g, again), "The game's own and N imported" and R.string.cheats_files_note
     }

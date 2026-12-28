@@ -664,7 +664,7 @@ public final class BottomPanel extends Presentation {
         boolean hasComp = ready && k.companion != null;
         cardBadge.setVisibility(hasComp ? View.VISIBLE : View.GONE);
         ((LinearLayout.LayoutParams) cardLine1.getLayoutParams()).leftMargin = hasComp ? PUi.dp(c, 8) : 0;
-        String l1 = ready ? (hasComp ? "Companion " + k.companion : "") : toBuild ? k.found : "This app version does not include this game.";
+        String l1 = ready ? (hasComp ? c.getString(R.string.settings_companion) + " " + k.companion : "") : toBuild ? k.found : c.getString(R.string.bottom_panel_not_included);
         long last = Math.max(k.played, k.play == null ? 0 : k.play.last);
         boolean stats = ready && last > 0;   // the tiles say when it was last played; before any play, nothing
         cardStats.setVisibility(stats ? View.VISIBLE : View.GONE);
@@ -984,7 +984,7 @@ public final class BottomPanel extends Presentation {
         if (days <= 0) return c;
         if (days == 1) return y;
         if (days < 7) return getContext().getString(R.string.ingame_bottom_played_days_ago, days);
-        return new java.text.SimpleDateFormat("MMM d", java.util.Locale.US).format(new java.util.Date(at)).toUpperCase(java.util.Locale.US);
+        return new java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault()).format(new java.util.Date(at)).toUpperCase(java.util.Locale.getDefault());
     }
 
     /** "Last played yesterday" and the like; empty if never */

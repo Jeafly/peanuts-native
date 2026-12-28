@@ -33,6 +33,12 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
     /** The Saves tab's choice by title ID: whose save its rows work on (a user's uid, or a removed user's). Kept while the app runs */
     private static final Map<String, String> picked = new HashMap<>();
 
+    /** A packed string's parts (user_saves_names and kin, | between them) */
+    private static String[] parts(Context a, int res) { return a.getString(res).split("\\|", -1); }
+    private static String fmt(String p, Object... args) { return String.format(java.util.Locale.ROOT, p, args); }
+    /** user_saves_names: Removed user, with its code, a removed user, with its code, Another user, No save, Your current save, a named current save, save, save data, a named save */
+    private static String[] names(Context a) { return parts(a, R.string.user_saves_names); }
+
     /** A user, or the save of a removed one */
     static final class Who {
         final String uid, name, said;   // name: on the card ("Anna", "Removed user"); said: within a sentence ("Anna", "a removed user")
@@ -63,7 +69,8 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         List<String> gone = UserSaveDirs.removed(base, uids);
         for (String u : gone) {   // two or more told apart by the start of their ID
             String code = gone.size() > 1 ? u.substring(0, 4).toUpperCase(java.util.Locale.ROOT) : "";
-            out.add(new Who(u, code.isEmpty() ? "Removed user" : "Removed user " + code, code.isEmpty() ? "a removed user" : "a removed user (" + code + ")", true, 7));
+            String[] n = names(a);
+            out.add(new Who(u, code.isEmpty() ? n[0] : fmt(n[1], code), code.isEmpty() ? n[2] : fmt(n[3], code), true, 7));
         }
         return out;
     }
@@ -98,41 +105,49 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
 
     /** "Mario Kart's save" with one user, "Anna's save of Mario Kart" with more; word is "save" or "save data" */
     static String saveOf(Context a, Game g, String word) {
-        if (!several(a, g)) return g.name + "'s " + word;
-        return current(a, g).said + "'s " + word + " of " + g.name;
+        String w = "save data".equals(word) ? names(a)[9] : names(a)[8];   // word stays canonical ("save" / "save data") at the callers
+        if (!several(a, g)) return a.getString(R.string.user_saves_save_of, g.name, w);
+        return a.getString(R.string.user_saves_save_of_user_game, current(a, g).said, w, g.name);
+    }
+
+    /** "Anna's save", without the game (the game page's own line, where the game is already named) */
+    static String saveOfShort(Context a, Game g) {
+        return a.getString(R.string.user_saves_save_of_short, current(a, g).said, names(a)[8]);
     }
 
     /** "Mario Kart has no save", or "Anna has no save of Mario Kart" */
-    static String noSave(Context a, Game g) { return several(a, g) ? current(a, g).opening() + " has no save of " + g.name : g.name + " has no save"; }
+    static String noSave(Context a, Game g) {
+        String[] p = parts(a, R.string.user_saves_no_save_forms);
+        return several(a, g) ? fmt(p[1], current(a, g).opening(), g.name) : fmt(p[0], g.name);
+    }
 
     /** "", or " for Anna" ("" for a removed user, who plays no more) */
     static String forWhom(Context a, Game g) {
         if (!several(a, g)) return "";
         Who w = current(a, g);
-        return w.removed ? "" : " for " + w.name;
+        return w.removed ? "" : a.getString(R.string.user_saves_for_whom, w.name);
     }
 
     /** "Your current save", or "Anna's current save" */
-    static String yours(Context a, Game g) { return several(a, g) ? current(a, g).opening() + "'s current save" : "Your current save"; }
+    static String yours(Context a, Game g) { return several(a, g) ? fmt(names(a)[7], current(a, g).opening()) : names(a)[6]; }
 
     /** Delete save data's note on the other users' saves (empty with one user) */
     static String deleteNote(Context a, Game g) {
         if (!several(a, g)) return "";
         Who w = current(a, g);
-        if (w.removed) return "\n\nThis save is " + w.said + "'s. The users' saves are in folders of their own and stay as they are.";
-        return "\n\nThis is " + w.name + "'s save. The other users' saves are in folders of their own and stay as they are.";
+        return "\n\n" + fmt(parts(a, R.string.user_saves_delete_notes)[w.removed ? 0 : 1], w.removed ? w.said : w.name);
     }
 
     /** A user's name for a backup or a folder of theirs: today's name, else the name the backup recorded, else "Another user" */
     static String nameOf(Context a, String uid, String recorded) {
         for (Users.User u : Users.list(a)) if (u.uid.equals(uid)) return u.name;
-        return recorded != null && !recorded.isEmpty() ? recorded : "Another user";
+        return recorded != null && !recorded.isEmpty() ? recorded : names(a)[4];
     }
 
     /** Restore saves' line of a backup: whose save it is first, with two or more users or when it is not the first user's */
     static String label(Context a, Game g, SaveStore.Backup b) {
         if (!several(a, g) && Users.FIRST.equals(b.user)) return "";
-        return nameOf(a, b.user, b.who) + "'s save\n";
+        return fmt(names(a)[10], nameOf(a, b.user, b.who)) + "\n";
     }
 
     /** Restore saves' order: the backups of the user the rows work on first, each part newest first */
@@ -158,23 +173,24 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         StringBuilder s = new StringBuilder();
         String src = m != null ? SaveStore.userOf(m) : SaveStore.userOf(from);
         boolean known = m != null || SaveStore.accountOnly(from);   // a plain folder says nothing of its user
-        if (known && several(a, g) && !src.equals(uid(a, g))) s.append("\n\nIt is ").append(nameOf(a, src, m != null ? m.who : "")).append("'s save.");
+        if (known && several(a, g) && !src.equals(uid(a, g))) s.append("\n\n").append(a.getString(R.string.user_saves_restore_whose, nameOf(a, src, m != null ? m.who : "")));
         boolean srcDevice = m != null ? m.layout >= 2 && m.entries.containsKey(SaveStore.DEVICE) : SaveStore.device(from).isDirectory();
         boolean keep = SaveStore.accountOnly(save) ? srcDevice : !srcDevice && SaveStore.hasFiles(SaveStore.device(save)) && SaveStore.fromUser(from, m != null ? m : new SaveStore.Manifest());
-        if (keep) s.append("\n\nThe game's device save, which every user shares, stays as it is.");
+        if (keep) s.append("\n\n").append(a.getString(R.string.save_ui_delete_device_stays).trim());
         return s.toString();
     }
 
     /** Back up saves' zip name: the user's name in it with two or more users */
     static String zipName(Context a, Game g, String stamp) {
-        String n = several(a, g) ? UserSaveDirs.fileName(current(a, g).name) : "";
+        Who w = several(a, g) ? current(a, g) : null;
+        String n = w != null ? UserSaveDirs.fileName(w.removed ? "Removed user" : w.name) : "";   // a removed user's name in a file name stays canonical
         return SaveZip.zipName(g.titleId, n.isEmpty() ? stamp : stamp + "-" + n);
     }
 
     /** SaveUi.ready's part for users: a removed user's save can be backed up, copied to a user or deleted, not restored or imported into */
     static boolean ready(MainActivity a, Game g, String what) {
         if (!(what.equals("restore") || what.equals("import")) || !current(a, g).removed) return true;
-        a.error("Nothing is restored or imported into a removed user's save. Copy to another user gives this save to a user.");
+        a.error(a.getString(R.string.user_saves_removed_ready));
         return false;
     }
 
@@ -311,12 +327,13 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         if (t.where != null) { File s = save(a, t.g); t.where.setText(a.getString(R.string.home_the_save, s != null ? s.getPath() : a.getString(R.string.home_not_set))); }
         if (t.copy != null) copyLine(a, t.g, t.copy);
         if (base == null) return;
+        String noSave = names(a)[5];
         new Thread(() -> {
             String[] text = new String[l.size()];
             for (int i = 0; i < l.size(); i++) {
                 long[] fb = {0, 0};
                 count(Users.saveDir(base, l.get(i).uid), fb);
-                text[i] = fb[0] == 0 ? "No save" : SaveStore.size(fb[1]);
+                text[i] = fb[0] == 0 ? noSave : SaveStore.size(fb[1]);
             }
             a.runOnUiThread(() -> { for (int i = 0; i < text.length && i < lines.size(); i++) lines.get(i).setText(text[i]); });
         }, "nx-user-saves").start();
@@ -343,7 +360,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         if (!SaveUi.ready(a, g, "copy the save")) return;
         File from = save(a, g);
         Who src = current(a, g);
-        if (from == null || !SaveStore.hasFiles(from)) { a.error(noSave(a, g) + ": nothing to copy."); return; }
+        if (from == null || !SaveStore.hasFiles(from)) { a.error(a.getString(R.string.user_saves_nothing_to_copy, noSave(a, g))); return; }
         File base = Folders.save(a, g);
         List<Users.User> to = new ArrayList<>();
         for (Users.User u : Users.list(a)) if (!u.uid.equals(src.uid)) to.add(u);
@@ -365,16 +382,17 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         File bk = SaveUi.target(a, g);
         boolean has = SaveStore.hasFiles(target);
         boolean dev = SaveStore.accountOnly(target) ? SaveStore.device(from).isDirectory() : SaveStore.hasFiles(SaveStore.device(target));
-        String body = (has ? dst.name + "'s save of " + g.name + " is replaced with " + src.said + "'s. It is backed up first (checked), so Restore saves can bring it back. "
-                : dst.name + " gets a copy of " + src.said + "'s save of " + g.name + ". ")
-                + (src.removed ? "That save" : src.name + "'s save") + " stays as it is." + (dev ? "\n\nThe game's device save, which every user shares, stays as it is." : "") + Folders.sharedNote(a, g)
-                + "\n\nFrom: " + from + "\nTo: " + target + (has ? "\nBackup of it: " + new File(bk, st + SaveStore.BEFORE_RESTORE) : "");
+        String[] p = parts(a, R.string.user_saves_copy_body_parts);   // replaced, gets a copy, that save stays, a named save stays, From/To, Backup of it
+        String body = (has ? fmt(p[0], dst.name, g.name, src.said) : fmt(p[1], dst.name, src.said, g.name))
+                + (src.removed ? p[2] : fmt(p[3], src.name)) + (dev ? "\n\n" + a.getString(R.string.save_ui_delete_device_stays).trim() : "") + Folders.sharedNote(a, g)
+                + fmt(p[4], from, target) + (has ? fmt(p[5], new File(bk, st + SaveStore.BEFORE_RESTORE)) : "");
         Ui.confirmDanger(a, a.getString(R.string.user_saves_copy_to_question, dst.name), body, a.getString(R.string.kit_report_copy), () -> {
             if (!SaveUi.ready(a, g, "copy the save")) return;
-            SaveUi.run(a, g, "Copying " + src.said + "'s save to " + dst.name + "…", () -> locked(a, g, target, () -> SaveStore.restore(from, target, bk, st)), (r, err) -> {
+            SaveUi.run(a, g, a.getString(R.string.user_saves_copying, src.said, dst.name), () -> locked(a, g, target, () -> SaveStore.restore(from, target, bk, st)), (r, err) -> {
                 if (err != null) {
-                    Ui.explain(a, a.getString(R.string.user_saves_not_copied), dst.name + "'s save is as it was" + (SaveStore.pending(target) ? ", but for a copy that finishes at the next backup, restore or game start" : "")
-                            + ". " + (src.removed ? "The save copied" : src.name + "'s save") + " was only read.", err + "\nFrom: " + from + "\nTo: " + target).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                    String[] q = parts(a, R.string.user_saves_not_copied_parts);   // as it was, the pending-copy ending, the plain ending, the copied save read, a named save read
+                    Ui.explain(a, a.getString(R.string.user_saves_not_copied), fmt(q[0], dst.name) + (SaveStore.pending(target) ? q[1] : q[2])
+                            + (src.removed ? q[3] : fmt(q[4], src.name)), err + fmt(p[4], from, target)).setPositiveButton(a.getString(R.string.common_ok), null).show();
                     return;
                 }
                 SaveStore.Restored x = (SaveStore.Restored) r;

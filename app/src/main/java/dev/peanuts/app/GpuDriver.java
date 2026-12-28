@@ -250,7 +250,7 @@ final class GpuDriver {
                     if (sel == null) return;
                     Ui.confirmDanger(a, a.getString(R.string.amiibo_remove_ask, sel.label()), a.getString(R.string.driver_activity_remove_message), a.getString(R.string.gpu_driver_remove), () -> {
                         DriverZip.deleteTree(sel.dir); select(a, null);
-                        dev.peanuts.ui.Toasts.makeText(a, "Removed " + sel.label() + "; the system driver is used", Toast.LENGTH_LONG).show();
+                        dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.gpu_driver_removed_toast, sel.label()), Toast.LENGTH_LONG).show();
                     });
                 })
                 .setNegativeButton(a.getString(R.string.common_cancel), null).show();
@@ -259,7 +259,7 @@ final class GpuDriver {
     private static void installDialog(Activity a, int request) {
         List<File> zips = found(a);   // names only, in the app's own folder
         List<String> labels = new ArrayList<>();
-        for (File f : zips) labels.add(f.getName() + "  (the app's gpu_drivers folder)");
+        for (File f : zips) labels.add(a.getString(R.string.gpu_driver_zip_folder_label, f.getName()));
         labels.add(a.getString(R.string.driver_activity_pick_zip_file) + "…");
         labels.add(a.getString(R.string.kit_page_download) + "…");   // DriverFetch: GitHub releases, only on a tap
         new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.gpu_driver_install_zip))
@@ -278,6 +278,6 @@ final class GpuDriver {
     /** The picker's result (MainActivity.onActivityResult) */
     static void picked(Activity a, Uri uri) {
         String last = uri.getLastPathSegment();
-        installInBackground(a, last == null ? "the driver" : last.replaceAll(".*[/:]", ""), () -> install(a, uri), null);
+        installInBackground(a, last == null ? a.getString(R.string.home_gpu_driver) : last.replaceAll(".*[/:]", ""), () -> install(a, uri), null);
     }
 }

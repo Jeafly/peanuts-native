@@ -288,7 +288,7 @@ final class CoverMarks {
     static final class Tape extends View {
         private static final android.util.LruCache<String, android.graphics.Bitmap> DRAWN = new android.util.LruCache<>(6);   // by size and colours
         private static final Paint PICTURE = new Paint(Paint.FILTER_BITMAP_FLAG);
-        private static final String WORDS = "NO SUPPORT";
+        private final String words;   // the tape's words (not_supported_yet, as the other unsupported-game labels say it)
         private final Paint band = new Paint(Paint.ANTI_ALIAS_FLAG), letters = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Drawable peanut;
         private final Path shape = new Path(), round = new Path();
@@ -298,6 +298,7 @@ final class CoverMarks {
         Tape(Context c, float radiusPx) {
             super(c);
             radius = radiusPx;
+            words = c.getString(R.string.not_supported_yet);
             band.setColor(PUi.col(c, R.color.pn_primary));
             band.setShadowLayer(PUi.dp(c, 2), 0, PUi.dp(c, 1), 0x55000000);
             letters.setColor(PUi.col(c, R.color.pn_on_primary));
@@ -310,7 +311,7 @@ final class CoverMarks {
         @Override protected void onDraw(Canvas c) {
             int w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
-            String key = w + "x" + h + "|" + radius + "|" + band.getColor() + "|" + letters.getColor();
+            String key = w + "x" + h + "|" + radius + "|" + band.getColor() + "|" + letters.getColor() + "|" + words;
             android.graphics.Bitmap b = DRAWN.get(key);
             if (b == null) {
                 b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
@@ -345,9 +346,9 @@ final class CoverMarks {
             float textDp = HomeViews.tapeText(coverDp), half = 0, cy = h / 2f;
             if (textDp > 0) {
                 letters.setTextSize(textDp * density);
-                float tw = letters.measureText(WORDS);
+                float tw = letters.measureText(words);
                 Paint.FontMetrics fm = letters.getFontMetrics();
-                c.drawText(WORDS, (w - tw) / 2f, cy - (fm.ascent + fm.descent) / 2f, letters);
+                c.drawText(words, (w - tw) / 2f, cy - (fm.ascent + fm.descent) / 2f, letters);
                 half = tw / 2f + bh * 0.45f;
             }
             if (peanut != null) {

@@ -19,6 +19,13 @@ public final class UserPictures {
     /** The backgrounds a picture can have, darker tones that sit on the app's brown */
     public static final int[] BACKGROUNDS = {0x2E4A6B, 0x2F4228, 0x5A2A37, 0x5A4016, 0x3B3550, 0x3A2D17, 0x1F4A4A, 0x4A2F20};
     public static final String[] BACKGROUND_NAMES = {"Blue", "Green", "Rose", "Amber", "Violet", "Brown", "Teal", "Rust"};
+    /** BACKGROUND_NAMES as string-resource keys for the display layer (pure Java: no Context/R here; the stored background stays its index).
+     *  Blue, Green and Brown reuse the Mii colour words; the rest have their own keys (the display page's packed list says the same) */
+    public static final String[] BACKGROUND_NAME_KEYS = {"mii_color_blue", "mii_color_green", "user_pictures_background_rose", "user_pictures_background_amber",
+            "user_pictures_background_violet", "mii_color_brown", "user_pictures_background_teal", "user_pictures_background_rust"};
+
+    /** The string-resource key naming a background, for the display layer to resolve */
+    public static String backgroundNameKey(int background) { return BACKGROUND_NAME_KEYS[Math.floorMod(background, BACKGROUND_NAME_KEYS.length)]; }
 
     public static final class Picture {
         public final String source; public final int background;

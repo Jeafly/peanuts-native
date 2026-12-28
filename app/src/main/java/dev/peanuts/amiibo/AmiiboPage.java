@@ -135,7 +135,7 @@ public final class AmiiboPage {
         boolean on = AmiiboSwitch.on(a, titleId);
         LinearLayout card = PUi.listCard(a);
         PUi.Setting row = new PUi.Setting(a, "", a.getString(R.string.amiibo_in_game, game), null)
-                .value(on ? AmiiboSwitch.ON + "." : a.getString(R.string.amiibo_off, game))
+                .value(on ? a.getString(R.string.amiibo_on_stand) : a.getString(R.string.amiibo_off, game))   // AmiiboSwitch.ON for display
                 .toggle(a, on, (b, now) -> { Feel.toggled(b, now); AmiiboSwitch.game(a, titleId, now); b.post(AmiiboPage::build); });
         row.view.setOnClickListener(v -> row.toggle.toggle());
         Icons.tile((TextView) row.view.getChildAt(0), "amiibo");   // the stand, as the tile and the Game options row show it

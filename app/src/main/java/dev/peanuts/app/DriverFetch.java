@@ -3,6 +3,7 @@ package dev.peanuts.app;
 import dev.peanuts.app.R;
 
 import android.app.Activity;
+import android.content.Context;
 import android.app.AlertDialog;
 import android.os.Handler;
 import android.os.Looper;
@@ -62,7 +63,7 @@ final class DriverFetch {
     /** A message for the user, without a stack trace */
     private static final class Failure extends IOException { Failure(String m) { super(m); } }
 
-    private static HttpsURLConnection open(String url, String accept) throws IOException {
+    private static HttpsURLConnection open(Context ctx, String url, String accept) throws IOException {
         URL u = new URL(url);
         if (!"https".equals(u.getProtocol())) throw new Failure("not an https link: " + url);
         HttpsURLConnection c = (HttpsURLConnection) u.openConnection();
@@ -72,22 +73,22 @@ final class DriverFetch {
         c.setReadTimeout(30000);
         c.setInstanceFollowRedirects(true);   // release assets redirect to GitHub's object storage (https to https)
         int code = c.getResponseCode();
-        if (code == 403 || code == 429) { c.disconnect(); throw new Failure("GitHub rate limit, try again later"); }
-        if (code != 200) { c.disconnect(); throw new Failure("GitHub answered HTTP " + code); }
+        if (code == 403 || code == 429) { c.disconnect(); throw new Failure(ctx.getString(R.string.update_problem_rate_limited) + ". " + ctx.getString(R.string.update_problem_rate_limited_text)); }
+        if (code != 200) { c.disconnect(); throw new Failure(ctx.getString(R.string.driver_fetch_github_http, code)); }
         return c;
     }
 
-    private static String why(Throwable e) {
-        if (e instanceof UnknownHostException || e instanceof ConnectException) return "No network (cannot reach GitHub)";
-        if (e instanceof SocketTimeoutException) return "No network (GitHub did not answer in time)";
+    private static String why(Activity a, Throwable e) {
+        if (e instanceof UnknownHostException || e instanceof ConnectException) return a.getString(R.string.driver_fetch_no_network_unreachable);
+        if (e instanceof SocketTimeoutException) return a.getString(R.string.driver_fetch_no_network_timeout);
         if (e instanceof Failure) return e.getMessage();
-        if (e instanceof JSONException) return "GitHub's answer could not be read: " + e.getMessage();
+        if (e instanceof JSONException) return a.getString(R.string.driver_fetch_answer_unreadable, e.getMessage());
         return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();   // GpuDriver.install's reasons (no meta.json, …)
     }
 
     /** The .zip assets of a repository's releases, newest release first (network: call off the UI thread) */
-    static List<Asset> list(String repo) throws IOException, JSONException {
-        HttpsURLConnection c = open("https://api.github.com/repos/" + repo + "/releases?per_page=30", "application/vnd.github+json");
+    static List<Asset> list(Activity a, String repo) throws IOException, JSONException {
+        HttpsURLConnection c = open(a, "https://api.github.com/repos/" + repo + "/releases?per_page=30", "application/vnd.github+json");
         String body;
         try (InputStream in = c.getInputStream()) { body = new String(Streams.readAll(in), StandardCharsets.UTF_8); }   // Android 12 (Streams: the same call from API 33)
         finally { c.disconnect(); }
@@ -110,13 +111,13 @@ final class DriverFetch {
 
     /** Downloads the asset into the cache, installs it and returns the driver (network: call off the UI thread) */
     static GpuDriver.Info fetch(Activity a, Asset as) throws IOException {
-        if (as.size > MAX_ZIP) throw new Failure("the zip is larger than 512 MB: not a driver package");
+        if (as.size > MAX_ZIP) throw new Failure(a.getString(R.string.driver_fetch_too_large));
         File tmp = File.createTempFile("driver-", ".zip", a.getCacheDir());
         try {
-            HttpsURLConnection c = open(as.url, "application/octet-stream");
+            HttpsURLConnection c = open(a, as.url, "application/octet-stream");
             try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(tmp)) {
                 byte[] b = new byte[1 << 16]; long n = 0; int k;
-                while ((k = in.read(b)) > 0) { if ((n += k) > MAX_ZIP) throw new Failure("the download is larger than 512 MB: not a driver package"); out.write(b, 0, k); }
+                while ((k = in.read(b)) > 0) { if ((n += k) > MAX_ZIP) throw new Failure(a.getString(R.string.driver_fetch_too_large)); out.write(b, 0, k); }
             } finally { c.disconnect(); }
             try (InputStream in = new FileInputStream(tmp)) { return GpuDriver.install(a, in, as.name.replaceAll("(?i)(\\.adpkg)?\\.zip$", "")); }
         } finally { tmp.delete(); }
@@ -140,10 +141,10 @@ final class DriverFetch {
     }
 
     private static void releases(Activity a, String repo, int request) {
-        AlertDialog wait = busy(a, "Reading the releases of " + repo + "…");
+        AlertDialog wait = busy(a, a.getString(R.string.driver_fetch_reading_releases, repo));
         new Thread(() -> {
             List<Asset> l = null; String err = null;
-            try { l = list(repo); } catch (Throwable e) { err = why(e); }   // nothing on this thread may end the app
+            try { l = list(a, repo); } catch (Throwable e) { err = why(a, e); }   // nothing on this thread may end the app
             final List<Asset> got = l; final String fail = err;
             UI.post(() -> {
                 if (gone(a)) return;
@@ -160,10 +161,10 @@ final class DriverFetch {
     }
 
     private static void download(Activity a, Asset as, int request) {
-        AlertDialog wait = busy(a, "Downloading " + as.name + "…");
+        AlertDialog wait = busy(a, a.getString(R.string.kit_row_downloading_version, as.name));
         new Thread(() -> {
             GpuDriver.Info i = null; String err = null;
-            try { i = fetch(a, as); } catch (Throwable e) { err = why(e); }   // a damaged zip throws unchecked exceptions too (DriverZip turns them into reasons)
+            try { i = fetch(a, as); } catch (Throwable e) { err = why(a, e); }   // a damaged zip throws unchecked exceptions too (DriverZip turns them into reasons)
             final GpuDriver.Info got = i; final String fail = err;
             if (got != null) GpuDriver.select(a, got);
             UI.post(() -> {

@@ -202,23 +202,21 @@ final class Folders {
     /** The default save folder's state in words: in app storage (and copied there from where), or still beside the game until the next start copies it */
     static String saveState(Context a, Game g, File save) {
         File app = AppStorage.save(a, saveId(g));
-        if (!SaveStore.same(save, app)) return " (default: your save from an earlier version, beside the game. The game's next start copies it into the app's storage, "
-                + app + ", and plays it from there; this folder is never changed)";
+        if (!SaveStore.same(save, app)) return a.getString(R.string.folders_save_state_earlier, app);
         if (!SaveStore.same(app, AppStorage.appSave(a, saveId(g))))   // Settings › Library › Saves folder (DefaultSaves)
-            return " (default: in the saves folder set in Settings › Library)";
+            return a.getString(R.string.folders_save_state_saves_folder);
         String from = Prefs.migratedFrom(a, saveId(g));
         if (dev.peanuts.PeanutsPrefs.saveDir(a) != null)
-            return " (default: in the app's storage. A saves folder is set in Settings › Library, but this game's save stays here until it is copied there: "
-                    + "Settings › Library › Saves folder › Pick another, and pick the same folder, copies it.)";
-        return " (default: in the app's storage" + (from != null ? "; copied from " + from + ", which is kept as it was" : "")
-                + ")." + (SaveUi.exports(a, g) ? " Back up saves makes a .zip in a place you pick, so it stays when the app is uninstalled."
-                : " Back up saves puts copies in " + SaveUi.backups(g) + ", on shared storage: they stay when the app is uninstalled.");
+            return a.getString(R.string.folders_save_state_app_storage_saves_set);
+        return a.getString(R.string.folders_save_state_app_storage, from != null ? a.getString(R.string.folders_save_state_copied_from, from) : "")
+                + (SaveUi.exports(a, g) ? a.getString(R.string.folders_backup_saves_zip)
+                : a.getString(R.string.folders_backup_saves_copies, SaveUi.backups(g)));
     }
 
     /** Settings › Folders: the only game's folders, else the user picks the game first */
     static void dialog(MainActivity a) {
         List<Game> list = Game.load(a);
-        if (list.isEmpty()) { a.error("No games yet: + Add game first. Each game has its own folders (tap its tile, then Storage › Folders…)."); return; }
+        if (list.isEmpty()) { a.error(a.getString(R.string.folders_no_games)); return; }
         if (list.size() == 1) { dialog(a, list.get(0)); return; }
         String[] names = new String[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i).name + "  (" + list.get(i).titleId + ")";
@@ -232,14 +230,14 @@ final class Folders {
 
         String pack = pickedPack(a, g.titleId);
         String lp = Pack.libraryProblem(new File(g.packDir), g.titleId);
-        String packState = "\n" + (lp == null ? "Shader library " + BuildConfig.NX_DMSH_VK_CHAIN + ": present." : lp);
+        String packState = "\n" + (lp == null ? a.getString(R.string.folders_shader_library_present, BuildConfig.NX_DMSH_VK_CHAIN) : lp);
         File save = save(a, g);
         String saveKey = "save_" + g.titleId;
 
-        row(a, box, Nup.isNup(new File(g.gameDir)) ? "Game (.nup file)" : a.getString(R.string.settings_game_folder), g.gameDir, "Pick…", v -> { d[0].dismiss(); a.addGame(); }, null, null);
+        row(a, box, Nup.isNup(new File(g.gameDir)) ? a.getString(R.string.folders_game_nup) : a.getString(R.string.settings_game_folder), g.gameDir, a.getString(R.string.folders_pick), v -> { d[0].dismiss(); a.addGame(); }, null, null);
         boolean inApp = SaveStore.inside(new File(g.packDir), AppStorage.packs(a));
-        row(a, box, "Pack and shader folder (pack.tsv, shaders/)", g.packDir + (pack != null ? " (picked)" : inApp ? " (default: in the app's storage)" : " (default: beside the game)") + packState,
-                "Pick…", v -> { d[0].dismiss(); a.pickFolder(PICK_PACK, a.getString(R.string.home_pick_pack_for_game)); },
+        row(a, box, a.getString(R.string.folders_pack_shader_folder), g.packDir + (pack != null ? a.getString(R.string.folders_picked_suffix) : inApp ? a.getString(R.string.folders_default_app_storage_suffix) : a.getString(R.string.folders_default_beside_game_suffix)) + packState,
+                a.getString(R.string.folders_pick), v -> { d[0].dismiss(); a.pickFolder(PICK_PACK, a.getString(R.string.home_pick_pack_for_game)); },
                 pack == null ? null : a.getString(R.string.home_cap_default), v -> {
                     d[0].dismiss();
                     pickedPack(a, g.titleId, null);
@@ -250,8 +248,8 @@ final class Folders {
                 });
         boolean savePicked = Prefs.folder(a, saveKey) != null;
         String overlap = saveOverlap(a, g);
-        row(a, box, "Save folder", save.getPath() + (savePicked ? " (picked)" : saveState(a, g, save)) + (overlap != null ? "\n" + overlap : ""),
-                "Pick…", v -> { d[0].dismiss(); a.pickFolder(PICK_SAVE, "Pick the folder for " + g.name + "'s save"); },
+        row(a, box, a.getString(R.string.folders_save_folder), save.getPath() + (savePicked ? a.getString(R.string.folders_picked_suffix) : saveState(a, g, save)) + (overlap != null ? "\n" + overlap : ""),
+                a.getString(R.string.folders_pick), v -> { d[0].dismiss(); a.pickFolder(PICK_SAVE, a.getString(R.string.folders_pick_for_save, g.name)); },
                 savePicked ? a.getString(R.string.home_cap_default) : null, v -> { d[0].dismiss(); Prefs.folder(a, saveKey, null); dialog(a, g); });
         box.note(a.getString(R.string.folders_kept_note));
         d[0] = Ui.sheet(a, a.getString(R.string.game_settings_sheet_title, a.getString(R.string.home_folders), g.name), box).setPositiveButton(a.getString(R.string.home_done), null).show();
@@ -303,7 +301,7 @@ final class Folders {
         try {
             p = Pack.read(dir);
         } catch (IOException e) {
-            a.error("Not a pack folder: " + e.getMessage());
+            a.error(a.getString(R.string.folders_not_pack_folder, e.getMessage()));
             return;
         }
         String why = Profile.missing(p.titleId, p.name);
@@ -315,7 +313,7 @@ final class Folders {
         String lp = Pack.libraryProblem(dir, p.titleId);
         // plain words first (build-text-style.md); the folder and the technical sentence behind Details
         Ui.explain(a, a.getString(R.string.folders_build_folder_set), lp == null ? a.getString(R.string.folders_build_ready_shaders) : Pack.libraryText(dir, p.titleId),
-                "Build folder: " + dir + (lp == null ? "\nShaders: v-" + BuildConfig.NX_DMSH_VK_CHAIN : "\n" + lp))
+                a.getString(R.string.folders_build_folder_details, dir) + (lp == null ? "\n" + a.getString(R.string.folders_shaders_version, BuildConfig.NX_DMSH_VK_CHAIN) : "\n" + lp))
                 .setPositiveButton(a.getString(R.string.common_ok), (x, w) -> { if (g != null) dialog(a, g); }).show();
     }
 
@@ -344,7 +342,7 @@ final class Folders {
                     .setPositiveButton(a.getString(R.string.folders_copy_and_use), (x, w) -> new Thread(() -> {
                         String err = null;
                         try {
-                            copyTree(old, dir);
+                            copyTree(a, old, dir);
                         } catch (IOException | RuntimeException e) {
                             err = e.getMessage();
                         }
@@ -366,11 +364,11 @@ final class Folders {
     private static boolean isEmpty(File d) { String[] l = d.list(); return l == null || l.length == 0; }
 
     /** Copies, never overwrites: a file already in the target stays */
-    private static void copyTree(File from, File to) throws IOException {
+    private static void copyTree(Context a, File from, File to) throws IOException {
         if (from.isDirectory()) {
-            if (!to.isDirectory() && !to.mkdirs()) throw new IOException("cannot create " + to);
+            if (!to.isDirectory() && !to.mkdirs()) throw new IOException(a.getString(R.string.folders_cannot_create, to));
             File[] l = from.listFiles();
-            if (l != null) for (File f : l) copyTree(f, new File(to, f.getName()));
+            if (l != null) for (File f : l) copyTree(a, f, new File(to, f.getName()));
         } else if (!to.exists()) Files.copy(from.toPath(), to.toPath());   // no attributes: FUSE /sdcard has no xattrs
     }
 }

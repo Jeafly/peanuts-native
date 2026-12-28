@@ -369,7 +369,7 @@ public final class MainActivity extends Activity {
                 .value(getString(R.string.home_on_screen_controller_note)).view);
         Ui.Setting rot = new Ui.Setting(this, "🔄", getString(R.string.home_screen_rotation), null).chevron(this);
         rot.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.home_screen_rotation))
-                .setSingleChoiceItems(Prefs.ROTATION_NAMES, Prefs.rotation(this), (d, w) -> { Prefs.rotation(this, w); rot.value(rotationLabel(w)); d.dismiss(); })
+                .setSingleChoiceItems(Prefs.rotationNames(this), Prefs.rotation(this), (d, w) -> { Prefs.rotation(this, w); rot.value(rotationLabel(w)); d.dismiss(); })
                 .setNegativeButton(getString(R.string.common_cancel), null).show());
         rot.value(rotationLabel(Prefs.rotation(this)));
         play.addView(rot.view);
@@ -534,7 +534,7 @@ public final class MainActivity extends Activity {
         upsRow.value(GameUpscaler.modeName(this, GameUpscaler.mode(this)));
         sharpRow.value(GameSettings.sharpName(this, GameUpscaler.sharp(this)));
         sharpRow.view.setVisibility(GameUpscaler.mode(this) == GameUpscaler.MODE_FSR ? View.VISIBLE : View.GONE);
-        drsRow.value(Prefs.DRS_NAMES[Prefs.drs(this)]);
+        drsRow.value(Prefs.drsName(Prefs.drs(this), getString(R.string.kit_page_off)));
         lsfgRow.value(!BuildConfig.NX_LSFG ? getString(R.string.home_not_in_this_build) : Lsfg.summary(this, null));   // Lsfg.summary: the generator with its multiplier or target, or that LSFG needs the DLL
         fgOptionsRow.view.setVisibility(BuildConfig.NX_LSFG && Lsfg.on(this) ? View.VISIBLE : View.GONE);   // as FSR sharpness under the Upscaler: only while a generator is chosen
         GpuDriver.Info d = GpuDriver.selected(this);
@@ -1763,12 +1763,12 @@ public final class MainActivity extends Activity {
         Ui.sheet(this, getString(R.string.home_overlay), box).setPositiveButton(getString(R.string.home_done), null).setOnDismissListener(d -> refreshSettings()).show();
     }
 
-    private String resLabel() { return Prefs.windowName(Prefs.window(this), true); }
+    private String resLabel() { return Prefs.windowName(this, Prefs.window(this), true); }
 
     /** Game resolution: the window size the host gives the game (DM_WINDOW_SIZE), from the next start */
     private void gameRes() {
         int i = Math.max(0, java.util.Arrays.asList(Prefs.WINDOWS).indexOf(Prefs.window(this)));
-        new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.home_resolution)).setSingleChoiceItems(Prefs.WINDOW_NAMES, i, (d, w) -> { Prefs.window(this, Prefs.WINDOWS[w]); refreshSettings(); d.dismiss(); })
+        new dev.peanuts.ui.Sheet(this).setTitle(getString(R.string.home_resolution)).setSingleChoiceItems(Prefs.windowNames(this), i, (d, w) -> { Prefs.window(this, Prefs.WINDOWS[w]); refreshSettings(); d.dismiss(); })
                 .setNegativeButton(getString(R.string.common_cancel), null).show();
     }
 

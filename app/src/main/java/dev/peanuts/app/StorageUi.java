@@ -28,11 +28,11 @@ final class StorageUi {
         List<ActivityManager.RunningAppProcessInfo> l = am == null ? null : am.getRunningAppProcesses();
         if (l != null) for (ActivityManager.RunningAppProcessInfo p : l) {
             if (p.processName == null) continue;
-            if (p.processName.endsWith(":game")) return "A game is running: stop it first (its in-game panel › Stop the game).";
-            if (p.processName.endsWith(":pack")) return "Prepare is running: wait for it, or pause it, and close the app's Prepare first.";
+            if (p.processName.endsWith(":game")) return c.getString(R.string.storage_ui_busy_game_running);
+            if (p.processName.endsWith(":pack")) return c.getString(R.string.storage_ui_busy_prepare_running);
         }
-        if (GameCopy.running()) return "A copy into the app is running: wait for it.";
-        for (Game g : games) if (SaveUi.busy(g.titleId) || PackUi.busy(g.titleId)) return "A save backup or a pack export of " + g.name + " is running: wait for it.";
+        if (GameCopy.running()) return c.getString(R.string.storage_ui_busy_copy_running);
+        for (Game g : games) if (SaveUi.busy(g.titleId) || PackUi.busy(g.titleId)) return c.getString(R.string.storage_ui_busy_save_or_pack_running, g.name);
         return null;
     }
 
@@ -125,8 +125,8 @@ final class StorageUi {
 
     private static void gameData(MainActivity a, StorageScan.Roots r, List<Game> games, Game g) {
         List<StorageScan.Item> l = StorageScan.gameData(r, listed(List.of(g)).get(0), listed(games));
-        if (l.isEmpty()) { a.error(g.name + " has no data in the app's storage that can go (its pack is elsewhere, or there is none). Saves are never removed."); return; }
-        confirm(a, r, "Remove " + g.name + " data?", l, "The game stays in your list; Play then needs Prepare again (or Import pack…). Your saves stay.");
+        if (l.isEmpty()) { a.error(a.getString(R.string.storage_ui_no_removable_data, g.name)); return; }
+        confirm(a, r, a.getString(R.string.storage_ui_remove_game_data, g.name), l, a.getString(R.string.storage_ui_game_data_note));
     }
 
     /** Names exactly what goes, then removes it off the UI thread (each item checked by the guard again) */
@@ -134,9 +134,9 @@ final class StorageUi {
         List<StorageScan.Item> l = StorageScan.distinct(pick);
         StringBuilder m = new StringBuilder();
         for (StorageScan.Item it : l) m.append("· ").append(it.label).append(" (").append(StorageScan.bytes(it.bytes)).append(")\n");
-        m.append("\n").append(StorageScan.bytes(StorageScan.total(l))).append(" in all. This cannot be undone.");
+        m.append("\n").append(a.getString(R.string.storage_ui_total_cannot_undo, StorageScan.bytes(StorageScan.total(l))));
         if (note != null) m.append(" ").append(note);
-        else m.append(" Saves are never removed.");
+        else m.append(" ").append(a.getString(R.string.storage_ui_saves_never_removed));
         Ui.confirmDanger(a, title, m, a.getString(R.string.library_remove), () -> {
             String why = busy(a, Game.load(a));   // something may have started while the list showed
             if (why != null) { a.error(why); return; }

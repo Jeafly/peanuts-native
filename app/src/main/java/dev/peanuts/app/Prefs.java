@@ -41,6 +41,25 @@ public final class Prefs {
         int i = java.util.Arrays.asList(WINDOWS).indexOf(v);
         return i < 0 ? v : (shortName ? WINDOW_SHORT : WINDOW_NAMES)[i];
     }
+    /** windowName for display: the canonical names stay above, only Original and Phone are words */
+    static String windowName(Context c, String v, boolean shortName) {
+        int i = java.util.Arrays.asList(WINDOWS).indexOf(v);
+        if (i < 0) return v;
+        if (i == 0) return c.getString(shortName ? R.string.prefs_window_original_short : R.string.prefs_window_original);
+        return shortName ? WINDOW_SHORT[i] : c.getString(R.string.prefs_window_phone, WINDOW_SHORT[i], WINDOWS[i]);
+    }
+    static String[] windowNames(Context c) {
+        String[] out = new String[WINDOWS.length];
+        for (int i = 0; i < WINDOWS.length; i++) out[i] = windowName(c, WINDOWS[i], false);
+        return out;
+    }
+    static String[] rotationNames(Context c) {
+        return new String[] {c.getString(R.string.settings_value_landscape), c.getString(R.string.prefs_rotation_landscape_fixed),
+                c.getString(R.string.prefs_rotation_reverse_landscape_fixed), c.getString(R.string.settings_value_automatic)};
+    }
+    static String[] displayNames(Context c) {
+        return new String[] {c.getString(R.string.prefs_display_fit), c.getString(R.string.prefs_display_stretch)};
+    }
     static String window(Context c) { return of(c).getString("window", WINDOW_DEFAULT); }
     static void window(Context c, String v) { of(c).edit().putString("window", v).commit(); }
 
@@ -155,13 +174,13 @@ public final class Prefs {
     static String screenNote(Context c, String titleId) {
         if (!limited(titleId)) return null;
         int hz = displayMaxHz(c);
-        return FrameRateCaps.hidesAbove(paceCaps(titleId), hz) ? "This screen shows up to " + FrameRateCaps.screenMax(hz) + " fps." : null;
+        return FrameRateCaps.hidesAbove(paceCaps(titleId), hz) ? c.getString(R.string.prefs_screen_note, FrameRateCaps.screenMax(hz)) : null;
     }
     /** A stored limit above what the display shows is kept, and the game runs at the display's highest rate: the line that says so, or null */
     static String screenRunsNote(Context c, String titleId) {
         if (!limited(titleId)) return null;
         int v = paceCap(c, titleId), hz = displayMaxHz(c), run = FrameRateCaps.onScreen(v, hz);
-        return run != v ? (v <= 0 ? 60 : v) + " fps runs at " + FrameRateCaps.limitRate(v, hz) + " fps on this screen." : null;
+        return run != v ? c.getString(R.string.prefs_screen_runs_note, v <= 0 ? 60 : v, FrameRateCaps.limitRate(v, hz)) : null;
     }
     /**
      * The caps the game's Frame rate cap row enables, as stored values: a limited game's paceOffered, else the fps_target list's (FrameRateCaps.targetCaps) from the rates the
@@ -375,18 +394,19 @@ public final class Prefs {
     static String recName(Context c, String titleId, String setting, String v) {
         if (setting.equals(Recommend.RES_PRESET)) { ResPresets.Preset p = ResPresets.of(ResPresets.presets(Profile.of(titleId)), v); return p == null ? v : p.label; }
         if (setting.equals(Recommend.DRIVER)) {
-            if (v.equals("system")) return "System";
+            if (v.equals("system")) return c.getString(R.string.game_settings_system);
             for (GpuDriver.Info i : GpuDriver.installed(c)) if (i.dir.getName().equals(v)) return i.name;
         }
-        if (v.equals("on") || v.equals("off")) return v.equals("on") ? "On" : "Off";
+        if (v.equals("on") || v.equals("off")) return c.getString(v.equals("on") ? R.string.settings_state_on : R.string.settings_state_off);
         if (setting.equals(Recommend.UPSCALER)) {
             boolean dl = dlssGame(titleId);
             int i = Recommend.index(dl ? Recommend.DLSS_MODES : Recommend.UPSCALERS, v);
-            String n = i < 0 ? v : (dl ? DlssTune.MODE_NAMES : GameUpscaler.MODES)[i];
-            return n.contains(" (") ? n.substring(0, n.indexOf(" (")) : n;
+            String n = i < 0 ? v : dl ? c.getString(R.string.game_settings_dlss_mode_names).split("\\|")[i] : GameUpscaler.modeName(c, i);
+            int cut = n.indexOf(" (");
+            return cut > 0 ? n.substring(0, cut) : n;
         }
-        if (setting.equals(Recommend.DRS)) { int i = Recommend.index(Recommend.DRS_VALUES, v); return i < 0 ? v : DRS_NAMES[i]; }
-        if (setting.equals(Recommend.FPS_CAP)) return v.equals("own") ? "the game's own" : v + " fps";
+        if (setting.equals(Recommend.DRS)) { int i = Recommend.index(Recommend.DRS_VALUES, v); return i < 0 ? v : drsName(i, c.getString(R.string.kit_page_off)); }
+        if (setting.equals(Recommend.FPS_CAP)) return v.equals("own") ? c.getString(R.string.prefs_rec_game_own) : c.getString(R.string.home_cap_fps, Integer.parseInt(v));
         return v;
     }
 
@@ -394,12 +414,27 @@ public final class Prefs {
     static String recCardName(Context c, String titleId, String setting, String v) {
         String n = recName(c, titleId, setting, v);
         if (v.equals("on") || v.equals("off")) {
-            String what = setting.equals(Recommend.HOLD60) ? "Hold 60" : setting.startsWith(Recommend.OPTION) ? optionLabel(titleId, setting) : Recommend.label(setting);
-            return what + " " + v;
+            String what = setting.startsWith(Recommend.OPTION) ? optionLabel(titleId, setting) : recLabel(c, setting);
+            return c.getString(R.string.prefs_rec_what_state, what, n);
         }
-        if (setting.equals(Recommend.FPS_CAP)) return n + " cap";
-        if (setting.equals(Recommend.DRS)) return "Dynamic resolution " + n;
+        if (setting.equals(Recommend.FPS_CAP)) return c.getString(R.string.prefs_rec_fps_cap, n);
+        if (setting.equals(Recommend.DRS)) return c.getString(R.string.prefs_rec_drs, n);
         return n;
+    }
+    /** Recommend.label for display */
+    private static String recLabel(Context c, String setting) {
+        switch (setting) {
+            case Recommend.RES_PRESET: return c.getString(R.string.home_resolution);
+            case Recommend.DRIVER: return c.getString(R.string.home_gpu_driver);
+            case Recommend.UPSCALER: return c.getString(R.string.home_upscaler);
+            case Recommend.HOLD60: return c.getString(R.string.game_settings_hold_60);
+            case Recommend.FPS_CAP: return c.getString(R.string.home_frame_rate_cap);
+            case Recommend.DRS: return c.getString(R.string.home_dynamic_resolution);
+            case Recommend.VEGETATION: return c.getString(R.string.prefs_rec_full_vegetation);
+            case Recommend.SKIP_LAYERS: return c.getString(R.string.prefs_rec_speedhack);
+            case Recommend.PSO_ASYNC: return c.getString(R.string.game_settings_background_pipelines);
+            default: return Recommend.label(setting);
+        }
     }
     private static String optionLabel(String titleId, String setting) {
         Profile p = Profile.of(titleId);
@@ -423,6 +458,10 @@ public final class Prefs {
     static boolean dlssGame(String titleId) { Profile p = Profile.of(titleId); return p != null && p.dlss; }
     static final int[][] DRS = {{100, 100}, {80, 100}, {70, 100}, {60, 100}, {50, 100}, {40, 100}, {30, 100}};   // 30 %: the game's rate table stops at 3x (640x360 at 1080p)
     static final String[] DRS_NAMES = {"Off", "80%", "70%", "60%", "50%", "40%", "30%"};   // the lowest render size, as % of the window (always up to 100 %)
+    /** DRS_NAMES for display: the percentages need no words, only Off does, so the caller passes its localized word for it (kit_page_off, as
+     *  GameSettings.drsValue does) and the canonical names stay here */
+    static String drsName(int i, String off) { return i == 0 ? off : DRS_NAMES[i]; }
+    static String[] drsNames(String off) { String[] names = DRS_NAMES.clone(); names[0] = off; return names; }
     static final int DRS_DEFAULT = 5;   // 40-100 %
     static int drs(Context c) { int v = of(c).getInt("drs2", DRS_DEFAULT); return v >= 0 && v < DRS.length ? v : DRS_DEFAULT; }
     static void drsDefault(Context c, int v) { of(c).edit().putInt("drs2", v).commit(); }

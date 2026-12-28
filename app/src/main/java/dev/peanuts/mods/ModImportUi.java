@@ -68,18 +68,18 @@ public final class ModImportUi {
         String path = treeToPath(tree);
         if (path == null) { done.onDone(false, path("refused", tree)); return; }
         File staging = new File(path);
-        progress.onProgress(0, 0, "Checking free space…");
+        progress.onProgress(0, 0, a.getString(R.string.mod_import_ui_checking_free_space));
         ModImportHold.hold(a);   // the process stays while the page goes (ModImportHold)
         // The free-space check walks the whole source tree (ModImporter.freeSpaceProblem → estimateSize), which for a multi-GB romfs mod is real
         // disk I/O: off the UI thread, same as the copy that follows it, never a synchronous stat walk on the main thread
         new Thread(() -> {
             try {
                 String problem;
-                try { problem = ModImporter.freeSpaceProblem(staging, modsRoot); } catch (RuntimeException e) { problem = "Could not read that folder: " + e; }   // always an end: the section waits for done
+                try { problem = ModImporter.freeSpaceProblem(staging, modsRoot); } catch (RuntimeException e) { problem = a.getString(R.string.mod_import_ui_read_folder_failed, e); }   // always an end: the section waits for done
                 final String fproblem = problem;
                 if (fproblem != null) { UI.post(() -> done.onDone(false, fproblem)); return; }
                 try { doImport(a, staging, null, modsRoot, titleId, displayName, gameBuilds, gameFiles, false, progress, done); }
-                catch (RuntimeException e) { UI.post(() -> done.onDone(false, "Could not install the mod: " + (e.getMessage() == null ? e.toString() : e.getMessage()))); }   // always an end, as for a zip
+                catch (RuntimeException e) { UI.post(() -> done.onDone(false, a.getString(R.string.mod_import_ui_install_failed, e.getMessage() == null ? e.toString() : e.getMessage()))); }   // always an end, as for a zip
             } finally {
                 UI.post(() -> ModImportHold.release(a));
             }
@@ -94,7 +94,7 @@ public final class ModImportUi {
         String local = documentToPath(doc);
         String displayName = displayNameHint != null ? ModImporter.nameFromPickedDisplayName(displayNameHint) : null;
         if (local != null && new File(local).isFile()) { extractAndImport(a, new File(local), null, modsRoot, titleId, displayName, gameBuilds, gameFiles, progress, done); return; }
-        progress.onProgress(0, 0, "Copying the zip…");
+        progress.onProgress(0, 0, a.getString(R.string.mod_import_ui_copying_zip));
         ModImportHold.hold(a);
         new Thread(() -> {
             File tmp = new File(a.getCacheDir(), "mod_import_" + System.nanoTime() + ".zip");
@@ -105,12 +105,12 @@ public final class ModImportUi {
 
     private static void copy(Activity a, Uri doc, File tmp, File modsRoot, String titleId, String displayName, Map<String, String> gameBuilds, ModPort.GameFiles gameFiles, ProgressUi progress, Callback done) {
         try (InputStream in = a.getContentResolver().openInputStream(doc); OutputStream o = new java.io.FileOutputStream(tmp)) {
-            if (in == null) throw new IOException("the picker gave no file");
+            if (in == null) throw new IOException(a.getString(R.string.mod_import_ui_picker_no_file));
             byte[] buf = new byte[1 << 20]; int n; long total = 0;
-            while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); total += n; if (total > 16L << 30) throw new IOException("that zip is too large"); }
+            while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); total += n; if (total > 16L << 30) throw new IOException(a.getString(R.string.mod_import_ui_zip_too_large)); }
         } catch (IOException e) {
             tmp.delete();
-            UI.post(() -> done.onDone(false, "Could not copy the zip: " + e.getMessage()));
+            UI.post(() -> done.onDone(false, a.getString(R.string.mod_import_ui_copy_zip_failed, e.getMessage())));
             return;
         }
         UI.post(() -> extractAndImport(a, tmp, tmp, modsRoot, titleId, displayName, gameBuilds, gameFiles, progress, done));
@@ -133,7 +133,7 @@ public final class ModImportUi {
     }
 
     private static void extractAndImport(Activity a, File zipFile, File deleteAfter, File modsRoot, String titleId, String displayName, Map<String, String> gameBuilds, ModPort.GameFiles gameFiles, ProgressUi progress, Callback done) {
-        String problem = sizeProblem(zipFile, modsRoot);
+        String problem = sizeProblem(a, zipFile, modsRoot);
         if (problem != null) { if (deleteAfter != null) deleteAfter.delete(); done.onDone(false, problem); return; }
         ModImportHold.hold(a);
         new Thread(() -> {
@@ -160,7 +160,7 @@ public final class ModImportUi {
                 // RuntimeException: ZipInputStream throws IllegalArgumentException at an entry whose name is not UTF-8 (a zip made on Windows with names in
                 // another code page); uncaught it ended this thread without an end, and the section showed "Installing a mod" until the app was closed
                 ModImporter.deleteTree(staging);
-                UI.post(() -> done.onDone(false, "Could not extract the zip: " + (e.getMessage() == null ? e.toString() : e.getMessage())));
+                UI.post(() -> done.onDone(false, a.getString(R.string.mod_import_ui_extract_zip_failed, e.getMessage() == null ? e.toString() : e.getMessage())));
             } finally {
                 if (deleteAfter != null) deleteAfter.delete();
                 UI.post(() -> ModImportHold.release(a));
@@ -171,13 +171,13 @@ public final class ModImportUi {
     /** A rough pre-check for the zip case: the zip's own compressed size plus 3x headroom for uncompressed romfs content (a loose multiplier —
      *  the exact uncompressed size is only known entry by entry during extraction, and {@code ZipFile} central-directory sizes are good enough
      *  here, so this stays simple rather than opening the whole archive twice) against the mods volume's free space */
-    private static String sizeProblem(File zip, File modsRoot) {
+    private static String sizeProblem(Activity a, File zip, File modsRoot) {
         long need = zip.length() * 3;
         File probe = modsRoot;
         while (probe != null && !probe.exists()) probe = probe.getParentFile();
         long free = probe == null ? Long.MAX_VALUE : probe.getUsableSpace();
         if (free >= need) return null;
-        return "This zip may need more space to extract than is free on this device. Free up space, or import a smaller mod.";
+        return a.getString(R.string.mod_import_ui_zip_space_problem);
     }
 
     /** Already off the UI thread (called from {@code importFolder}'s or {@code extractAndImport}'s own worker thread): the import itself, plus the
@@ -217,12 +217,13 @@ public final class ModImportUi {
         String installed = name, took = replaced;
         ModStore.Mod now = end.ok ? ModStore.read(new File(ModStore.gameDir(modsRoot, titleId), name)) : null;
         boolean off = now != null && !now.enabled;   // as the one it took the place of was
-        String with = rc == null || rc.version.isEmpty() ? "" : " with mod kit " + rc.version;
+        String with = rc == null || rc.version.isEmpty() ? "" : a.getString(R.string.mod_import_ui_installed_with_mod_kit, rc.version);
         // installed on (ModImporter); a code mod's build is started by the section that asked for the install, which shows it
         if (end.ok) { File dir = new File(ModStore.gameDir(modsRoot, titleId), installed); UI.post(() -> done.installed(dir)); }
-        UI.post(() -> done.onDone(end.ok, end.ok ? "Installed " + installed + with + (off ? ". It is off, as the one added before was." : ". It is on from the game's next start.")
-                + (took != null ? " It took the place of " + (took.equals(installed) ? "the one added before." : took + ".") : "")
-                + (ModStore.KIND_CODE.equals(end.kind) ? " Its code needs a build with mods, which starts by itself: the Mods section shows how far it is." : "") : end.error));
+        String tookPart = took != null ? a.getString(R.string.mod_import_ui_installed_took_place, took) : "";
+        String codePart = ModStore.KIND_CODE.equals(end.kind) ? a.getString(R.string.mod_import_ui_installed_code_build) : "";
+        String message = end.ok ? a.getString(off ? R.string.mod_import_ui_installed_off : R.string.mod_import_ui_installed_on, installed, with, tookPart, codePart) : end.error;
+        UI.post(() -> done.onDone(end.ok, message));
     }
 
     /**
@@ -234,8 +235,7 @@ public final class ModImportUi {
         ModStore.Mod m = new File(root, "mod.json").isFile() && PortInstall.receipt(root) == null ? ModStore.read(root) : null;
         if (m == null || m.hasCode()) return null;
         for (dev.peanuts.build.ModKits.Mod k : dev.peanuts.build.ModKits.mods(a, titleId))
-            if (PortInstall.named(m.name, k.name)) return ModImporter.Result.fail("This folder is " + k.name + " as an earlier Peanuts Native converted it, not its download, "
-                    + "so its mod kit cannot update it. Add the download from the mod's own site, its zip or the folder it unpacks to. Nothing was installed.");
+            if (PortInstall.named(m.name, k.name)) return ModImporter.Result.fail(a.getString(R.string.mod_import_ui_converted_folder, k.name));
         return null;
     }
 

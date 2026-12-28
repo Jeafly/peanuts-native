@@ -63,7 +63,7 @@ final class AdvancedPage {
             String query = q.getText().toString().trim();
             if (!query.isEmpty()) {
                 List<AdvancedTable.Row> hits = AdvancedTable.visible(rows, titleId, dev, query);
-                if (hits.isEmpty()) list.addView(note(a, "Nothing matches" + (dev ? "." : ". Turn on Developer to search every switch.")));
+                if (hits.isEmpty()) list.addView(note(a, a.getString(dev ? R.string.advanced_page_nothing_matches : R.string.advanced_page_nothing_matches_developer)));
                 for (AdvancedTable.Row r : hits) list.addView(row(a, r, titleId));
             } else if (dev) areas(a, list, rows, titleId, fill[0]);
             else common(a, list, rows, titleId);
@@ -99,8 +99,8 @@ final class AdvancedPage {
         for (String tier : new String[] {"friendly", "advanced"})
             for (AdvancedTable.Row r : AdvancedTable.visible(rows, titleId, false, ""))
                 if (r.editable() && r.tier.equals(tier) && (experimental || !r.experimental())) { list.addView(row(a, r, titleId)); n++; }
-        if (n == 0) list.addView(note(a, experimental ? a.getString(R.string.advanced_page_nothing) : "Nothing to set here. Experimental shows the rest."));
-        list.addView(note(a, "Search finds more switches."));
+        if (n == 0) list.addView(note(a, a.getString(experimental ? R.string.advanced_page_nothing : R.string.advanced_page_nothing_experimental)));
+        list.addView(note(a, a.getString(R.string.advanced_page_search_finds_more)));
     }
 
     /** Developer on: every shown row by area, an area built when opened */
@@ -257,8 +257,8 @@ final class AdvancedPage {
         t.setInputType(r.type.equals("number") ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         if (cur != null) t.setText(cur);
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
-        String hint = (r.type.equals("number") && range != null ? "A number from " + trim(range[0]) + " to " + trim(range[1]) + (r.unit().isEmpty() ? "" : " " + r.unit()) + ". " : "The value after " + r.name + "=. ")
-                + "Empty or Auto writes nothing." + (r.experimental() ? "\n" + r.warn : "");
+        String hint = (r.type.equals("number") && range != null ? a.getString(R.string.advanced_page_number_hint, trim(range[0]), trim(range[1]), r.unit().isEmpty() ? "" : " " + r.unit())
+                : a.getString(R.string.advanced_page_value_hint, r.name)) + (r.experimental() ? "\n" + r.warn : "");
         box.text(hint);
         box.group(t);
         Runnable after = () -> {

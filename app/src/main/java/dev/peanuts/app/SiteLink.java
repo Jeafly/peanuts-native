@@ -139,7 +139,7 @@ final class SiteLink {
             return false;   // not known: the link stays for the next look
         }
         forget(c, uid);
-        SiteUpload.tell(c, "Link again to send reports", "This phone lost the key of its peanuts-native.dev link. Link again in Settings, App, Account.");
+        SiteUpload.tell(c, c.getString(R.string.site_link_link_again_title), c.getString(R.string.site_link_link_again_text));
         return false;
     }
 
@@ -248,14 +248,14 @@ final class SiteLink {
         if (b == null || b.length() == 0) return "";
         java.util.List<String> w = new java.util.ArrayList<>();
         for (int i = 0; i < b.length(); i++) w.add(b.optString(i));
-        return "\nBadges: " + String.join(", ", w);
+        return c.getString(R.string.site_link_badges, String.join(", ", w));
     }
 
     /** The row's tap: Unlink when linked, else Link. done runs on the main thread when the state changed */
     static void tap(Activity a, String uid, Runnable done) {
         if (!user(uid)) return;
         if (!linked(a, uid)) { link(a, uid, null, done); return; }
-        new dev.peanuts.ui.Sheet(a).setTitle("peanuts-native.dev").setMessage(rowText(a, uid) + "." + badgeLine(a, uid) + "\n\nReports you send while this user plays go to that account.")
+        new dev.peanuts.ui.Sheet(a).setTitle("peanuts-native.dev").setMessage(a.getString(R.string.site_link_reports_go_to_account, rowText(a, uid), badgeLine(a, uid)))
                 .setPositiveButton(a.getString(R.string.game_sheet_close), null)
                 .setNegativeButton(a.getString(R.string.site_link_unlink), (d, w) -> new Thread(() -> {
                     JSONObject rec = record(a, uid);
@@ -273,30 +273,30 @@ final class SiteLink {
     }
 
     /** The words for a refused link step */
-    static String why(SiteApi.Reply r) {
-        if (r.code == 403) return "Linking is not available yet.";
-        if (r.code == 429) return "Too many tries from this network. Try again in an hour.";
-        if (r.code == 503) return "Linking is not available right now. Try again later.";
-        if (r.code == 422 || "attestation_required".equals(r.word())) return "This copy of the app cannot link. Only the official release of Peanuts Native can.";
-        if ("expired_token".equals(r.error()) || "invalid_grant".equals(r.error())) return "The code ran out. Tap Link to get a new one.";
-        return "The site said no (" + r.code + "). Try again later.";
+    static String why(Context c, SiteApi.Reply r) {
+        if (r.code == 403) return c.getString(R.string.site_link_not_available_yet);
+        if (r.code == 429) return c.getString(R.string.site_link_too_many_tries);
+        if (r.code == 503) return c.getString(R.string.site_link_not_available_now);
+        if (r.code == 422 || "attestation_required".equals(r.word())) return c.getString(R.string.site_link_official_only);
+        if ("expired_token".equals(r.error()) || "invalid_grant".equals(r.error())) return c.getString(R.string.site_link_code_ran_out);
+        return c.getString(R.string.site_link_site_said_no, r.code);
     }
 
     /** Link: a code from the site, the key, then the code sheet (intro: its first line, or null). done runs on the main thread only once the token came */
     static void link(Activity a, String uid, String intro, Runnable done) {
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage((intro == null ? "" : intro + "\n\n") + "Asking peanuts-native.dev for a code…").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage((intro == null ? "" : intro + "\n\n") + a.getString(R.string.site_link_asking_for_code)).setCancelable(false).show();
         new Thread(() -> {
             String err;
             try {
                 SiteApi api = api(a);
                 byte[] name = SiteRules.json(java.util.Collections.singletonMap("device_name", Build.MODEL)).getBytes(StandardCharsets.UTF_8);
                 SiteApi.Reply s = api.call("POST", "/api/v1/device/start", null, null, name, "application/json", null);
-                if (s.code != 200 || s.str("nonce").isEmpty()) err = s.code == 200 ? "Linking is not available yet." : why(s);
+                if (s.code != 200 || s.str("nonce").isEmpty()) err = s.code == 200 ? a.getString(R.string.site_link_not_available_yet) : why(a, s);
                 else {
                     Map<String, Object> proof = attest(a, uid, s.str("device_code"), s.str("nonce"));
                     byte[] body = SiteRules.json(proof).getBytes(StandardCharsets.UTF_8);
                     SiteApi.Reply at = api.call("POST", "/api/v1/device/attest", null, null, body, "application/json", null);
-                    if (at.code != 200) { forget(a, uid); err = SiteRules.selfRefused(proof.containsKey("self"), at.code, at.error()) ? SiteRules.SELF_REFUSED : why(at); }
+                    if (at.code != 200) { forget(a, uid); err = SiteRules.selfRefused(proof.containsKey("self"), at.code, at.error()) ? SiteRules.SELF_REFUSED : why(a, at); }
                     else { UI.post(() -> { wait.dismiss(); code(a, uid, s, intro, done); }); return; }
                 }
             } catch (Exception e) {
@@ -344,7 +344,7 @@ final class SiteLink {
     private static void code(Activity a, String uid, SiteApi.Reply s, String intro, Runnable done) {
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         if (intro != null) box.text(intro);
-        box.text("On peanuts-native.dev, sign in and enter this code. Open in browser fills it in for you; on another phone or a PC, go to " + s.str("verification_uri") + ".");
+        box.text(a.getString(R.string.site_link_enter_code, s.str("verification_uri")));
         TextView big = box.group(Ui.text(a, s.str("user_code"), 34, R.color.pn_text, 800));
         big.setGravity(Gravity.CENTER);
         big.setTextIsSelectable(true);
@@ -355,11 +355,11 @@ final class SiteLink {
                 .setNegativeButton(a.getString(R.string.common_cancel), (x, w) -> stop[0] = true).setCancelable(false).show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(s.str("verification_uri_complete")))); }
-            catch (android.content.ActivityNotFoundException e) { state.setText("No browser could open it: go to " + s.str("verification_uri") + " and enter the code."); }
+            catch (android.content.ActivityNotFoundException e) { state.setText(a.getString(R.string.site_link_no_browser, s.str("verification_uri"))); }
         });
         long every = Math.max(3, Math.min(60, num(s, "interval", 5))) * 1000, until = System.currentTimeMillis() + Math.max(60, num(s, "expires_in", 600)) * 1000;
         new Thread(() -> {
-            String err = "The code ran out. Tap Link to get a new one.";
+            String err = a.getString(R.string.site_link_code_ran_out);
             byte[] body = SiteRules.json(java.util.Collections.singletonMap("device_code", s.str("device_code"))).getBytes(StandardCharsets.UTF_8);
             while (!stop[0] && System.currentTimeMillis() < until) {
                 try { Thread.sleep(every); } catch (InterruptedException e) { return; }
@@ -375,7 +375,7 @@ final class SiteLink {
                         UI.post(() -> { d.dismiss(); done.run(); dev.peanuts.ui.Toasts.makeText(a, rowText(a, uid), android.widget.Toast.LENGTH_LONG).show(); });
                         return;
                     }
-                    err = why(t);
+                    err = why(a, t);
                     break;
                 } catch (IOException | JSONException e) {
                     Log.w(TAG, "link poll: " + e.getClass().getSimpleName());   // the network came and went: the next poll

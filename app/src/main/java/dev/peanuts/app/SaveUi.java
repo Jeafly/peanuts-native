@@ -81,9 +81,21 @@ final class SaveUi {
         File save = UserSaves.save(a, g);   // the picked user's save (UserSaves), the game's own save folder for the first user
         if (!UserSaves.ready(a, g, what)) return false;   // a removed user's save is not restored or imported into
         if (save != null && !CopyPlan.inApp(AppStorage.root(a), save.getPath()) && a.needAccess()) return false;   // a save folder on shared storage (picked in Folders)
-        if (busy(g.titleId)) { a.error("A save backup or restore of " + g.name + " is still working."); return false; }
-        if (gameRunning(a, g)) { a.error(g.name + " is running (it holds its save): stop it first (its in-game panel › Stop the game), then " + what + ". The game may be writing its save."); return false; }
+        if (busy(g.titleId)) { a.error(a.getString(R.string.save_ui_backup_restore_busy, g.name)); return false; }
+        if (gameRunning(a, g)) { a.error(a.getString(R.string.save_ui_game_running, g.name, actionWord(a, what))); return false; }
         return true;
+    }
+
+    /** The display words for ready's canonical action (UserSaves.ready compares the canonical value) */
+    private static String actionWord(Context c, String what) {
+        switch (what) {
+            case "back up": return c.getString(R.string.home_back_up_saves);
+            case "delete the save": return c.getString(R.string.home_delete_save_data);
+            case "restore": return c.getString(R.string.home_restore_saves);
+            case "import": return c.getString(R.string.amiibo_import);
+            case "copy the save": return c.getString(R.string.user_saves_copy_to_another_user);
+            default: return what;
+        }
     }
 
     /** Runs work off the main thread with a wait dialog; done gets null or the error */
@@ -116,7 +128,7 @@ final class SaveUi {
     static void backup(MainActivity a, Game g) {
         if (!ready(a, g, "back up")) return;
         File save = UserSaves.save(a, g);   // the picked user's save
-        if (!hasSave(save)) { a.error(UserSaves.noSave(a, g) + " yet: nothing to back up."); return; }   // UserSaves.noSave (upstream: g.name + " has no save")
+        if (!hasSave(save)) { a.error(a.getString(R.string.save_ui_no_save_nothing_backup, UserSaves.noSave(a, g))); return; }   // UserSaves.noSave (upstream: g.name + " has no save")
         if (exports(a, g)) {   // the picker first: the backup is made when the user has said where its zip goes
             pendingFor = g;
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
@@ -127,7 +139,7 @@ final class SaveUi {
         }
         File to = backups(g);
         run(a, g, a.getString(R.string.save_ui_backing_up, UserSaves.saveOf(a, g, "save")), () -> UserSaves.locked(a, g, save, () -> SaveStore.backup(save, to, stamp())), (r, err) -> {   // whose; the game's lock for another user's
-            if (err != null) { Ui.explain(a, a.getString(R.string.save_ui_no_backup), a.getString(R.string.save_ui_no_backup_text), err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show(); return; }
+            if (err != null) { Ui.explain(a, a.getString(R.string.save_ui_no_backup), a.getString(R.string.save_ui_no_backup_text), err + "\n" + a.getString(R.string.home_the_save, save)).setPositiveButton(a.getString(R.string.common_ok), null).show(); return; }
             SaveStore.Backup b = (SaveStore.Backup) r;
             Ui.explain(a, a.getString(R.string.save_ui_backed_up), a.getString(R.string.save_ui_files_line, b.files, SaveStore.size(b.bytes), b.device ? a.getString(R.string.save_ui_with_device) : "") + a.getString(R.string.save_ui_checked_never_deleted), b.dir.getPath()).setPositiveButton(a.getString(R.string.common_ok), null).show();
         });
@@ -140,7 +152,7 @@ final class SaveUi {
         if (!ready(a, g, "delete the save")) return;
         File save = UserSaves.save(a, g);   // the picked user's save (UserSaves)
         boolean keepDevice = save != null && UserSaves.several(a, g) && SaveStore.hasFiles(SaveStore.device(save));   // with users the device save is every user's: it stays
-        if (save == null || !(keepDevice ? SaveStore.hasFiles(save) : hasSave(save))) { a.error(UserSaves.noSave(a, g) + ": nothing to delete."); return; }
+        if (save == null || !(keepDevice ? SaveStore.hasFiles(save) : hasSave(save))) { a.error(a.getString(R.string.save_ui_no_save_nothing_delete, UserSaves.noSave(a, g))); return; }
         String st = stamp();
         File to = target(a, g);
         String whom = UserSaves.forWhom(a, g);   // taken now: a removed user's save, once deleted, is no longer on the tab
@@ -152,13 +164,13 @@ final class SaveUi {
                         try (SaveStore.Lock l = SaveStore.lock(save)) {   // the save's lock again for the delete (a game started since the backup holds it: nothing is deleted then)
                             for (java.util.Map.Entry<String, File> part : SaveStore.parts(save).entrySet()) {
                                 if (keepDevice && part.getKey().equals(SaveStore.DEVICE)) continue;
-                                File[] kids = part.getValue().listFiles(); if (kids != null) for (File k : kids) wipe(k);
+                                File[] kids = part.getValue().listFiles(); if (kids != null) for (File k : kids) wipe(a, k);
                             }
                         }
                         return b;
                     }), (r, err) -> {
                         if (err != null) {
-                            Ui.explain(a, a.getString(R.string.save_ui_not_deleted), r == null && !hasSave(save) ? a.getString(R.string.save_ui_delete_gone_wrong) : a.getString(R.string.save_ui_delete_wrong), err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                            Ui.explain(a, a.getString(R.string.save_ui_not_deleted), r == null && !hasSave(save) ? a.getString(R.string.save_ui_delete_gone_wrong) : a.getString(R.string.save_ui_delete_wrong), err + "\n" + a.getString(R.string.home_the_save, save)).setPositiveButton(a.getString(R.string.common_ok), null).show();
                             return;
                         }
                         SaveStore.Backup b = (SaveStore.Backup) r;
@@ -167,10 +179,10 @@ final class SaveUi {
                 });
     }
 
-    private static void wipe(File f) throws IOException {
+    private static void wipe(Context c, File f) throws IOException {
         File[] kids = f.listFiles();
-        if (kids != null) for (File k : kids) wipe(k);
-        if (!f.delete() && f.exists()) throw new IOException("could not delete " + f);
+        if (kids != null) for (File k : kids) wipe(c, k);
+        if (!f.delete() && f.exists()) throw new IOException(c.getString(R.string.settings_could_not_delete, f));
     }
 
 
@@ -182,15 +194,15 @@ final class SaveUi {
         run(a, g, a.getString(R.string.save_ui_backing_up, UserSaves.saveOf(a, g, "save")), () -> {   // whose
             SaveStore.Backup b = (SaveStore.Backup) UserSaves.locked(a, g, save, () -> SaveStore.backup(save, appBackups(a, g), stamp()));   // the game's lock for another user's
             try (OutputStream o = cr.openOutputStream(doc, "wt")) {
-                if (o == null) throw new IOException("the picked place gave nothing to write to");
+                if (o == null) throw new IOException(a.getString(R.string.save_ui_error_no_write_place));
                 SaveZip.write(b.dir, o);
             }
             String bad;
             try (InputStream in = cr.openInputStream(doc)) {
-                if (in == null) throw new IOException("the zip cannot be read back");
+                if (in == null) throw new IOException(a.getString(R.string.save_ui_error_zip_unreadable_back));
                 bad = SaveZip.check(in, b.dir);
             }
-            if (bad != null) throw new IOException("the zip does not match the backup (" + bad + ")");
+            if (bad != null) throw new IOException(a.getString(R.string.save_ui_error_zip_mismatch, bad));
             return b;
         }, (r, err) -> {
             if (err != null) {
@@ -220,15 +232,15 @@ final class SaveUi {
         String[] labels = new String[l.size() + 1];
         for (int i = 0; i < l.size(); i++) {
             SaveStore.Backup b = l.get(i);
-            String from = b.source.isEmpty() ? "" : "\nfrom " + new File(b.source).getParentFile().getName() + "/" + new File(b.source).getName();
-            labels[i] = UserSaves.label(a, g, b) + SaveStore.when(b.name) + "\n" + b.files + " files, " + SaveStore.size(b.bytes) + (b.device ? " (with the device save)" : "") + from
-                    + (!id.equals(g.titleId) && new File(b.source).getName().startsWith(g.titleId) ? "\nNot this game's save: an earlier app version looked in a folder the game does not use" : "");   // whose save it is (UserSaves.label)
+            String from = b.source.isEmpty() ? "" : "\n" + a.getString(R.string.settings_firmware_added_from_label, new File(b.source).getParentFile().getName() + "/" + new File(b.source).getName());
+            labels[i] = UserSaves.label(a, g, b) + SaveStore.when(b.name) + "\n" + a.getString(R.string.save_ui_files_line, b.files, SaveStore.size(b.bytes), b.device ? a.getString(R.string.save_ui_with_device) : "") + from
+                    + (!id.equals(g.titleId) && new File(b.source).getName().startsWith(g.titleId) ? a.getString(R.string.save_ui_not_this_game_backup) : "");   // whose save it is (UserSaves.label)
         }
         labels[l.size()] = a.getString(R.string.save_ui_import_item);
         new dev.peanuts.ui.Sheet(a).setTitle(l.isEmpty() ? a.getString(R.string.save_ui_no_backups, g.name) : a.getString(R.string.save_ui_restore_from, UserSaves.saveOf(a, g, "save")))   // whose
                 .setItems(labels, (d, w) -> {
                     if (w == l.size()) importPick(a, g);
-                    else if (l.get(w).files == 0) a.error("This backup is empty: there was no save when it was made. Nothing was changed.");
+                    else if (l.get(w).files == 0) a.error(a.getString(R.string.save_ui_backup_empty));
                     else confirm(a, g, l.get(w).dir, SaveStore.when(l.get(w).name), null);
                 })
                 .setNegativeButton(a.getString(R.string.common_cancel), null).show();
@@ -269,9 +281,9 @@ final class SaveUi {
         File base = new File(AppStorage.root(a), "save-import"), st = new File(base, stamp());
         run(a, g, a.getString(R.string.save_ui_reading_save), () -> {
             SaveStore.deleteTree(base);   // an import left there when its question was cancelled
-            if (tree) emulatorCopy(cr, doc, new File(st, name(cr, DocumentsContract.buildDocumentUriUsingTree(doc, DocumentsContract.getTreeDocumentId(doc)), "save")), Folders.saveId(g));   // of an emulator's tree, this game's folders alone (#375)
+            if (tree) emulatorCopy(a, cr, doc, new File(st, name(cr, DocumentsContract.buildDocumentUriUsingTree(doc, DocumentsContract.getTreeDocumentId(doc)), "save")), Folders.saveId(g));   // of an emulator's tree, this game's folders alone (#375)
             else try (InputStream in = cr.openInputStream(doc)) {
-                if (in == null) throw new IOException("the zip cannot be opened");
+                if (in == null) throw new IOException(a.getString(R.string.save_ui_error_zip_unopenable));
                 SaveZip.unpack(in, st);
             }
             return SaveZip.importRoot(st);
@@ -292,39 +304,39 @@ final class SaveUi {
     // tree only this game's folders, the folders on the way and the other games' made empty, so the copy says what the tree would (EmulatorSave.look, refuse)
     // without the other games' saves and the firmware being copied into the app.
     private static final class DocNode implements EmulatorSave.Node {
-        final ContentResolver cr; final Uri tree; final String doc, name; final boolean dir;
-        DocNode(ContentResolver cr, Uri tree, String doc, String name, boolean dir) { this.cr = cr; this.tree = tree; this.doc = doc; this.name = name; this.dir = dir; }
+        final Context ctx; final ContentResolver cr; final Uri tree; final String doc, name; final boolean dir;
+        DocNode(Context ctx, ContentResolver cr, Uri tree, String doc, String name, boolean dir) { this.ctx = ctx; this.cr = cr; this.tree = tree; this.doc = doc; this.name = name; this.dir = dir; }
         @Override public String name() { return name; }
         @Override public boolean dir() { return dir; }
         @Override public List<DocNode> children() throws IOException {
             List<DocNode> out = new ArrayList<>();
             String[] cols = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
             try (Cursor c = cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, doc), cols, null, null, null)) {
-                if (c == null) throw new IOException("cannot list " + name);
-                while (c.moveToNext()) out.add(new DocNode(cr, tree, c.getString(0), c.getString(1) == null ? "" : c.getString(1), DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))));
+                if (c == null) throw new IOException(ctx.getString(R.string.save_ui_error_cannot_list, name));
+                while (c.moveToNext()) out.add(new DocNode(ctx, cr, tree, c.getString(0), c.getString(1) == null ? "" : c.getString(1), DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))));
             } catch (RuntimeException e) {
-                throw new IOException("cannot list " + name + ": " + e);
+                throw new IOException(ctx.getString(R.string.save_ui_error_cannot_list_detail, name, String.valueOf(e)));
             }
             return out;
         }
     }
 
-    private static void emulatorCopy(ContentResolver cr, Uri tree, File to, String titleId) throws IOException {
-        EmulatorSave.Scan s = EmulatorSave.scan(new DocNode(cr, tree, DocumentsContract.getTreeDocumentId(tree), to.getName(), true), titleId);
-        if (!s.narrow()) { copyTree(cr, tree, to); return; }
-        if (!to.isDirectory() && !to.mkdirs()) throw new IOException("cannot make " + to);
+    private static void emulatorCopy(Context ctx, ContentResolver cr, Uri tree, File to, String titleId) throws IOException {
+        EmulatorSave.Scan s = EmulatorSave.scan(new DocNode(ctx, cr, tree, DocumentsContract.getTreeDocumentId(tree), to.getName(), true), titleId);
+        if (!s.narrow()) { copyTree(ctx, cr, tree, to); return; }
+        if (!to.isDirectory() && !to.mkdirs()) throw new IOException(ctx.getString(R.string.save_ui_error_cannot_make, to));
         List<List<EmulatorSave.Node>> empty = new ArrayList<>(s.ways);
         empty.addAll(s.others);
-        for (List<EmulatorSave.Node> p : empty) { File d = under(to, p); if (!d.isDirectory() && !d.mkdirs()) throw new IOException("cannot make " + d); }
+        for (List<EmulatorSave.Node> p : empty) { File d = under(ctx, to, p); if (!d.isDirectory() && !d.mkdirs()) throw new IOException(ctx.getString(R.string.save_ui_error_cannot_make, d)); }
         long[] left = {SaveZip.MAX_FILES, SaveZip.MAX_BYTES};
-        for (List<EmulatorSave.Node> p : s.found) copyTree(cr, tree, ((DocNode) p.get(p.size() - 1)).doc, under(to, p), left);
+        for (List<EmulatorSave.Node> p : s.found) copyTree(ctx, cr, tree, ((DocNode) p.get(p.size() - 1)).doc, under(ctx, to, p), left);
     }
 
-    private static File under(File to, List<EmulatorSave.Node> path) throws IOException {
+    private static File under(Context ctx, File to, List<EmulatorSave.Node> path) throws IOException {
         File f = to;
         for (EmulatorSave.Node n : path) {
             String safe = CopyPlan.safeName(n.name());
-            if (safe == null) throw new IOException("a folder in " + f.getName() + " has a name the app cannot use: " + n.name());
+            if (safe == null) throw new IOException(ctx.getString(R.string.save_ui_error_bad_folder_name, f.getName(), n.name()));
             f = new File(f, safe);
         }
         return f;
@@ -360,28 +372,28 @@ final class SaveUi {
     }
 
     /** A picked folder's files copied through the provider into to (names checked: a name with a path separator is refused); at most SaveZip's limits */
-    private static void copyTree(ContentResolver cr, Uri tree, File to) throws IOException {
+    private static void copyTree(Context ctx, ContentResolver cr, Uri tree, File to) throws IOException {
         long[] left = {SaveZip.MAX_FILES, SaveZip.MAX_BYTES};
-        copyTree(cr, tree, DocumentsContract.getTreeDocumentId(tree), to, left);
+        copyTree(ctx, cr, tree, DocumentsContract.getTreeDocumentId(tree), to, left);
     }
 
-    private static void copyTree(ContentResolver cr, Uri tree, String doc, File to, long[] left) throws IOException {
-        if (!to.isDirectory() && !to.mkdirs()) throw new IOException("cannot make " + to);
+    private static void copyTree(Context ctx, ContentResolver cr, Uri tree, String doc, File to, long[] left) throws IOException {
+        if (!to.isDirectory() && !to.mkdirs()) throw new IOException(ctx.getString(R.string.save_ui_error_cannot_make, to));
         String[] cols = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE,
                          DocumentsContract.Document.COLUMN_LAST_MODIFIED};   // a file keeps its time, which tells one user's save from another's (EmulatorSave.label)
         try (Cursor c = cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, doc), cols, null, null, null)) {
-            if (c == null) throw new IOException("cannot list " + to.getName());
+            if (c == null) throw new IOException(ctx.getString(R.string.save_ui_error_cannot_list, to.getName()));
             byte[] buf = new byte[1 << 16];
             while (c.moveToNext()) {
                 String n = CopyPlan.safeName(c.getString(1));
-                if (n == null) throw new IOException("a file in " + to.getName() + " has a name the app cannot use: " + c.getString(1));
+                if (n == null) throw new IOException(ctx.getString(R.string.save_ui_error_bad_file_name, to.getName(), c.getString(1)));
                 File f = new File(to, n);
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) { copyTree(cr, tree, c.getString(0), f, left); continue; }
-                if (--left[0] < 0) throw new IOException("the folder has more than " + SaveZip.MAX_FILES + " files: it is not a save");
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) { copyTree(ctx, cr, tree, c.getString(0), f, left); continue; }
+                if (--left[0] < 0) throw new IOException(ctx.getString(R.string.save_ui_error_too_many_files, SaveZip.MAX_FILES));
                 try (InputStream in = cr.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0))); OutputStream o = new FileOutputStream(f)) {
-                    if (in == null) throw new IOException("cannot open " + n);
+                    if (in == null) throw new IOException(ctx.getString(R.string.save_ui_error_cannot_open, n));
                     for (int k; (k = in.read(buf)) > 0; ) {
-                        if ((left[1] -= k) < 0) throw new IOException("the folder holds more than " + (SaveZip.MAX_BYTES >> 30) + " GiB: it is not a save");
+                        if ((left[1] -= k) < 0) throw new IOException(ctx.getString(R.string.save_ui_error_too_large, (SaveZip.MAX_BYTES >> 30)));
                         o.write(buf, 0, k);
                     }
                 }
@@ -393,7 +405,7 @@ final class SaveUi {
     private static void confirm(MainActivity a, Game g, File from, String what, Runnable after) {
         File save = UserSaves.save(a, g);   // the picked user's save
         String why = SaveStore.refuseSource(from, save);
-        if (why != null) { if (after != null) after.run(); a.error("Not restored: " + why + "."); return; }
+        if (why != null) { if (after != null) after.run(); a.error(a.getString(R.string.save_ui_not_restored_reason, why)); return; }
         String st = stamp();
         File to = target(a, g);
         Ui.confirmDanger(a, a.getString(R.string.save_ui_restore_question, UserSaves.saveOf(a, g, "save")), a.getString(R.string.save_ui_restore_confirm, UserSaves.yours(a, g), what, UserSaves.restoreNote(a, g, from), Folders.sharedNote(a, g), save, new File(to, st + SaveStore.BEFORE_RESTORE)),   // whose, restoreNote
@@ -402,7 +414,7 @@ final class SaveUi {
                     run(a, g, a.getString(R.string.save_ui_restoring, UserSaves.saveOf(a, g, "save")), () -> UserSaves.locked(a, g, save, () -> SaveStore.restore(from, save, to, st)), (r, err) -> {   // whose; the game's lock for another user's
                         if (after != null) after.run();
                         if (err != null) {
-                            Ui.explain(a, a.getString(R.string.save_ui_not_restored), a.getString(SaveStore.pending(save) ? R.string.save_ui_save_as_was_pending : R.string.save_ui_save_as_was), err + "\nSave: " + save).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                            Ui.explain(a, a.getString(R.string.save_ui_not_restored), a.getString(SaveStore.pending(save) ? R.string.save_ui_save_as_was_pending : R.string.save_ui_save_as_was), err + "\n" + a.getString(R.string.home_the_save, save)).setPositiveButton(a.getString(R.string.common_ok), null).show();
                             return;
                         }
                         SaveStore.Restored x = (SaveStore.Restored) r;

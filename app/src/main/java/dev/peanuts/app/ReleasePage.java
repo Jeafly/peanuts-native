@@ -54,7 +54,7 @@ final class ReleasePage {
         LinearLayout head = Ui.add(content, Ui.card(a), 8);
         head.addView(Ui.heading(a, a.getString(R.string.release_page_version_available, UpdateCheck.text(u.version))));
         Ui.add(head, Ui.body(a, a.getString(R.string.release_page_you_have, have)), 4);
-        Ui.add(head, Ui.small(a, u.apk.name + " · " + UpdateCheck.mb(u.apk.size) + " · from " + u.release.source.name), 8);
+        Ui.add(head, Ui.small(a, u.apk.name + " · " + UpdateCheck.mb(u.apk.size) + " · " + a.getString(R.string.settings_firmware_added_from_label, u.release.source.name)), 8);
 
         List<ReleaseNotes.Block> blocks = ReleaseNotes.parse(u.release.body);
         Ui.add(content, Ui.section(a, a.getString(R.string.update_page_whats_new)), Ui.SECTION_GAP);

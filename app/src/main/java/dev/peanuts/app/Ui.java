@@ -149,7 +149,7 @@ final class Ui {
             addView(text, fill());
             copy = button(c, c.getString(R.string.ui_copy_details), Kind.QUIET, v -> {
                 android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
-                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Peanuts Native details", text.getText()));   // rebrand
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(c.getString(R.string.ui_clip_details_label), text.getText()));   // rebrand
                 android.widget.Toast.makeText(c, c.getString(R.string.ui_details_copied), android.widget.Toast.LENGTH_SHORT).show();
             });
             copy.setPadding(dp(c, 4), 0, dp(c, 4), 0);

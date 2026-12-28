@@ -17,6 +17,7 @@ import android.widget.TextView;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
+import dev.peanuts.app.R;
 import dev.peanuts.ui.MenuFeel;
 
 /**
@@ -252,7 +253,7 @@ public final class Row extends LinearLayout {
 
     // ---- For a screen reader
 
-    private CharSequence state() { return kind == SWITCH ? null : kind == CHOICE ? at < 0 ? "None" : names[at] : value.getText(); }
+    private CharSequence state() { return kind == SWITCH ? null : kind == CHOICE ? at < 0 ? c.getString(R.string.ingame_button_mapping_none) : names[at] : value.getText(); }
 
     @Override public CharSequence getAccessibilityClassName() { return kind == SWITCH ? "android.widget.Switch" : kind == SLIDER || kind == CHOICE ? "android.widget.SeekBar" : "android.widget.Button"; }
 

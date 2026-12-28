@@ -31,6 +31,8 @@ public final class QuickButton {
 
     /** A button's display name: direction/stick words localized, the button's own name (A, +, Start…) kept; canonical name(int) stays for callers without a Context */
     public static String name(Context c, int k) {
+        if (k >= KeyEvent.KEYCODE_BUTTON_1 && k <= KeyEvent.KEYCODE_BUTTON_16)
+            return c.getString(R.string.quick_button_button_number, k - KeyEvent.KEYCODE_BUTTON_1 + 1);
         switch (k) {
             case KeyEvent.KEYCODE_BUTTON_THUMBL: return c.getString(R.string.pad_mapping_stick_click_left);
             case KeyEvent.KEYCODE_BUTTON_THUMBR: return c.getString(R.string.pad_mapping_stick_click_right);
@@ -39,7 +41,10 @@ public final class QuickButton {
             case KeyEvent.KEYCODE_DPAD_LEFT: return c.getString(R.string.pad_mapping_dpad_left);
             case KeyEvent.KEYCODE_DPAD_RIGHT: return c.getString(R.string.pad_mapping_dpad_right);
             case KeyEvent.KEYCODE_DPAD_CENTER: return c.getString(R.string.touch_name_dpad) + " " + c.getString(R.string.settings_help_default_centre);
-            default: return name(k);
+            default: {
+                String s = KeyEvent.keyCodeToString(k).replace("KEYCODE_", "").replace("BUTTON_", "");
+                return s.isEmpty() ? c.getString(R.string.quick_button_button_number, k) : name(k);
+            }
         }
     }
 
@@ -92,10 +97,10 @@ public final class QuickButton {
     }
 
     /** Why a button cannot be it, null when it can */
-    static String refused(int k) {
-        if (k == KeyEvent.KEYCODE_BUTTON_MODE) return "Home opens the game menu already, and held the quick menu.";
-        if (k == KeyEvent.KEYCODE_HOME || k == KeyEvent.KEYCODE_APP_SWITCH || k == KeyEvent.KEYCODE_POWER) return "Android keeps that button for itself.";
-        if (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN || k == KeyEvent.KEYCODE_VOLUME_MUTE) return "That button sets the volume.";
+    static String refused(Context c, int k) {
+        if (k == KeyEvent.KEYCODE_BUTTON_MODE) return c.getString(R.string.quick_button_refused_home);
+        if (k == KeyEvent.KEYCODE_HOME || k == KeyEvent.KEYCODE_APP_SWITCH || k == KeyEvent.KEYCODE_POWER) return c.getString(R.string.quick_button_refused_android);
+        if (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN || k == KeyEvent.KEYCODE_VOLUME_MUTE) return c.getString(R.string.quick_button_refused_volume);
         return null;
     }
 
@@ -133,8 +138,8 @@ public final class QuickButton {
         d.setOnKeyListener((dlg, k, e) -> {
             if (k == KeyEvent.KEYCODE_BACK || !fromController(e)) return false;   // Back cancels; a keyboard's keys and the screen's work the dialog
             if (e.getAction() != KeyEvent.ACTION_DOWN || e.getRepeatCount() > 0) return true;
-            String no = refused(k);
-            if (no != null) { Sheet.message(d, no + " Press another button, or Back to cancel."); return true; }
+            String no = refused(a, k);
+            if (no != null) { Sheet.message(d, a.getString(R.string.quick_button_refused_press_another, no)); return true; }
             d.dismiss();
             if (games(k)) warn(a, k, done); else take(a, k, done);
             return true;

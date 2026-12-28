@@ -24,6 +24,12 @@ final class PadMap {
     /** The order the editor lists them in, and their names there */
     static final int[] EDIT_ORDER = {0, 1, 2, 3, 6, 7, 8, 9, 4, 5, 10, 11, 13, 15, 12, 14};
     static final String[] SWITCH_NAMES = {"A", "B", "X", "Y", "L stick click", "R stick click", "L", "R", "ZL", "ZR", "+", "−", "D-pad left", "D-pad up", "D-pad right", "D-pad down"};
+    /** SWITCH_NAMES as string-resource keys for the display layer (pure Java: no Context/R here); null: a button name itself, shown as it is */
+    static final String[] SWITCH_NAME_KEYS = {null, null, null, null, "pad_mapping_stick_click_left", "pad_mapping_stick_click_right", null, null, null, null,
+            "pad_mapping_plus", "pad_mapping_minus", "pad_mapping_dpad_left", "pad_mapping_dpad_up", "pad_mapping_dpad_right", "pad_mapping_dpad_down"};
+
+    /** The string-resource key naming Switch button sw, or null when SWITCH_NAMES[sw] is shown as it is */
+    static String switchNameKey(int sw) { return sw >= 0 && sw < SWITCH_NAME_KEYS.length ? SWITCH_NAME_KEYS[sw] : null; }
 
     /** The host's default by position (labelled 0) for the standard sources: Android's bottom / right / left / top are the Switch's B / A / Y / X */
     private static final int[] BY_POSITION = {1, 0, 3, 2, 6, 7, 8, 9, 4, 5, 10, 11, 13, 15, 12, 14, NONE, NONE};
@@ -118,5 +124,24 @@ final class PadMap {
         if (spec == null || spec.isEmpty()) return "Default";
         int changed = moved(spec);
         return changed == 0 ? "Custom (as the default)" : "Custom (" + changed + " button" + (changed == 1 ? "" : "s") + " moved)";
+    }
+
+    /** summary(spec) as a string-resource key for the display layer (its %1$d, when it has one, is moved(spec)) */
+    static String summaryKey(String spec) {
+        if (spec == null || spec.isEmpty()) return "pad_mapping_default";
+        int changed = moved(spec);
+        return changed == 0 ? "pad_mapping_summary_default" : changed == 1 ? "pad_mapping_summary_one" : "pad_mapping_summary_many";
+    }
+
+    /** gameLabel(own, spec) as a string-resource key: a game without its own mapping is named as in Settings (the value key's %1$s is the localised summary) */
+    static String gameLabelKey(boolean own, String spec) {
+        if (own) return summaryKey(spec);
+        return spec == null || spec.isEmpty() ? "pad_mapping_as_in_settings_none" : "pad_mapping_as_in_settings_value";
+    }
+
+    /** pressedBy(sw) as a string-resource key when no source presses it ("nothing"); null when pressedBy names the buttons themselves */
+    String pressedByKey(int sw) {
+        for (int i = 0; i < SOURCES.length; i++) if (target[i] == sw) return null;
+        return "pad_mapping_none";
     }
 }

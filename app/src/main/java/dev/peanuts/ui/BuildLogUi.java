@@ -84,7 +84,7 @@ public final class BuildLogUi {
                 bar.setVisibility(View.GONE);
                 text.setVisibility(View.VISIBLE);
                 if (fm == null || !fm.anything) {
-                    text.setText(fm == null ? a.getString(R.string.build_log_failed, sentence(a, fe)) : a.getString(R.string.build_log_none, shown));
+                    text.setText(fm == null ? a.getString(R.string.build_log_state_failed, sentence(a, fe)) : a.getString(R.string.build_log_none, shown));
                     share.setVisibility(View.GONE);
                     save.setVisibility(View.GONE);
                     d.getButton(AlertDialog.BUTTON_NEGATIVE).setText(a.getString(R.string.common_ok));
@@ -334,9 +334,12 @@ public final class BuildLogUi {
         m = LOG_DAY.matcher(line);
         if (m.matches()) return ended(c, m.group(1), c.getString("today".equals(m.group(2)) ? R.string.online_last_today : R.string.online_last_yesterday) + " " + m.group(3), m.group(4));
         m = LOG_DATE.matcher(line);
-        if (m.matches()) return ended(c, m.group(1), m.group(2) + " " + m.group(3), m.group(4));
+        if (m.matches()) return ended(c, m.group(1), dateText(c, m.group(2)) + " " + m.group(3), m.group(4));
         if (line.equals("Finished")) return c.getString(R.string.build_page_day_ready);
-        return line;   // a bare Failed / Not started yet has no existing word of its own
+        if (line.equals("Failed")) return c.getString(R.string.build_log_state_failed);
+        if (line.equals("Not started yet")) return c.getString(R.string.build_log_not_started);
+        if (line.equals("Crashed")) return c.getString(R.string.build_log_crashed);
+        return line;
     }
 
     /** "{how}, {when}[, {took}]"; a bare Failed (or Ended with an error) takes the when as its fact instead */
@@ -352,7 +355,7 @@ public final class BuildLogUi {
         Matcher m = Pattern.compile("^(today|yesterday) at (\\d{2}:\\d{2})$").matcher(when);
         if (m.matches()) return c.getString("today".equals(m.group(1)) ? R.string.online_last_today : R.string.online_last_yesterday) + " " + m.group(2);
         m = Pattern.compile("^on (\\d{1,2} [A-Z][a-z]{2}(?: \\d{4})?) at (\\d{2}:\\d{2})$").matcher(when);
-        return m.matches() ? m.group(1) + " " + m.group(2) : when;
+        return m.matches() ? dateText(c, m.group(1)) + " " + m.group(2) : when;
     }
 
     /** How it ended, in the player's words; the build failures reuse BuildSteps' short words for the same causes */
@@ -381,7 +384,10 @@ public final class BuildLogUi {
             case "Failed because a game file is missing": return c.getString(R.string.build_steps_short_file);
             case "Failed because a game file cannot be read": return c.getString(R.string.build_steps_short_damaged);
             case "Failed because the game files cannot be used": return c.getString(R.string.build_steps_short_invalid);
-            default: return how;   // Crashed: no existing word
+            case "Crashed": return c.getString(R.string.build_log_crashed);
+            case "Failed": return c.getString(R.string.build_log_state_failed);
+            case "Not started yet": return c.getString(R.string.build_log_not_started);
+            default: return how;
         }
     }
 
@@ -396,14 +402,33 @@ public final class BuildLogUi {
             case "importing the game files": return c.getString(R.string.build_step_1);
             case "installing the dual-screen companion": return c.getString(R.string.library_step_installing_companion);
             case "building the game": return c.getString(R.string.build_page_building);
-            default: return step;   // finishing graphics setup: no existing word of its own
+            case "finishing graphics setup": return c.getString(R.string.build_log_finishing_graphics);
+            default: return step;
         }
     }
 
     /** How long it took: minutes in the player's word, s/h units as they are */
     private static String tookText(Context c, String took) {
         Matcher m = LOG_MINUTES.matcher(took);
-        return m.matches() ? c.getString(R.string.build_steps_minutes, Integer.parseInt(m.group(1))) : took;
+        if (m.matches()) return c.getString(R.string.build_steps_minutes, Integer.parseInt(m.group(1)));
+        m = Pattern.compile("^(\\d+) s$").matcher(took);
+        if (m.matches()) return c.getString(R.string.build_log_took_seconds, Integer.parseInt(m.group(1)));
+        m = Pattern.compile("^(\\d+) h(?: (\\d+) min)?$").matcher(took);
+        if (m.matches()) return m.group(2) == null ? c.getString(R.string.build_log_took_hours, Integer.parseInt(m.group(1)))
+                : c.getString(R.string.build_log_took_hours_minutes, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+        return took;
+    }
+
+    /** "12 Nov" / "12 Nov 2026" with the month in the player's language (LogChoice writes English abbreviations) */
+    private static String dateText(Context c, String date) {
+        Matcher m = Pattern.compile("^(\\d{1,2}) ([A-Z][a-z]{2})(?: (\\d{4}))?$").matcher(date);
+        if (!m.matches()) return date;
+        String[] en = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        String[] months = c.getString(R.string.build_log_months).split("\\|");
+        int i = java.util.Arrays.asList(en).indexOf(m.group(2));
+        if (i < 0 || months.length != 12) return date;
+        return m.group(3) == null ? c.getString(R.string.build_log_date, Integer.parseInt(m.group(1)), months[i])
+                : c.getString(R.string.build_log_date_year, Integer.parseInt(m.group(1)), months[i], Integer.parseInt(m.group(3)));
     }
 
     /** A build of this game runs in this process now (BuildPipeline) */

@@ -49,6 +49,23 @@ public final class SiteReports extends JobService {
 
     private static SharedPreferences prefs(Context c) { return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
+    /** The report list's short labels (site_reports_meta_labels, packed with |): Report, app, Review, Not reviewed, Case, Fixed in, Hidden, You, Someone, team, more, the ratings, a notice's lines */
+    private static String[] labels(Context c) { return c.getString(R.string.site_reports_meta_labels).split("\\|", -1); }
+    private static String fmt(String p, Object... args) { return String.format(java.util.Locale.ROOT, p, args); }
+
+    /** A notice line (SiteRules.changes, canonical English) as shown: its reply/fixed-in forms and a bare "Report <id>" head; a review label from the site stays as it came */
+    private static String newsLine(Context c, String s) {
+        String[] l = labels(c);
+        if (s.endsWith(": a new reply")) return fmt(l[14], reportHead(l, s.substring(0, s.length() - 14)));
+        int i = s.lastIndexOf(": fixed in ");
+        if (i > 0) return fmt(l[15], reportHead(l, s.substring(0, i)), s.substring(i + 11));
+        int colon = s.indexOf(": ");
+        return colon > 0 ? reportHead(l, s.substring(0, colon)) + s.substring(colon) : s;
+    }
+    private static String reportHead(String[] l, String head) {
+        return head.startsWith("Report ") && head.substring(7).matches("[0-9]+") ? fmt(l[16], head.substring(7)) : head;
+    }
+
     // ---- When the lists are asked ----
 
     /** Once a process: the default user's name, badges and reports are asked again, and the daily check follows the setting */
@@ -111,11 +128,13 @@ public final class SiteReports extends JobService {
     private static void tell(Context c, String uid, List<String> news) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Report updates from peanuts-native.dev", NotificationManager.IMPORTANCE_DEFAULT));
-        String text = String.join("\n", news.subList(0, Math.min(news.size(), 8))) + (news.size() > 8 ? "\nand " + (news.size() - 8) + " more" : "");
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.home_report_updates), NotificationManager.IMPORTANCE_DEFAULT));
+        List<String> shown = new java.util.ArrayList<>();
+        for (String n : news) shown.add(newsLine(c, n));
+        String text = String.join("\n", shown.subList(0, Math.min(shown.size(), 8))) + (shown.size() > 8 ? "\n" + fmt(labels(c)[10], shown.size() - 8) : "");
         android.content.Intent open = new android.content.Intent(c, MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         nm.notify(CHANNEL, uid.hashCode(), new Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_chat)
-                .setContentTitle("Your reports on peanuts-native.dev").setContentText(news.get(0)).setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentTitle(c.getString(R.string.home_my_reports)).setContentText(shown.get(0)).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(android.app.PendingIntent.getActivity(c, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)).setAutoCancel(true).build());
     }
 
@@ -212,11 +231,11 @@ public final class SiteReports extends JobService {
             SiteUpload.kick(a);
         } catch (IOException | JSONException | NumberFormatException e) {
             Log.w(SiteLink.TAG, "retest answer: " + e.getClass().getSimpleName());
-            dev.peanuts.ui.Toasts.makeText(a, "The answer could not be kept. Try again.", Toast.LENGTH_LONG).show();
+            dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.site_reports_answer_not_kept), Toast.LENGTH_LONG).show();
             return;
         }
         if (after != null) after.run();
-        if (fixed) { dev.peanuts.ui.Toasts.makeText(a, "Thanks. peanuts-native.dev gets your answer when the phone is online.", Toast.LENGTH_LONG).show(); return; }
+        if (fixed) { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.site_reports_answer_thanks), Toast.LENGTH_LONG).show(); return; }
         new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.site_reports_still_broken)).setMessage(a.getString(R.string.site_reports_thanks_message))
                 .setPositiveButton(a.getString(R.string.site_reports_send_report), (d, w) -> {
                     SiteSend.Draft sd = new SiteSend.Draft();
@@ -267,11 +286,11 @@ public final class SiteReports extends JobService {
         refresh[0] = () -> {
             if (busy[0]) return;
             busy[0] = true;
-            fill(a, uid, box, "Asking peanuts-native.dev…", refresh[0]);
+            fill(a, uid, box, a.getString(R.string.site_reports_asking), refresh[0]);
             new Thread(() -> {
                 boolean ok = fetch(a, uid);
                 if (ok) markSeen(a, uid);
-                UI.post(() -> { busy[0] = false; if (d.isShowing()) fill(a, uid, box, ok ? null : "peanuts-native.dev could not be reached. This is what the app had.", refresh[0]); });
+                UI.post(() -> { busy[0] = false; if (d.isShowing()) fill(a, uid, box, ok ? null : a.getString(R.string.site_reports_unreachable), refresh[0]); });
             }, "site-my-reports").start();
         };
         d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> refresh[0].run());
@@ -290,7 +309,7 @@ public final class SiteReports extends JobService {
         Object answer = cached(a, uid, "reports");
         Object list = answer instanceof Map ? ((Map<?, ?>) answer).get("reports") : null;
         if (!(list instanceof List) || ((List<?>) list).isEmpty()) {
-            box.text(answer == null ? "No reports here yet." : "You have sent no reports yet. Send one from a game's Send, or from Settings, Help, Send log.");
+            box.text(a.getString(R.string.site_reports_empty_texts).split("\\|", -1)[answer == null ? 0 : 1]);
             return;
         }
         for (Object o : (List<?>) list) {
@@ -298,23 +317,24 @@ public final class SiteReports extends JobService {
             Map<?, ?> r = (Map<?, ?>) o;
             box.group(dev.peanuts.ui.Sheet.heading(a, s(r, "game").isEmpty() ? s(r, "title_id") : s(r, "game")));
             int rating = r.get("rating") instanceof Number ? ((Number) r.get("rating")).intValue() : 0;
-            StringBuilder t = new StringBuilder(rating >= 1 && rating <= 3 ? SiteSend.RATINGS[rating - 1] : "Report");
+            String[] l = labels(a);
+            StringBuilder t = new StringBuilder(rating >= 1 && rating <= 3 ? l[10 + rating] : l[0]);   // the rating's name (SiteSend.RATINGS stays canonical)
             t.append(", ").append(s(r, "created_at").length() >= 10 ? s(r, "created_at").substring(0, 10) : s(r, "created_at"));
-            t.append(", app ").append(s(r, "app_version"));
-            t.append("\nReview: ").append(s(r, "review_label").isEmpty() ? "Not reviewed" : s(r, "review_label"));
+            t.append(", ").append(fmt(l[1], s(r, "app_version")));
+            t.append("\n").append(fmt(l[2], s(r, "review_label").isEmpty() ? l[3] : s(r, "review_label")));
             Object st = r.get("status");
             if (st instanceof Map) {
-                if (!s((Map<?, ?>) st, "case_status").isEmpty()) t.append("\nCase: ").append(s((Map<?, ?>) st, "case_status"));
+                if (!s((Map<?, ?>) st, "case_status").isEmpty()) t.append("\n").append(fmt(l[4], s((Map<?, ?>) st, "case_status")));
                 List<String> fixed = SiteRules.strings(((Map<?, ?>) st).get("fixed_in"));
-                if (!fixed.isEmpty()) t.append("\nFixed in ").append(String.join(", ", fixed));
+                if (!fixed.isEmpty()) t.append("\n").append(fmt(l[5], String.join(", ", fixed)));
             }
-            if (Boolean.TRUE.equals(r.get("hidden"))) t.append("\nHidden on the site");
+            if (Boolean.TRUE.equals(r.get("hidden"))) t.append("\n").append(l[6]);
             box.text(t);
             Object rs = r.get("replies");
             if (rs instanceof List) for (Object x : (List<?>) rs) {
                 if (!(x instanceof Map)) continue;
                 Map<?, ?> m = (Map<?, ?>) x;
-                String by = Boolean.TRUE.equals(m.get("mine")) ? "You" : s(m, "by").isEmpty() ? "Someone" : s(m, "by") + (Boolean.TRUE.equals(m.get("team")) ? " (team)" : "");
+                String by = Boolean.TRUE.equals(m.get("mine")) ? l[7] : s(m, "by").isEmpty() ? l[8] : Boolean.TRUE.equals(m.get("team")) ? fmt(l[9], s(m, "by")) : s(m, "by");
                 TextView n = box.note(by + ": " + s(m, "body"));
                 n.setTextIsSelectable(true);
             }

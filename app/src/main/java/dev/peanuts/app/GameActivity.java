@@ -219,7 +219,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         else if (saved == null) start();
         else {
             String why = ExitWatch.restoredCause(this);   // what Android said about the end, told here once (the launcher does not tell it again)
-            fail("The game was stopped while it was in the background (Android ended its process)." + (why != null ? " " + why : "") + " Unsaved progress is lost; start it again from the launcher.");
+            fail(getString(R.string.game_activity_stopped_background, why != null ? " " + why : ""));
         }
     }
 
@@ -533,12 +533,12 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // rules); one that cannot be finished stops the start: never a half save
         String back = SaveBack.apply(this, dir);   // the Save timeline's way back to an earlier save, asked for just before this start
         if (back != null) dev.peanuts.ui.Toasts.makeText(this, back, Toast.LENGTH_LONG).show();
-        holdLock(dir);
+        holdLock(this, dir);
         try {
             if (SaveStore.recoverLocked(dir)) saveNote = "a save restore or swap that was stopped was finished first";
             { String users = UserSaveDirs.recoverUsers(dir); if (users != null) saveNote = users; }   // each user's save (UserSaveDirs; one that cannot be finished stops no start)
         } catch (IOException e) {
-            throw new IOException("The save folder has an unfinished restore that cannot be finished: " + e.getMessage());
+            throw new IOException(getString(R.string.game_activity_save_unfinished_restore, e.getMessage()));
         }
         if (testSave != null) {   // a test run's own save folder (env.txt, test app only): used as it is
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create the test save folder " + dir);
@@ -549,23 +549,23 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             File root = game.getAbsoluteFile().getParentFile();
             for (String x : new String[] {".old", ".pend1", ".pend2"})   // a commit was interrupted: the host finishes it at mount (plat_swap_recover), before anything is migrated or seeded
                 if (new File(dir.getPath() + x).exists()) { saveHow = "recovering"; return dir; }
-            if (!dir.isDirectory() && !dir.mkdirs() || !dir.canWrite()) throw new IOException("cannot create " + dir);
+            if (!dir.isDirectory() && !dir.mkdirs() || !dir.canWrite()) throw new IOException(getString(R.string.folders_cannot_create, dir));
             if (chosen == null) DefaultSaves.played(this, id, dir);   // a game that plays from the saves folder lives there from now on
             if (chosen != null) { saveHow = isEmpty(dir) ? "chosen, new" : "chosen"; return dir; }
             if (!isEmpty(dir)) { saveHow = "existing"; return dir; }
-            if (!isEmpty(priv)) { copyTree(priv, dir); saveHow = "migrated"; return dir; }
+            if (!isEmpty(priv)) { copyTree(this, priv, dir); saveHow = "migrated"; return dir; }
             File seed = new File(root, "save-seed/" + id);
-            if (!isEmpty(seed)) { copyTree(seed, dir); saveHow = "seeded"; return dir; }
+            if (!isEmpty(seed)) { copyTree(this, seed, dir); saveHow = "seeded"; return dir; }
             return dir;
         } catch (IOException | RuntimeException e) {
             // a save in the saves folder of Settings › Library (shared storage, an SD card) that cannot be made or written stops the start, as a
             // folder that is gone does: the app's private folder in its place would be another save, played without the player knowing
             String sf = dev.peanuts.PeanutsPrefs.saveDir(this);
             if (chosen == null && sf != null && !sf.isEmpty() && SaveStore.inside(dir, new File(sf)))
-                throw new IOException("The save folder " + dir + " in the saves folder cannot be used (" + e.getMessage() + "). " + DefaultSaves.NOT_STARTED);
+                throw new IOException(getString(R.string.game_activity_save_folder_unusable, dir, e.getMessage(), DefaultSaves.NOT_STARTED));
             saveNote = "save folder " + dir + " unusable (" + e.getMessage() + "), using the app's private folder";
             saveHow = isEmpty(priv) ? "new" : "existing";
-            return mkdirs(priv);
+            return mkdirs(this, priv);
         }
     }
 
@@ -625,11 +625,11 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
 
 
-    private static void copyTree(File from, File to) throws IOException {
+    private static void copyTree(Context c, File from, File to) throws IOException {
         if (from.isDirectory()) {
-            if (!to.isDirectory() && !to.mkdirs()) throw new IOException("cannot create " + to);
+            if (!to.isDirectory() && !to.mkdirs()) throw new IOException(c.getString(R.string.folders_cannot_create, to));
             File[] l = from.listFiles();
-            if (l != null) for (File f : l) copyTree(f, new File(to, f.getName()));
+            if (l != null) for (File f : l) copyTree(c, f, new File(to, f.getName()));
         } else Files.copy(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
 
@@ -908,12 +908,13 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         try { Files.write(new File(getExternalFilesDir(null), "readiness-" + id + ".txt").toPath(), report.getBytes(StandardCharsets.UTF_8)); } catch (IOException ignored) { /* the screen's report leaves it out */ }
         readinessDone = true;
         List<Readiness.Check> fails = Readiness.of(l, Readiness.Status.FAIL), warns = Readiness.of(l, Readiness.Status.WARNING);
-        String gpu = "GPU: " + Readiness.gpu(f) + "\nMemory: " + f.get("ram_gib") + " GiB as Android reports it.";
+        String gpu = getString(R.string.game_activity_readiness_gpu_memory, Readiness.gpu(f), f.get("ram_gib"));
         // The notice is short (what is missing, by name); Details has each item's sentence, the GPU and Copy report
         if (!fails.isEmpty()) {
-            StringBuilder m = new StringBuilder("Missing: ");
+            StringBuilder m = new StringBuilder();
             for (Readiness.Check c : fails) m.append(c.title).append(", ");
             m.setLength(m.length() - 2);
+            m = new StringBuilder(getString(R.string.game_activity_readiness_missing, m.toString()));
             if (dev.peanuts.build.ShaderCapture.active(this)) {   // report preparation failure to Build, no Play prompt
                 boolean otherDriver = !Readiness.failed(fails, "android.sdk") && (Readiness.customDriversFit(f) || dev.peanuts.ui.MaliDriver.arm(f));
                 fail(dev.peanuts.build.ShaderCapture.notReady(m.toString(), otherDriver, readinessLine));
@@ -928,24 +929,20 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             boolean android12 = Build.VERSION.SDK_INT < 33 && Readiness.failed(fails, "android.sdk");
             if (android12) m.append(android12Note(custom));
             else if (placed && dev.peanuts.ui.MaliDriver.arm(f)) m.append(dev.peanuts.ui.MaliDriver.advice(drv == null ? null : drv.label(), f));   // on Mali a PanVK build with placed maps, never System (#262)
-            else if (placed && drv == null && !custom) m.append(".\n\nThis GPU's own driver has no placed memory maps, so nothing is drawn: the screen stays black while the game runs. "
-                    + "The custom drivers the app can install are for Adreno GPUs only, so this phone cannot draw the game yet.");
-            else if (placed) m.append(".\n\nWith this GPU driver (").append(drv == null ? "System" : drv.label()).append(") nothing is drawn: the screen stays black while the game runs. ")
-                    .append(drv == null ? "Pick a custom driver that has placed memory maps" : "Pick System (the phone's own driver)")
-                    .append(" in Settings › GPU driver, or in this game's Game settings.");
-            else m.append(custom ? ".\n\nThe game may stop or draw wrongly. A custom GPU driver (Settings › GPU driver) may help." : ".\n\nThe game may stop or draw wrongly.");
-            readinessDialog("Not ready for this game", m.toString(), details(fails, warns, gpu), report, placed ? "Start anyway (black screen)" : "Try anyway", true);
+            else if (placed && drv == null && !custom) m.append(getString(R.string.game_activity_readiness_placed_own_driver));
+            else if (placed) m.append(getString(drv == null ? R.string.game_activity_readiness_placed_pick_custom : R.string.game_activity_readiness_placed_pick_system,
+                    drv == null ? getString(R.string.game_settings_system) : drv.label()));
+            else m.append(getString(custom ? R.string.game_activity_readiness_may_stop_custom : R.string.game_activity_readiness_may_stop));
+            readinessDialog(getString(R.string.game_activity_readiness_not_ready_title), m.toString(), details(fails, warns, gpu), report,
+                    placed ? getString(R.string.game_activity_readiness_start_anyway_black) : getString(R.string.library_try_anyway), true);
         } else {   // warnings only ("Ready, with limits"): no notice at the start, it stopped every start; the log has the line (readinessLine) and Settings › Readiness check the details
             start();
         }
     }
 
     // Android 12's start-up notice (readinessDecide), after the "Missing: ..." list
-    static String android12Note(boolean adreno) {
-        return "\n\nAndroid 12: games need Android 13 or newer"
-                + (adreno ? ", or a Snapdragon GPU driver that provides Vulkan 1.3 (Settings › GPU driver). Without one the game may stop at start or draw nothing."
-                          : ". The custom GPU drivers are for Snapdragon (Adreno) GPUs only, so they cannot help on this phone.")
-                + "\n\nThe rest of the app works on Android 12: library, settings, imports and saves.";
+    private String android12Note(boolean adreno) {
+        return getString(adreno ? R.string.game_activity_android12_adreno : R.string.game_activity_android12_other);
     }
 
 
@@ -1045,7 +1042,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         try {
             Pack pack = Pack.read(packDir);
             String romfs = pack.romfsPath(game);   // a folder's RomFS folder, or <file>.nup:<selector>/romfs (NUP.md)
-            if (romfs == null) throw new IOException(Nup.isNup(game) ? game.getName() + " has no " + pack.romfsSelector() + " with a RomFS" : "no RomFS in " + game);
+            if (romfs == null) throw new IOException(Nup.isNup(game) ? getString(R.string.game_activity_romfs_missing_selector, game.getName(), pack.romfsSelector()) : getString(R.string.game_activity_romfs_missing, game));
             if (readinessHold(id, pack)) return;   // after the pack's own checks (a missing pack says so first), before the save is locked or anything is written (pack build)
             if (dev.peanuts.play.PlayMode.hold(this, id, overlay, this::start)) return;   // a Local start, or one that may go online, reads its mods' files first, off this thread; then start() again (PlayMode)
             // A .nup used where it is (PickedNup): the host gets a descriptor of it, fd:<n>/<name>, wherever it would get the file's path (DM_ROMFS, the add-on links);
@@ -1071,10 +1068,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             File save = dev.peanuts.build.ShaderCapture.save(this);   // a preparation boot never opens the player's save
             if (save == null) { save = saveDir(files, game, saveId, id); beforeNewBuild(save, game, id, saveId, packDir); }   // beforeNewBuild (#514)
             SaveGuard.start(this);   // the quick menu's Save guard watches the save from its lock on (the Peanuts tab; none for a preparation boot)
-            File temp = mkdirs(new File(files, "temp/" + id)), root = mkdirs(new File(files, "root"));   // save is chosen above
+            File temp = mkdirs(this, new File(files, "temp/" + id)), root = mkdirs(this, new File(files, "root"));   // save is chosen above
             // The DLC links live in internal app storage: the external files folder is shared storage (FUSE), which refuses symbolic links (errno not yet confirmed on a phone; a refused link is now a [RED] line), so
             // every link failed there and no game saw its DLC (peanuts-docs/reference/packing.md "DLC links in shared storage"). Their targets stay where they are
-            File aoc = aocLinks(mkdirs(new File(getFilesDir(), "aoc/" + id)), game, pack, nupFd);
+            File aoc = aocLinks(mkdirs(this, new File(getFilesDir(), "aoc/" + id)), game, pack, nupFd);
             Pack.removeDir(new File(files, "aoc/" + id));   // the folder earlier builds used (empty, or links on a device that took them)
             log = new File(LogProvider.dir(this), id + "-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".log");
             pruneLogs(id);
@@ -1094,7 +1091,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             // direct NSP/XCI runtime launch needs DM_NX_KEYS (prod.keys in app files)
             if (romfs.startsWith("nsp:") || dev.peanuts.build.NspDirect.isDirect(game)) {
                 File nxKeys = dev.peanuts.PeanutsPrefs.keysFile(this);
-                if (!nxKeys.isFile() || nxKeys.length() == 0) throw new IOException("prod.keys is missing: add your keys in Settings › Console before launching a direct NSP/XCI game.");
+                if (!nxKeys.isFile() || nxKeys.length() == 0) throw new IOException(getString(R.string.game_activity_prod_keys_missing));
                 env.add("DM_NX_KEYS=" + nxKeys.getPath());
             }
 
@@ -1210,7 +1207,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             controls.setPicture(runStretch = stretch, runPictureSize = picSize);
             String[] args = {"nxhost", packDir.getPath()};
             int r = Native.start(args, env.toArray(new String[0]), log.getPath(), files.getPath());
-            if (r != 0) throw new IOException("the host did not start (" + r + (r == -1 ? ": a start was already tried in this process" : "") + ")");
+            if (r != 0) throw new IOException(getString(r == -1 ? R.string.game_activity_host_did_not_start_tried : R.string.game_activity_host_did_not_start, r));
             // Rumble (Game settings, Settings) once the host has its environment and the log (Native.start): its DM_RUMBLE / DM_RUMBLE_GAIN are read then, and the
             // setup lines reach the game's log. Pads registered before get their vibrator now
             if (Prefs.rumble(this, id)) { rumble = new Rumble(this); rumble.own(d -> usbPads == null ? null : usbPads.motor(d)); if (!rumble.start()) rumble = null; else for (int p : pads) rumble.route(p); }
@@ -1245,7 +1242,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
                 String msg = "not taken: " + String.join(", ", refused) + ": the launcher sets the game's paths (DM_SAVE, DM_ROMFS, DM_TEMP, DM_ROOT, DM_AOC_DIR, HOME) and online play's keys (PN_ONLINE*, PN_NEXTENDO_*)"   // online play's keys (OnlineEnv)
                         + (testApp() ? "; DM_SAVE is taken from env-<title ID>.txt only" : "");
                 Native.note("[RED] env: " + msg);
-                if (!dev.peanuts.smooth.DevView.plain(this)) android.widget.Toast.makeText(this, "Environment lines " + msg, android.widget.Toast.LENGTH_LONG).show();   // Developer view off: the log only
+                if (!dev.peanuts.smooth.DevView.plain(this)) android.widget.Toast.makeText(this, getString(testApp() ? R.string.game_activity_env_lines_not_taken_test : R.string.game_activity_env_lines_not_taken, String.join(", ", refused)), android.widget.Toast.LENGTH_LONG).show();   // Developer view off: the log only
             }
             if (testSave != null) Native.note("[nxlaunch] test app: DM_SAVE from env-" + id + ".txt: " + testSave);
             Native.note("frame generation: " + (Lsfg.on(this, id) ? "on, " + Lsfg.backendOf(this, id) : "off") + "; " + Lsfg.note);
@@ -1259,7 +1256,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             input = Native.hasInput();
             started = true;
             hostSetup();
-            overlay.setText(name + ": starting. Log: " + log);
+            overlay.setText(getString(R.string.game_activity_starting_log, name, log));
             ui.postDelayed(this::tail, 500);
             ui.postDelayed(this::fpsTick, 500);
         } catch (IOException | RuntimeException e) {
@@ -1504,10 +1501,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private static File saveLocked;
     static File runSave() { return saveLocked; }   // the save this game runs on, for the game menu's Back up the save (InGamePanel)
 
-    private static synchronized void holdLock(File save) throws IOException {
+    private static synchronized void holdLock(Context c, File save) throws IOException {
         if (saveLock != null && SaveStore.same(saveLocked, save)) return;   // this process holds it already (the game's screen opened again)
         SaveStore.Lock l = SaveStore.tryLock(save);
-        if (l == null) throw new IOException("The save " + save + " is in use: a backup or restore of it is working. Try again when it is done.");
+        if (l == null) throw new IOException(c.getString(R.string.game_activity_save_in_use, save));
         if (saveLock != null) saveLock.close();
         saveLock = l;
         saveLocked = save;
@@ -1532,8 +1529,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     static boolean testApp() { return true; }   // NX_PLAY was false in every Peanuts build, the release too; Banana Native's play app (-PnxPlay) is gone
 
-    private static File mkdirs(File d) throws IOException {
-        if (!d.isDirectory() && !d.mkdirs()) throw new IOException("cannot create " + d);
+    private static File mkdirs(Context c, File d) throws IOException {
+        if (!d.isDirectory() && !d.mkdirs()) throw new IOException(c.getString(R.string.folders_cannot_create, d));
         return d;
     }
 
@@ -1767,8 +1764,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             }
             @Override public int[] caps() { return Prefs.limited(titleId()) ? FrameRateCaps.menu() : FrameRateCaps.targetMenu(); }
             @Override public String capLabel(int v) {   // short, for a button: paceLabel without its "(experimental)", which capNote says once
-                if (Prefs.limited(titleId())) return v == FrameRateCaps.GAME_OWNED ? "Game owned" : (v <= 0 ? 60 : v) + " fps";
-                return v == 0 ? "Game owned" : v + " fps";
+                if (Prefs.limited(titleId())) return v == FrameRateCaps.GAME_OWNED ? act.getString(R.string.game_settings_game_owned) : act.getString(R.string.home_cap_fps, v <= 0 ? 60 : v);
+                return v == 0 ? act.getString(R.string.game_settings_game_owned) : act.getString(R.string.home_cap_fps, v);
             }
             // the caps the in-game panel enables (Prefs.offeredCaps: the frame limits this display shows, else the rates the host holds now): every cap was
             // offered here before, 90 and 120 refused by the host and 45 and 40 read back as 30 (fps cap audit, 2026-11-24)
@@ -1818,16 +1815,16 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             @Override public int paused() { return started ? (paused ? 1 : 0) : -1; }   // the stats page's pause button
             @Override public void paused(boolean p) { if (p) pause(); else unpause(); }
             @Override public String capNote() {
-                if (heldForHeat()) return Prefs.HEAT_TEXT;   // the thermal cap holds the rate, whatever was picked
+                if (heldForHeat()) return act.getString(R.string.prefs_heat_text);   // the thermal cap holds the rate, whatever was picked
                 if (!Prefs.limited(titleId())) return null;
                 int v = cap();
                 boolean pending = fpsRestartRequired(v) || (v == FrameRateCaps.GAME_OWNED) != gameOwnedAtStart();
-                String restart = pending ? "Restart the game to apply " + Prefs.paceLabel(v) + ". " : "";
+                String restart = pending ? act.getString(R.string.game_activity_cap_restart_apply, Prefs.paceLabel(v)) : "";
                 // "Above 60 fps is experimental" only where something above 60 is offered; the display's limit when it greys a cap or holds a stored one lower
-                String high = FrameRateCaps.above60(Prefs.paceOffered(act, titleId())) ? "Above 60 fps is experimental. " : "";
+                String high = FrameRateCaps.above60(Prefs.paceOffered(act, titleId())) ? act.getString(R.string.game_activity_cap_above60) : "";
                 String runs = Prefs.screenRunsNote(act, titleId()), why = Prefs.screenNote(act, titleId());
-                if (fpsVariantMissing) restart = Prefs.FPS_VARIANT_MISSING + " " + restart;   // the cap's variant is not in the build (Profile.fpsVariant)
-                return restart + (runs != null ? runs + " " : why != null ? why + " " : "") + high + "Switching to or from Game owned applies on the next start.";
+                if (fpsVariantMissing) restart = act.getString(R.string.prefs_fps_variant_missing) + " " + restart;   // the cap's variant is not in the build (Profile.fpsVariant)
+                return restart + (runs != null ? runs + " " : why != null ? why + " " : "") + high + act.getString(R.string.game_activity_cap_switching_game_owned);
             }
         };
     }
@@ -1836,7 +1833,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private String frameGenNow() {
         String st = Native.frameGenStatus();
         int sp = st.indexOf(' ');
-        return dev.peanuts.smooth.DevView.frameGen(this, st, "Now: " + (sp > 0 ? st.substring(sp + 1) : st));
+        return dev.peanuts.smooth.DevView.frameGen(this, st, getString(R.string.ingame_frame_gen_now, sp > 0 ? st.substring(sp + 1) : st));
     }
 
     /**

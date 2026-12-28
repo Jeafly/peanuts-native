@@ -145,6 +145,9 @@ public final class ReadinessActivity extends Activity {
         int level;   // 0 ready, 1 ready with less, 2 not ready
     }
 
+    /** Packed display texts (|-separated, in the order the call sites name); {..} filled by the caller */
+    private static String[] texts(Context c, int res) { return c.getString(res).split("\\|", -1); }
+
     private static Result collect(Context c, String vulkan, boolean stale) {
         Result r = new Result();
         Map<String, String> f = Readiness.merge(vulkan, ramGib(c), Build.VERSION.SDK_INT);
@@ -172,11 +175,11 @@ public final class ReadinessActivity extends Activity {
                 // This screen probes the main screen's driver only (the driver opens once a process, vka_driver_open): a game with another driver of its own is
                 // checked on that one when it starts, and that check can differ from this screen's
                 GpuDriver.Info g = GpuDriver.selected(c, p.titleId);
-                String gl = g == null ? "System" : g.label(), ml = d == null ? "System" : d.label();
+                String gl = g == null ? c.getString(R.string.home_system_value) : g.label(), ml = d == null ? c.getString(R.string.home_system_value) : d.label();
+                String[] own = texts(c, R.string.readiness_activity_own_gpu_texts);
                 boolean same = g == null ? d == null : d != null && g.dir.equals(d.dir);
-                l.add(same ? new Readiness.Check("Its own GPU driver", Readiness.Status.INFO, gl + ", the one this screen checked.", "driver")
-                        : new Readiness.Check("Its own GPU driver", Readiness.Status.WARNING, "This game uses its own GPU driver, " + gl + "; this screen checked " + ml
-                                + ". The check before the game starts uses the game's driver, and its result can differ from this one.", "driver"));
+                l.add(same ? new Readiness.Check(own[0], Readiness.Status.INFO, own[1].replace("{driver}", gl), "driver")
+                        : new Readiness.Check(own[0], Readiness.Status.WARNING, own[2].replace("{driver}", gl).replace("{checked}", ml), "driver"));
             }
             String name = p.titleId;   // a game is named as the user's dump names it (its card), else by its title ID
             for (Game g : added) if (g.titleId.equals(p.titleId)) { name = g.name; break; }
@@ -196,10 +199,11 @@ public final class ReadinessActivity extends Activity {
         int phoneFails = Readiness.of(phone, Readiness.Status.FAIL).size();
         int phoneWarns = Readiness.of(phone, Readiness.Status.WARNING).size();
         r.level = fails > 0 || phoneFails > 0 ? 2 : warns > 0 ? 1 : 0;
-        r.verdict = r.level == 2 ? "Not ready" : r.level == 1 ? "Ready, with limits" : "Ready";
-        r.summary = r.level == 2 ? (fails > 0 ? fails + (fails == 1 ? " game lacks" : " games lack") + " what it needs" : "") + (fails > 0 && phoneFails > 0 ? "; " : "")
-                + (phoneFails > 0 ? phoneFails + " phone problem" + (phoneFails == 1 ? "" : "s") : "") + "."
-                : r.level == 1 ? warns + (warns == 1 ? " game runs" : " games run") + " with less here." : phoneWarns > 0 ? "Every game's needs are met; see the warnings below." : "Every game's needs are met.";
+        String[] vt = texts(c, R.string.readiness_activity_verdict_texts);
+        r.verdict = r.level == 2 ? vt[0] : r.level == 1 ? vt[1] : c.getString(R.string.library_ready);
+        r.summary = r.level == 2 ? (fails > 0 ? vt[fails == 1 ? 2 : 3].replace("{n}", String.valueOf(fails)) : "") + (fails > 0 && phoneFails > 0 ? "; " : "")
+                + (phoneFails > 0 ? vt[phoneFails == 1 ? 4 : 5].replace("{n}", String.valueOf(phoneFails)) : "") + "."
+                : r.level == 1 ? vt[warns == 1 ? 6 : 7].replace("{n}", String.valueOf(warns)) : phoneWarns > 0 ? vt[8] : vt[9];
         return r;
     }
 
@@ -266,11 +270,11 @@ public final class ReadinessActivity extends Activity {
         return box;
     }
 
-    private static String fixLabel(String fix) {
+    private String fixLabel(String fix) {
         switch (fix) {
-            case "driver": return "Pick a GPU driver";
-            case "access": return "Allow file access";
-            default: return "Open the app's settings";
+            case "driver": return texts(this, R.string.readiness_activity_fix_share_texts)[0];
+            case "access": return getString(R.string.home_allow_file_access);
+            default: return texts(this, R.string.readiness_activity_fix_share_texts)[1];
         }
     }
 
@@ -291,12 +295,12 @@ public final class ReadinessActivity extends Activity {
 
     private void share() {
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "nxnative readiness report").putExtra(Intent.EXTRA_TEXT, report);
-        startActivity(Intent.createChooser(send, "Share the readiness report"));
+        startActivity(Intent.createChooser(send, texts(this, R.string.readiness_activity_fix_share_texts)[2]));
     }
 
     static void copy(Context c, String text) {
         ClipboardManager cm = c.getSystemService(ClipboardManager.class);
-        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Readiness report", text));
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(texts(c, R.string.readiness_activity_fix_share_texts)[3], text));
         dev.peanuts.ui.Toasts.makeText(c, c.getString(R.string.readiness_activity_report_copied), Toast.LENGTH_SHORT).show();
     }
 
@@ -315,32 +319,33 @@ public final class ReadinessActivity extends Activity {
      * SHA-256 of its table of contents; its packages listed)
      */
     static Readiness.Check gameFiles(Context c, Game g) {
+        String title = c.getString(R.string.home_game_files);
+        String[] t = texts(c, R.string.readiness_activity_game_files_texts);
         File f = new File(g.gameDir);
         if (PickedNup.is(c, g.gameDir)) {   // a .nup used where it is: read through the picker's permission, no All files access needed
             try {
                 Nup n = Nup.open(f);
-                return new Readiness.Check("Game files", Readiness.Status.PASS, f.getName() + ": a .nup used where it is (picked with the file picker; " + n.packages.size()
-                        + " packages, its table of contents checked). It needs no All files access.", null);
+                return new Readiness.Check(title, Readiness.Status.PASS, t[0].replace("{file}", f.getName()).replace("{n}", String.valueOf(n.packages.size())), null);
             } catch (IOException e) {
-                return new Readiness.Check("Game files", Readiness.Status.FAIL, e instanceof PickedNup.Lost ? GameFile.goneText(f.getName()) + " (its card's button picks it.)"
-                        : f.getName() + " cannot be used: " + e.getMessage(), null);
+                return new Readiness.Check(title, Readiness.Status.FAIL, e instanceof PickedNup.Lost ? GameFile.goneText(f.getName()) + t[1]
+                        : t[2].replace("{file}", f.getName()).replace("{error}", String.valueOf(e.getMessage())), null);
             }
         }
         if (GameFile.gone(f.exists(), Environment.isExternalStorageManager() || CopyPlan.inApp(AppStorage.root(c), g.gameDir)))
-            return new Readiness.Check("Game files", Readiness.Status.FAIL, GameFile.goneText(f.getName()) + " (" + f + "; its card's button picks it.)", null);
+            return new Readiness.Check(title, Readiness.Status.FAIL, GameFile.goneText(f.getName()) + t[7].replace("{file}", String.valueOf(f)), null);
         if (Nup.isNup(f)) {
             try {
                 Nup n = Nup.open(f);
                 StringBuilder s = new StringBuilder();
                 for (Nup.Pkg p : n.packages) s.append(s.length() == 0 ? "" : ", ").append(p.selector() != null ? p.selector() : "kind " + p.kind);
-                return new Readiness.Check("Game files", Readiness.Status.PASS, f + ": a .nup that reads and checks (" + s + ").", null);
+                return new Readiness.Check(title, Readiness.Status.PASS, t[3].replace("{file}", String.valueOf(f)).replace("{list}", s.toString()), null);
             } catch (IOException e) {
-                return new Readiness.Check("Game files", Readiness.Status.FAIL, f + " cannot be used: " + e.getMessage(), f.canRead() ? null : "access");
+                return new Readiness.Check(title, Readiness.Status.FAIL, t[2].replace("{file}", String.valueOf(f)).replace("{error}", String.valueOf(e.getMessage())), f.canRead() ? null : "access");
             }
         }
-        if (!f.isDirectory() || !f.canRead()) return new Readiness.Check("Game files", Readiness.Status.FAIL, f + " is not a folder this app can read.", "access");
-        if (Pack.npdmOf(f) == null) return new Readiness.Check("Game files", Readiness.Status.FAIL, f + " has no main.npdm (base/exefs/, updates/<version>/exefs/ or exefs/).", null);
-        return new Readiness.Check("Game files", Readiness.Status.PASS, f + ": a folder that reads.", null);
+        if (!f.isDirectory() || !f.canRead()) return new Readiness.Check(title, Readiness.Status.FAIL, t[4].replace("{file}", String.valueOf(f)), "access");
+        if (Pack.npdmOf(f) == null) return new Readiness.Check(title, Readiness.Status.FAIL, t[5].replace("{file}", String.valueOf(f)), null);
+        return new Readiness.Check(title, Readiness.Status.PASS, t[6].replace("{file}", String.valueOf(f)), null);
     }
 
     /** The report's first lines: the build, the phone, Android, and the game when there is one */
@@ -387,31 +392,35 @@ public final class ReadinessActivity extends Activity {
     }
 
     private static List<Readiness.Check> phoneChecks(Context c) {
+        String[] titles = texts(c, R.string.readiness_activity_phone_titles);
+        String[] t = texts(c, R.string.readiness_activity_phone_texts);
+        String[] x = texts(c, R.string.readiness_activity_exit_texts);
         List<Readiness.Check> l = new ArrayList<>();
         boolean arm64 = java.util.Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a");
-        l.add(new Readiness.Check("Phone", arm64 ? Readiness.Status.PASS : Readiness.Status.FAIL,
-                Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + (arm64 ? ", 64-bit ARM" : ": not a 64-bit ARM phone, which the app needs"), null));
+        l.add(new Readiness.Check(c.getString(R.string.screens_card_kind_phone), arm64 ? Readiness.Status.PASS : Readiness.Status.FAIL,
+                Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + (arm64 ? t[0] : t[1]), null));
         ActivityManager am = c.getSystemService(ActivityManager.class);
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         am.getMemoryInfo(m);
-        l.add(new Readiness.Check("Memory", Readiness.Status.INFO, String.format(Locale.ROOT, "%.1f GiB as Android reports it (less than the label), %.1f GiB free now%s.",
-                m.totalMem / (double) (1L << 30), m.availMem / (double) (1L << 30), m.lowMemory ? ", which Android counts as low" : ""), null));
+        l.add(new Readiness.Check(c.getString(R.string.hud_line_memory), Readiness.Status.INFO, t[2]
+                .replace("{total}", String.format(Locale.ROOT, "%.1f", m.totalMem / (double) (1L << 30)))
+                .replace("{free}", String.format(Locale.ROOT, "%.1f", m.availMem / (double) (1L << 30)))
+                .replace("{low}", m.lowMemory ? t[3] : ""), null));
         boolean access = Environment.isExternalStorageManager();
-        l.add(new Readiness.Check("All files access", access ? Readiness.Status.PASS : Readiness.Status.WARNING,   // games copied into the app (GameCopy) run without it
-                access ? "Granted." : "Not granted: the app reads .nup files picked with the file picker and dump folders copied into it, not a dump folder elsewhere "
-                        + "on the phone.", "access"));
+        l.add(new Readiness.Check(titles[0], access ? Readiness.Status.PASS : Readiness.Status.WARNING,   // games copied into the app (GameCopy) run without it
+                access ? t[4] : t[5], "access"));
         try {
             File ext = c.getExternalFilesDir(null);
             long free = new StatFs((ext != null ? ext : c.getFilesDir()).getPath()).getAvailableBytes();
             double gb = free / 1e9;
-            l.add(new Readiness.Check("Free storage", gb >= 10 ? Readiness.Status.PASS : Readiness.Status.WARNING, String.format(Locale.ROOT, "%.1f GB free%s", gb,
-                    gb >= 10 ? "." : ": a game's pack takes several GB."), null));
+            l.add(new Readiness.Check(titles[1], gb >= 10 ? Readiness.Status.PASS : Readiness.Status.WARNING,
+                    t[gb >= 10 ? 6 : 7].replace("{gb}", String.format(Locale.ROOT, "%.1f", gb)), null));
         } catch (IllegalArgumentException e) { /* no such folder: left out */ }
         UsageStatsManager us = c.getSystemService(UsageStatsManager.class);
-        if (am.isBackgroundRestricted()) l.add(new Readiness.Check("Battery", Readiness.Status.WARNING, "Battery use is Restricted: Android may stop the app in the background.", "app"));
+        if (am.isBackgroundRestricted()) l.add(new Readiness.Check(c.getString(R.string.hud_line_battery), Readiness.Status.WARNING, t[8], "app"));
         else if (us != null && us.getAppStandbyBucket() == UsageStatsManager.STANDBY_BUCKET_RESTRICTED)
-            l.add(new Readiness.Check("Battery", Readiness.Status.WARNING, "The app is in Android's restricted standby group: it may be stopped in the background.", "app"));
-        else l.add(new Readiness.Check("Battery", Readiness.Status.PASS, "No restriction.", null));
+            l.add(new Readiness.Check(c.getString(R.string.hud_line_battery), Readiness.Status.WARNING, t[9], "app"));
+        else l.add(new Readiness.Check(c.getString(R.string.hud_line_battery), Readiness.Status.PASS, t[10], null));
         // The game's process (:game) as Android remembers its ends: the newest, and kills for memory in the last 7 days
         try {
             List<ApplicationExitInfo> exits = am.getHistoricalProcessExitReasons(c.getPackageName(), 0, 0);
@@ -421,28 +430,30 @@ public final class ReadinessActivity extends Activity {
                 if (lastGame == null || e.getTimestamp() > lastGame.getTimestamp()) lastGame = e;
                 if (e.getTimestamp() >= since && memoryKill(e)) { kills++; lastKill = Math.max(lastKill, e.getTimestamp()); }
             }
-            if (lastGame == null) l.add(new Readiness.Check("Last game exit", Readiness.Status.INFO, "No game has run yet.", null));
+            if (lastGame == null) l.add(new Readiness.Check(titles[2], Readiness.Status.INFO, x[0], null));
             else {
                 CharSequence when = DateUtils.getRelativeTimeSpanString(lastGame.getTimestamp(), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
                 int why = lastGame.getReason();
                 boolean normal = why == ApplicationExitInfo.REASON_EXIT_SELF || why == ApplicationExitInfo.REASON_USER_REQUESTED || why == ApplicationExitInfo.REASON_USER_STOPPED;
-                String what = memoryKill(lastGame) ? "stopped by Android for memory" : why == ApplicationExitInfo.REASON_CRASH || why == ApplicationExitInfo.REASON_CRASH_NATIVE ? "crashed"
-                        : why == ApplicationExitInfo.REASON_ANR ? "stopped responding" : normal ? "ended normally" : "ended (" + exitName(why) + ")";
+                String what = memoryKill(lastGame) ? x[1] : why == ApplicationExitInfo.REASON_CRASH || why == ApplicationExitInfo.REASON_CRASH_NATIVE ? x[2]
+                        : why == ApplicationExitInfo.REASON_ANR ? x[3] : normal ? x[4] : x[5].replace("{reason}", exitName(c, why));
                 String desc = lastGame.getDescription();
-                l.add(new Readiness.Check("Last game exit", normal ? Readiness.Status.PASS : Readiness.Status.WARNING, "The last game " + what + ", " + when + (desc != null && !desc.isEmpty() && !normal ? " (" + desc + ")" : "")
-                        + (normal ? "." : ". Settings › Help › Share log sends its log."), null));
+                l.add(new Readiness.Check(titles[2], normal ? Readiness.Status.PASS : Readiness.Status.WARNING, x[normal ? 6 : 7]
+                        .replace("{what}", what).replace("{when}", String.valueOf(when))
+                        .replace("{desc}", desc != null && !desc.isEmpty() && !normal ? " (" + desc + ")" : ""), null));
             }
-            if (kills > 0) l.add(new Readiness.Check("Memory kills", Readiness.Status.WARNING, kills + (kills == 1 ? " game was" : " games were") + " stopped for memory in the last 7 days, the last "
-                    + DateUtils.getRelativeTimeSpanString(lastKill, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS) + ". Close other apps before playing.", null));
-            else l.add(new Readiness.Check("Memory kills", Readiness.Status.PASS, "None in the last 7 days.", null));
+            if (kills > 0) l.add(new Readiness.Check(titles[3], Readiness.Status.WARNING, x[kills == 1 ? 8 : 9]
+                    .replace("{n}", String.valueOf(kills))
+                    .replace("{when}", String.valueOf(DateUtils.getRelativeTimeSpanString(lastKill, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))), null));
+            else l.add(new Readiness.Check(titles[3], Readiness.Status.PASS, x[10], null));
         } catch (RuntimeException e) { /* not available on this phone: left out */ }
         if (GameActivity.testApp()) {   // the test app's switches (env.txt): a report says which were on
             File env = new File(c.getExternalFilesDir(null), "env.txt");
             List<String> keys = new ArrayList<>();
             try {
                 if (env.isFile()) for (String kv : GameActivity.envLines(new String(Files.readAllBytes(env.toPath()), StandardCharsets.UTF_8))) keys.add(kv.substring(0, kv.indexOf('=')).trim());
-            } catch (IOException | SecurityException e) { keys.add("(env.txt unreadable)"); }
-            l.add(new Readiness.Check("Diagnostic switches", Readiness.Status.INFO, keys.isEmpty() ? "None in env.txt." : "On in env.txt: " + String.join(", ", keys) + ".", null));
+            } catch (IOException | SecurityException e) { keys.add(x[13]); }
+            l.add(new Readiness.Check(titles[4], Readiness.Status.INFO, keys.isEmpty() ? x[11] : x[12].replace("{keys}", String.join(", ", keys)), null));
         }
         return l;
     }
@@ -454,15 +465,16 @@ public final class ReadinessActivity extends Activity {
         return d != null && (d.contains("lmk") || d.toLowerCase(Locale.ROOT).contains("low memory"));
     }
 
-    private static String exitName(int reason) {
+    private static String exitName(Context c, int reason) {
+        String[] t = texts(c, R.string.readiness_activity_exit_reasons);
         switch (reason) {
-            case ApplicationExitInfo.REASON_SIGNALED: return "a signal";
-            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "too many resources";
-            case ApplicationExitInfo.REASON_FREEZER: return "frozen in the background";
-            case ApplicationExitInfo.REASON_PERMISSION_CHANGE: return "a permission change";
-            case ApplicationExitInfo.REASON_DEPENDENCY_DIED: return "a dependency ended";
-            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "start failed";
-            default: return "reason " + reason;
+            case ApplicationExitInfo.REASON_SIGNALED: return t[0];
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return t[1];
+            case ApplicationExitInfo.REASON_FREEZER: return t[2];
+            case ApplicationExitInfo.REASON_PERMISSION_CHANGE: return t[3];
+            case ApplicationExitInfo.REASON_DEPENDENCY_DIED: return t[4];
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return t[5];
+            default: return t[6].replace("{n}", String.valueOf(reason));
         }
     }
 
