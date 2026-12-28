@@ -72,6 +72,15 @@ public final class LocalTextUi {
         TEXT.put("1 room nearby", R.string.local_nearby_one);
         TEXT.put(LocalText.NO_WIFI_TITLE, R.string.local_no_wifi_title);
         TEXT.put(LocalText.NO_WIFI_TITLE_SHORT, R.string.local_no_wifi_title_short);
+        TEXT.put(LocalStart.NO_WIFI, R.string.local_no_wifi_line);
+        // RoomCode.joinError's sentences (canonical there and for ctl; mapped only where shown)
+        TEXT.put("Type the room code or the address the host sees.", R.string.local_join_error_empty);
+        TEXT.put("That address is not complete. It looks like 192.168.x.y.", R.string.local_join_error_address_incomplete);
+        TEXT.put("That address is on the internet, not on this Wi-Fi.", R.string.local_join_error_address_internet);
+        TEXT.put("That code has a letter codes don't use. Check it with the host.", R.string.local_join_error_bad_letter);
+        TEXT.put("That's an online room code. Online play comes later.", R.string.local_join_error_online_code);
+        TEXT.put("Room codes have 5 to 12 characters.", R.string.local_join_error_code_length);
+        TEXT.put("That isn't a room code. Check it with the host.", R.string.local_join_error_not_code);
         TEXT.put(LocalText.OTHER_GAMES, R.string.local_other_games);
         TEXT.put(LocalText.PLAYERS, R.string.local_players);
         TEXT.put(LocalText.PLAY_ALONE, R.string.local_play_alone);
@@ -111,6 +120,20 @@ public final class LocalTextUi {
         // Dynamic canonical sentences (LocalText's helper methods): match the English shape and rebuild
         // from the existing format resources, so callers passing the canonical result get localized text.
         java.util.regex.Matcher m;
+        // hostSteps/joinSteps first: their shapes overlap the generic "In ..., open ..." pattern below
+        if ((m = match(canonical, "After the game starts, open its local play\\. In (.+): (.+)\\. The room stays open while the game runs\\. If this screen turns off, everyone leaves the room\\.")).matches())
+            return c.getString(R.string.local_host_steps_1) + c.getString(R.string.local_host_steps_2, m.group(1), m.group(2))
+                    + c.getString(R.string.local_host_steps_3);
+        if ((m = match(canonical, "After the game starts, open its local play\\. The room stays open while the game runs\\. If this screen turns off, everyone leaves the room\\.")).matches())
+            return c.getString(R.string.local_host_steps_1) + c.getString(R.string.local_host_steps_3);
+        if ((m = match(canonical, "In the game, open its local play and look for rooms\\.")).matches())
+            return c.getString(R.string.local_open_default) + c.getString(R.string.local_join_steps_2);
+        if ((m = match(canonical, "In (.+?), open (.+) and look for rooms\\.")).matches())
+            return c.getString(R.string.local_open_named, m.group(1), m.group(2)) + c.getString(R.string.local_join_steps_2);
+        if ((m = match(canonical, "Pick (.+)'s session\\. Your name in the (.+) is (.+)\\.")).matches())
+            return c.getString(R.string.local_join_steps_3,
+                    "the host".equals(m.group(1)) ? c.getString(R.string.local_join_the_host) : m.group(1),
+                    "game".equals(m.group(2)) ? c.getString(R.string.local_join_step_where) : m.group(2), m.group(3));
         if ((m = match(canonical, "(\\d+) of (\\d+) players\\. When someone leaves, the room shows up as open again\\.")).matches())
             return c.getString(R.string.local_why_full_line, num(m, 1), num(m, 2));
         if ((m = match(canonical, "(\\d+) of (\\d+) players")).matches())
@@ -164,7 +187,7 @@ public final class LocalTextUi {
         if ((m = match(canonical, "(.+) has not created the room in (.+) yet\\. You can start now: it shows up in your game as soon as .+ does\\.")).matches())
             return c.getString(R.string.local_not_open_line, m.group(1), get(c, m.group(2)));
         if ((m = match(canonical, "After the game starts, open (.+) and pick (.+)'s session\\.")).matches())
-            return c.getString(R.string.local_join_now, get(c, m.group(1)), m.group(2));
+            return c.getString(R.string.local_join_now, get(c, m.group(1)), "the host".equals(m.group(2)) ? c.getString(R.string.local_join_the_host) : m.group(2));
         if ((m = match(canonical, "After the game starts, open (.+) and make a room\\. Players see it in Peanuts as soon as the game runs\\.")).matches())
             return c.getString(R.string.local_host_now, get(c, m.group(1)));
         if ((m = match(canonical, "In (.+), open (.+)")).matches())

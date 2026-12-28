@@ -39,10 +39,48 @@ import java.util.Map;
 public final class DefaultSaves {
     private DefaultSaves() {}
 
-    /** Ends the sentence of a refused start (GameActivity.saveDir) */
+    /** Ends the sentence of a refused start (GameActivity.saveDir): the canonical English, kept for logic and as a fallback; shown via notStarted */
     static final String NOT_STARTED = "The game was not started, so it does not start on an older save or a new empty one.";
-    /** Ends the sentence of a refused change (copyAll, FolderKinds.SAVES) */
+    /** Ends the sentence of a refused change (copyAll, FolderKinds.SAVES): the canonical English, kept for logic and as a fallback; shown via notChanged */
     public static final String NOT_CHANGED = "The saves folder was not changed.";
+
+    /** NOT_STARTED as shown, in the app's language */
+    static String notStarted(Context c) { return c.getString(R.string.default_saves_not_started); }
+
+    /** NOT_CHANGED as shown, in the app's language */
+    public static String notChanged(Context c) { return c.getString(R.string.default_saves_not_changed); }
+
+    // SavesFolder's canonical sentences (unreachable, gameGone), shown in the app's language: matched by shape, their path and game name carried over.
+    // Anything that matches none of them is shown as it is, so a sentence SavesFolder gains later is never lost, only untranslated until it is added here
+    private static final java.util.regex.Pattern NO_ACCESS = java.util.regex.Pattern.compile(
+            "^The saves folder (.+) needs All files access, which the app does not have now\\. Allow it again in Settings › Library › Allow file access\\.$");
+    private static final java.util.regex.Pattern FOLDER_GONE = java.util.regex.Pattern.compile(
+            "^The saves folder (.+) cannot be reached: an SD card that is out, or a folder renamed or moved\\? Put it back where it was\\. "
+                    + "If it is gone for good, Settings › Library › Saves folder › Turn off asks what to do\\.$");
+    private static final java.util.regex.Pattern GAME_GONE = java.util.regex.Pattern.compile(
+            "^The folder (\\S+) in the saves folder (.+?) is gone, and (.+) played its save from there\\. "
+                    + "Was it moved, deleted, or removed by a sync app\\? Put it back\\.$");
+
+    /** A canonical SavesFolder sentence as shown, in the app's language (null stays null: callers test for it, never for the words) */
+    private static String shown(Context c, String canonical) {
+        if (canonical == null) return null;
+        java.util.regex.Matcher m = NO_ACCESS.matcher(canonical);
+        if (m.matches()) return c.getString(R.string.default_saves_unreachable_no_access, m.group(1));
+        m = FOLDER_GONE.matcher(canonical);
+        if (m.matches()) return c.getString(R.string.default_saves_unreachable_gone, m.group(1));
+        m = GAME_GONE.matcher(canonical);
+        if (m.matches()) return c.getString(R.string.default_saves_game_folder_gone, m.group(1), m.group(2), m.group(3));
+        return canonical;
+    }
+
+    /** compare's own refusal reasons as shown; any other failure's message (a copy's, a lock's) is shown as it is, as elsewhere */
+    private static String shownError(Context c, String message) {
+        if ("a restore of its save was not finished: start the game once, which finishes it, then try again".equals(message))
+            return c.getString(R.string.default_saves_restore_unfinished);
+        if ("a restore of another user's save was not finished: start the game once, which finishes it, then try again".equals(message))
+            return c.getString(R.string.default_saves_restore_unfinished_other);
+        return String.valueOf(message);
+    }
 
     // ---- the games that live in the saves folder ----
 
@@ -106,13 +144,13 @@ public final class DefaultSaves {
      * out, a folder renamed or moved). One sentence for a game's start (with NOT_STARTED), the launcher's card, Turn off and Pick another (with NOT_CHANGED)
      */
     public static String unreachable(Context c, String root) {
-        return SavesFolder.unreachable(root, android.os.Environment.isExternalStorageManager(), AppStorage.root(c));
+        return shown(c, SavesFolder.unreachable(root, android.os.Environment.isExternalStorageManager(), AppStorage.root(c)));
     }
 
     /** Why this game's save cannot be used: it lives in the saves folder, and its folder there is gone. Null when it can (or does not live there) */
     static String gameGone(Context c, String root, String id) {
         if (root == null || root.isEmpty() || Prefs.folder(c, "save_" + id) != null) return null;
-        return SavesFolder.gameGone(new File(root), id, lives(c, id, root), () -> nameOf(c, id));
+        return shown(c, SavesFolder.gameGone(new File(root), id, lives(c, id, root), () -> nameOf(c, id)));
     }
 
     /** unreachable, else the first game that lives in the folder and whose folder in it is gone (Turn off and Pick another refuse with it) */
@@ -351,17 +389,16 @@ public final class DefaultSaves {
     private static Result copyAll(Activity a, String from, String to) {
         Result r = new Result();
         // the old folder out of reach: nothing could be copied from it, and the app's older copies would play (or be copied into the new folder) in its place
-        if (from != null) { String why = outOfReach(a, from); if (why != null) { r.stop = why + " " + NOT_CHANGED; return r; } }
+        if (from != null) { String why = outOfReach(a, from); if (why != null) { r.stop = why + " " + notChanged(a); return r; } }
         if (to != null && !android.os.Environment.isExternalStorageManager() && !SaveStore.inside(new File(to), AppStorage.root(a))) {
-            r.stop = "The app needs All files access to copy the saves into " + to + " and play them from there. Allow it (Settings › Library › Allow file access), "
-                    + "then pick the folder again. " + NOT_CHANGED;
+            r.stop = a.getString(R.string.default_saves_copy_needs_access, to) + " " + notChanged(a);
             return r;
         }
         Map<String, String> ids = games(a, from, to);
         // a game that runs stops the change before anything is copied
         for (Map.Entry<String, String> e : ids.entrySet()) {
             File src = placeFor(a, from, e.getKey());
-            if (SaveStore.inUse(src)) { r.stop = label(e) + " is running, or a backup or restore of its save is: stop it first. " + NOT_CHANGED; return r; }
+            if (SaveStore.inUse(src)) { r.stop = a.getString(R.string.default_saves_game_running, label(e)) + " " + notChanged(a); return r; }
         }
         for (Map.Entry<String, String> e : ids.entrySet()) {
             File src = placeFor(a, from, e.getKey()), dst = targetFor(a, to, e.getKey());
@@ -371,7 +408,7 @@ public final class DefaultSaves {
                 try {
                     compare(e, src, dst, r);
                 } catch (IOException | RuntimeException x) {
-                    r.stop = label(e) + "'s two saves could not be compared (" + x.getMessage() + "). " + NOT_CHANGED;
+                    r.stop = a.getString(R.string.default_saves_compare_failed, label(e), shownError(a, x.getMessage())) + " " + notChanged(a);
                     return r;
                 }
                 continue;
@@ -383,7 +420,7 @@ public final class DefaultSaves {
                 SavesFolder.copyPart(src, dst);   // last: the main save appearing makes this the game's save
                 r.copied.add(label(e));
             } catch (IOException | RuntimeException x) {
-                r.stop = "Copying " + label(e) + "'s save failed (" + x.getMessage() + "). " + NOT_CHANGED + " What was copied stays in " + dst.getParent() + ".";
+                r.stop = a.getString(R.string.default_saves_copy_failed, label(e), String.valueOf(x.getMessage()), notChanged(a), String.valueOf(dst.getParent()));
                 return r;
             }
         }

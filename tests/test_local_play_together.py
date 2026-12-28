@@ -171,6 +171,67 @@ class Controller(unittest.TestCase):
         self.assertIn('p.backButton(p.keys);', body(t, 'static void hotspot(', '\n    }\n'))   # P10
         self.assertIn('LocalPage.keys(d[0]);', body(t, 'static void sheet(', '\n    }\n'))     # P1: B closes
 
+    def test_display_mapping_explain_no_wifi_join_error_steps(self):
+        """7B1-2 A: canonical English stays in LocalText/LocalStart/RoomCode (and for ctl); only the shown text maps"""
+        page, together, ui = src('LocalPage.java'), src('PlayTogether.java'), src('LocalTextUi.java')
+        players = (REPO / 'app/src/main/java/dev/peanuts/ingame/PlayersTab.java').read_text(encoding='utf-8')
+        explain = body(page, 'static void explain(', '\n    }\n')
+        for shown in ('LocalTextUi.get(a, w.title)', 'LocalTextUi.get(a, w.text)',
+                      'LocalTextUi.get(a, LocalText.BACK)', 'LocalTextUi.get(a, LocalText.TRY_AGAIN)'):
+            self.assertIn(shown, explain)
+        self.assertNotIn('.setTitle(w.title)', explain)
+        self.assertIn('button(into, "B", LocalTextUi.get(a, LocalText.BACK)', page)   # backButton: online_back via the map
+        self.assertNotIn('"Back"', page)
+        self.assertIn('TEXT.put(LocalText.BACK, R.string.online_back)', ui)
+        # NO_WIFI: shown mapped in both places, canonical constant untouched
+        self.assertIn('PUi.body(a, LocalTextUi.get(a, LocalStart.NO_WIFI))', together)
+        self.assertIn('LocalTextUi.get(c, LocalStart.NO_WIFI)', players)
+        self.assertIn('TEXT.put(LocalStart.NO_WIFI, R.string.local_no_wifi_line)', ui)
+        # joinError: every canonical sentence RoomCode can return has a TEXT entry; shown mapped, logic canonical
+        room_code = src('RoomCode.java')
+        for sentence, key in [
+                ("Type the room code or the address the host sees.", 'local_join_error_empty'),
+                ("That address is not complete. It looks like 192.168.x.y.", 'local_join_error_address_incomplete'),
+                ("That address is on the internet, not on this Wi-Fi.", 'local_join_error_address_internet'),
+                ("That code has a letter codes don't use. Check it with the host.", 'local_join_error_bad_letter'),
+                ("That's an online room code. Online play comes later.", 'local_join_error_online_code'),
+                ("Room codes have 5 to 12 characters.", 'local_join_error_code_length'),
+                ("That isn't a room code. Check it with the host.", 'local_join_error_not_code')]:
+            self.assertIn('"%s"' % sentence, room_code)   # canonical source
+            self.assertIn('TEXT.put("%s", R.string.%s)' % (sentence, key), ui)
+        self.assertIn('error.setText(why == null ? "" : LocalTextUi.get(a, why))', together)
+        self.assertIn('codeLine = at != null ? LocalText.codeAdded(RoomCode.encode(at.ip, at.port)) : error;', players)   # canonical: nearbyKey
+        self.assertIn('text(c, LocalTextUi.get(c, codeLine)', players)
+        # hostSteps/joinSteps: rebuilt from the existing step resources, before the generic open pattern
+        for res in ('local_host_steps_1', 'local_host_steps_2', 'local_host_steps_3', 'local_open_default',
+                    'local_open_named', 'local_join_steps_2', 'local_join_steps_3', 'local_join_the_host',
+                    'local_join_step_where'):
+            self.assertIn('R.string.' + res, ui)
+        self.assertLess(ui.index('look for rooms'), ui.index('"In (.+), open (.+)"'))
+        patterns = [m.replace('\\\\', '\\') for m in re.findall(r'match\(canonical, "((?:[^"\\]|\\.)*)"\)', ui)]
+        def only(fragment):
+            found = [pat for pat in patterns if fragment in pat]
+            self.assertEqual(len(found), 1, fragment)
+            return found[0]
+        host = [pat for pat in patterns if 'The room stays open' in pat]
+        self.assertEqual(len(host), 2)
+        named = re.fullmatch([pat for pat in host if ': (.+)' in pat][0],
+                             'After the game starts, open its local play. In Mario Kart: Wireless Play. The room stays open '
+                             'while the game runs. If this screen turns off, everyone leaves the room.')
+        self.assertEqual(named.groups(), ('Mario Kart', 'Wireless Play'))
+        self.assertIsNotNone(re.fullmatch([pat for pat in host if ': (.+)' not in pat][0],
+                             'After the game starts, open its local play. The room stays open while the game runs. '
+                             'If this screen turns off, everyone leaves the room.'))
+        self.assertIsNotNone(re.fullmatch(only('In the game, open its local play and look'),
+                                          'In the game, open its local play and look for rooms.'))
+        step2 = re.fullmatch(only('open (.+) and look for rooms'),
+                             'In Mario Kart, open Wireless Play and look for rooms.')
+        self.assertEqual(step2.groups(), ('Mario Kart', 'Wireless Play'))
+        step3 = re.fullmatch(only("Pick (.+)'s session"), "Pick the host's session. Your name in the game is Mia.")
+        self.assertEqual(step3.groups(), ('the host', 'game', 'Mia'))   # -> local_join_the_host / local_join_step_where
+        step3 = re.fullmatch(only("Pick (.+)'s session"), "Pick Lena's session. Your name in the race is Mia.")
+        self.assertEqual(step3.groups(), ('Lena', 'race', 'Mia'))
+
     def test_dialogs_take_b(self):
         p = src('LocalPage.java')
         keys = body(p, 'static void keys(AlertDialog d) {', '\n    }\n')

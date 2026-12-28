@@ -493,13 +493,13 @@ public final class GamePage {
     }
 
     private static void applyPnkChip(TextView t, dev.peanuts.build.PnkFeedClient.FeedEntry entry) {
-        String badge = KitsUi.pnkHasLibraryNotice(entry) ? KitsUi.pnkImpactBadge(entry) : null;
+        String badge = KitsUi.pnkHasLibraryNotice(entry) ? KitsUi.pnkImpactBadge(t.getContext(), entry) : null;
         if (badge == null || badge.isEmpty()) {
             t.setVisibility(View.GONE);
             return;
         }
         t.setText(badge);
-        t.setContentDescription(KitsUi.pnkImpactDetail(entry));
+        t.setContentDescription(KitsUi.pnkImpactDetail(t.getContext(), entry));
         t.setVisibility(View.VISIBLE);
     }
 
@@ -524,7 +524,7 @@ public final class GamePage {
         b.setText(a.getString(entry.fromFile ? R.string.game_kit_signed : entry.impact == dev.peanuts.build.PnkFeedClient.UpdateImpact.FRESH_INSTALL
                 ? R.string.game_sheet_get_kit
                 : KitsUi.pnkIsPlayOnly(entry) || entry.impact == dev.peanuts.build.PnkFeedClient.UpdateImpact.UPDATE ? R.string.library_update_kit : R.string.game_kit_update_rebuild));
-        b.setContentDescription(KitsUi.pnkImpactDetail(entry));
+        b.setContentDescription(KitsUi.pnkImpactDetail(a, entry));
         b.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> KitsUi.downloadPnkUpdate(a, entry, f.again)));
         b.setVisibility(View.VISIBLE);
     }

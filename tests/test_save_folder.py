@@ -110,16 +110,46 @@ class OutOfReach(unittest.TestCase):
     def test_game_start_refuses(self):
         g = read('GameActivity.java')
         d = between(g, 'private File saveDir(', 'holdLock(this, dir);')
-        self.assertIn('String why = AppStorage.saveFolderProblem(this, id); if (why != null) throw new IOException(why + " " + DefaultSaves.NOT_STARTED);', d)
+        self.assertIn('String why = AppStorage.saveFolderProblem(this, id); if (why != null) throw new IOException(why + " " + DefaultSaves.notStarted(this));', d)
         self.assertIn('if (chosen == null) DefaultSaves.played(this, id, dir);', g, 'a game that played from the saves folder is remembered')
 
     def test_turn_off_and_pick_another_refuse(self):
         s = read('DefaultSaves.java')
         copy = between(s, 'private static Result copyAll(', 'private static void compare(')
-        self.assertIn('if (from != null) { String why = outOfReach(a, from); if (why != null) { r.stop = why + " " + NOT_CHANGED; return r; } }', copy)
+        self.assertIn('if (from != null) { String why = outOfReach(a, from); if (why != null) { r.stop = why + " " + notChanged(a); return r; } }', copy)
         kinds = (PEANUTS / 'folders/FolderKinds.java').read_text(encoding='utf-8')
         removing = between(kinds, 'public void removing(', 'public CharSequence state(')
         self.assertLess(removing.index('DefaultSaves.outOfReach(a, path)'), removing.index('DefaultSaves.changed(a, path, null'))
+
+    def test_shown_in_the_app_language(self):
+        # 7B1-2 C: the canonical English stays (SavesFolder's sentences, NOT_STARTED/NOT_CHANGED) for logic and as a fallback, and what is shown is
+        # mapped to resources in DefaultSaves, so every caller with a Context (a game's start, the card, Turn off, copyAll) shows the app's language
+        s = read('DefaultSaves.java')
+        self.assertIn('static final String NOT_STARTED = "The game was not started', s)
+        self.assertIn('public static final String NOT_CHANGED = "The saves folder was not changed.";', s)
+        self.assertIn('static String notStarted(Context c) { return c.getString(R.string.default_saves_not_started); }', s)
+        self.assertIn('public static String notChanged(Context c) { return c.getString(R.string.default_saves_not_changed); }', s)
+        for key in ('default_saves_unreachable_no_access', 'default_saves_unreachable_gone', 'default_saves_game_folder_gone'):
+            self.assertIn(f'R.string.{key}', s, key)
+        self.assertIn('return shown(c, SavesFolder.unreachable(root,', s)
+        self.assertIn('return shown(c, SavesFolder.gameGone(new File(root), id,', s)
+        self.assertIn('if (canonical == null) return null;', s, 'null stays null: callers test for it, never for the words')
+        r = read('SavesFolder.java')
+        for canonical in ('needs All files access, which the app does not have now', 'cannot be reached: an SD card that is out',
+                          'played its save from there'):
+            self.assertIn(canonical, r, 'the canonical sentence the mapping matches')
+            self.assertIn(canonical, s, 'and the shape DefaultSaves matches it by')
+        copy = between(s, 'private static Result copyAll(', 'private static void compare(')
+        for key in ('default_saves_copy_needs_access', 'default_saves_game_running', 'default_saves_compare_failed', 'default_saves_copy_failed'):
+            self.assertIn(f'R.string.{key}', copy, key)
+        self.assertIn('shownError(a, x.getMessage())', copy, "compare's own refusal reasons are shown in the app's language too")
+        self.assertNotIn('NOT_CHANGED', copy, 'no canonical sentence spliced into what is shown')
+        self.assertNotIn('is running, or a backup', copy)
+        self.assertNotIn('could not be compared', copy)
+        kinds = (PEANUTS / 'folders/FolderKinds.java').read_text(encoding='utf-8')
+        removing = between(kinds, 'public void removing(', 'public CharSequence state(')
+        self.assertIn('dev.peanuts.app.DefaultSaves.notChanged(a)', removing)
+        self.assertNotIn('DefaultSaves.NOT_CHANGED', removing)
 
     def test_folders_save_is_never_the_older_copy(self):
         a = read('AppStorage.java')
@@ -188,7 +218,7 @@ class ThirdReview(unittest.TestCase):
         self.assertIn('DefaultSaves.unreachable(this, dev.peanuts.PeanutsPrefs.saveDir(this)) != null ? getString(R.string.home_saves_folder_out_of_reach) : getString(R.string.home_game_save_folder_gone)', m)
         g = read('GameActivity.java')
         i = g.index("using the app's private folder")
-        self.assertIn('throw new IOException(getString(R.string.game_activity_save_folder_unusable, dir, e.getMessage(), DefaultSaves.NOT_STARTED));', g[i - 900:i])
+        self.assertIn('throw new IOException(getString(R.string.game_activity_save_folder_unusable, dir, e.getMessage(), DefaultSaves.notStarted(this)));', g[i - 900:i])
 
     def test_readme_names_what_a_sync_app_leaves_out(self):
         r = (REPO / 'README.md').read_text(encoding='utf-8')

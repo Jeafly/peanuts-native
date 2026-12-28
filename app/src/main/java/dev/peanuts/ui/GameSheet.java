@@ -149,7 +149,7 @@ public final class GameSheet {
         if (unknown()) {
             dev.peanuts.build.PnkFeedClient.FeedEntry fe = KitsUi.cachedEntry(titleId);
             if (KitsUi.pnkCanDownload(fe)) return a.getString(R.string.game_sheet_kit_available);
-            if (fe != null && !fe.compatible) return KitsUi.pnkImpactBadge(fe);
+            if (fe != null && !fe.compatible) return KitsUi.pnkImpactBadge(a, fe);
             return a.getString(R.string.not_supported_yet);
         }
         Library lib = Library.now();
@@ -209,7 +209,7 @@ public final class GameSheet {
             Primary p = new Primary();
             if (KitsUi.pnkCanDownload(fe)) {
                 p.label = a.getString(R.string.game_sheet_get_kit);
-                p.line = KitsUi.pnkImpactDetail(fe);
+                p.line = KitsUi.pnkImpactDetail(a, fe);
                 p.icon = R.drawable.ic_build;
                 p.run = () -> KitsUi.downloadPnkUpdate(a, fe, this::afterPnkImported);
                 return p;

@@ -244,7 +244,7 @@ public final class PlayersTab extends LinearLayout {
 
     private void nearby(Context c, RoomState r, boolean wifi) {
         String why = RoomState.LEFT.equals(r.phase) ? PlayersList.state(r) : null;   // why the last room ended
-        add(card(c, !wifi ? LocalText.NO_WIFI_TITLE_SHORT : why != null ? why : LocalText.READY_TITLE, !wifi ? LocalStart.NO_WIFI : LocalText.READY_LINE, !wifi));
+        add(card(c, !wifi ? LocalText.NO_WIFI_TITLE_SHORT : why != null ? why : LocalText.READY_TITLE, !wifi ? LocalTextUi.get(c, LocalStart.NO_WIFI) : LocalText.READY_LINE, !wifi));
         List<RoomBrowser.Found> rooms = LocalGame.rooms();
         add(heading(c, LocalText.ROOMS_NEARBY, rooms.isEmpty() ? null : String.valueOf(rooms.size()), rooms.isEmpty() ? null : rooms.size() == 1 ? c.getString(R.string.local_nearby_one) : c.getString(R.string.local_nearby_many, rooms.size())));
         if (rooms.isEmpty()) {
@@ -259,7 +259,7 @@ public final class PlayersTab extends LinearLayout {
         code.setContentDescription(LocalTextUi.sentence(c, LocalTextUi.get(c, LocalText.CODE_BUTTON), LocalTextUi.get(c, LocalText.CODE_SUB)));
         add(code);
         if (codeLine != null) {
-            TextView l = text(c, codeLine, 13, codeBad ? Look.BAD : Look.TAN, false);
+            TextView l = text(c, LocalTextUi.get(c, codeLine), 13, codeBad ? Look.BAD : Look.TAN, false);   // codeLine stays canonical (nearbyKey); joinError/codeAdded map here
             l.setPadding(0, Look.dp(c, 10), 0, 0);
             l.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
             add(l);

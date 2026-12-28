@@ -109,7 +109,7 @@ public final class FolderKinds {
                     if (gone != null) {
                         boolean folder = dev.peanuts.app.DefaultSaves.unreachable(a, path) != null;
                         android.app.AlertDialog.Builder b = PUi.explain(a, a.getString(folder ? R.string.home_saves_folder_out_of_reach : R.string.folder_kinds_game_save_folder_gone),
-                                gone + (folder ? "" : a.getString(R.string.folder_kinds_fix_saves_folder_note)) + " " + dev.peanuts.app.DefaultSaves.NOT_CHANGED, path)
+                                gone + (folder ? "" : a.getString(R.string.folder_kinds_fix_saves_folder_note)) + " " + dev.peanuts.app.DefaultSaves.notChanged(a), path)
                                 .setPositiveButton(a.getString(R.string.common_ok), null);
                         if (folder) b.setNeutralButton(a.getString(R.string.folder_kinds_turn_off_anyway), (d, w) -> PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_without_copying),
                                         a.getString(R.string.folder_kinds_turn_off_without_copying_message, path),

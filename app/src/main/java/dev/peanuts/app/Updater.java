@@ -51,7 +51,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 /**
  * The in-app updater (the Peanuts app, dev.nxnative.android.peanuts). Once per app start (a new process: not on a resume or a rotation), Home asks the release source
- * with short timeouts (GitHub's releases API for igawa6/peanuts-native, the list, not /releases/latest), the list through a URL with a fresh cache-busting query
+ * with short timeouts (GitHub's releases API for Jeafly/peanuts-native, the list, not /releases/latest), the list through a URL with a fresh cache-busting query
  * parameter and Cache-Control: no-cache, so no shared cache in front of a host can answer with an old list (releases(Source)). A source that fails is left out (a log line); when a release in
  * any answer is newer than this app (UpdateCheck.pickAll: the highest version) a full page (ReleasePage: the notes with their pictures, a bar with Update and Later) offers the update. Update downloads the release's own APK through its
  * browser_download_url (only on that source's own hosts; the source counts the download) into the cache, checks its size and, when the API gives a digest, its
@@ -78,8 +78,12 @@ final class Updater {
     private static boolean receiverOn;
     private static WeakReference<Activity> front = new WeakReference<>(null);
 
-    /** A message for the player, without a stack trace */
-    private static final class Failure extends IOException { Failure(String m) { super(m); } }
+    /** A message for the player, without a stack trace: the canonical English for the log, and its string resource for the screen (why) */
+    private static final class Failure extends IOException {
+        final int res; final Object[] args;
+        Failure(String m) { super(m); res = 0; args = null; }
+        Failure(String m, int res, Object... args) { super(m); this.res = res; this.args = args; }
+    }
 
     // ---- Settings ----
 
@@ -103,13 +107,13 @@ final class Updater {
     /** Whether this app checks at all: the release app, or a test app with an update.txt naming a repository or a URL */
     static boolean available(Context c) { return !sources(c).isEmpty(); }
 
-    static final String PEANUTS_REPO = "igawa6/peanuts-native";   // where the Peanuts app's releases are published
+    static final String PEANUTS_REPO = "Jeafly/peanuts-native";   // where the Simplified Chinese build's releases are published (UpdateCheck.REPO, the same)
 
     /** The sources this app asks, in order: UpdateCheck.SOURCES in the release app, those update.txt names in a test app (none without it) */
     static List<UpdateCheck.Source> sources(Context c) {
         java.util.Map<String, String> o = override(c);
         List<UpdateCheck.Source> l = new ArrayList<>();
-        if (o.isEmpty() && !BuildConfig.NX_PEANUTS_ID.isEmpty() && BuildConfig.APPLICATION_ID.equals("dev.nxnative.android.peanuts")) { l.add(UpdateCheck.github(PEANUTS_REPO)); return l; }   // official APKs update the standard package; side-by-side builds need update.txt
+        if (o.isEmpty() && !BuildConfig.NX_PEANUTS_ID.isEmpty() && (BuildConfig.APPLICATION_ID.equals("dev.nxnative.android.peanuts") || BuildConfig.APPLICATION_ID.equals("dev.nxnative.android.zh"))) { l.add(UpdateCheck.github(PEANUTS_REPO)); return l; }   // the zh build (-PnxAppId=zh) updates from Jeafly/peanuts-native; other side-by-side builds need update.txt
         if (o.containsKey("repo")) l.add(UpdateCheck.github(o.get("repo")));
         if (o.containsKey("forgejo")) l.add(UpdateCheck.forgejo(o.get("forgejo")));
         if (o.containsKey("dir")) l.add(UpdateCheck.github("test/test"));   // a release in a folder (dev.peanuts.update.TestRelease)
@@ -137,7 +141,7 @@ final class Updater {
      */
     private static HttpsURLConnection open(String url, String accept, String label, int connectMs, int readMs, boolean fresh) throws IOException {
         URL u = new URL(url);
-        if (!"https".equals(u.getProtocol())) throw new Failure("not an https link: " + url);
+        if (!"https".equals(u.getProtocol())) throw new Failure("not an https link: " + url, R.string.updater_not_https, url);
         HttpsURLConnection c = (HttpsURLConnection) u.openConnection();
         c.setRequestProperty("User-Agent", "PeanutsNative-updater");
         c.setRequestProperty("Accept", accept);
@@ -151,16 +155,18 @@ final class Updater {
         c.setInstanceFollowRedirects(true);   // GitHub's release assets redirect to its object storage (https to https: HttpURLConnection never follows a change of protocol)
         if (fresh) dev.peanuts.update.Updates.listAnswer(c);   // a list's refusal in the player's words (the limit with its time)
         int code = c.getResponseCode();
-        if (code == 403 || code == 429) { c.disconnect(); throw new Failure(label + " rate limit, try again later"); }
-        if (code != 200) { c.disconnect(); throw new Failure(label + " answered HTTP " + code); }
+        if (code == 403 || code == 429) { c.disconnect(); throw new Failure(label + " rate limit, try again later", R.string.updater_rate_limit, label); }
+        if (code != 200) { c.disconnect(); throw new Failure(label + " answered HTTP " + code, R.string.updater_answered_http, label, code); }
         return c;
     }
 
-    private static String why(Throwable e, String label) {
-        if (e instanceof UnknownHostException || e instanceof ConnectException) return "No network (cannot reach " + label + ")";
-        if (e instanceof SocketTimeoutException) return "No network (" + label + " did not answer in time)";
+    /** The player's words for a failure, localized; label names the server (a source's name, not translated) */
+    private static String why(Context c, Throwable e, String label) {
+        if (e instanceof UnknownHostException || e instanceof ConnectException) return c.getString(R.string.updater_no_network_reach, label);
+        if (e instanceof SocketTimeoutException) return c.getString(R.string.updater_no_network_timeout, label);
+        if (e instanceof Failure && ((Failure) e).res != 0) return c.getString(((Failure) e).res, ((Failure) e).args);
         if (e instanceof Failure) return e.getMessage();
-        if (e instanceof IllegalArgumentException) return label + "'s answer could not be read: " + e.getMessage();
+        if (e instanceof IllegalArgumentException) return c.getString(R.string.updater_answer_unreadable, label, e.getMessage());
         return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
@@ -177,7 +183,7 @@ final class Updater {
         String body;
         try (InputStream in = c.getInputStream()) {
             byte[] b = Streams.readUpTo(in, MAX_LIST + 1);   // Android 12 (Streams: in.readNBytes from API 33)
-            if (b.length > MAX_LIST) throw new Failure(s.name + "'s answer is too large");
+            if (b.length > MAX_LIST) throw new Failure(s.name + "'s answer is too large", R.string.updater_answer_too_large, s.name);
             body = new String(b, StandardCharsets.UTF_8);
         } finally { c.disconnect(); }
         return UpdateCheck.parse(body, s);
@@ -199,7 +205,7 @@ final class Updater {
             t[k] = new Thread(() -> {
                 List<UpdateCheck.Release> l = null; String e = null;
                 try { l = releases(s); }
-                catch (Throwable x) { e = why(x, s.name); }
+                catch (Throwable x) { e = why(ctx, x, s.name); }
                 synchronized (got) { got.set(i, l); err[i] = e; }
             }, "nx-update-" + k);
             t[k].start();
@@ -214,7 +220,7 @@ final class Updater {
             for (int k = 0; k < n; k++) {
                 List<UpdateCheck.Release> l = got.get(k);
                 if (l == null) {
-                    String e = err[k] != null ? err[k] : "No network (" + src.get(k).name + " did not answer in time)";
+                    String e = err[k] != null ? err[k] : ctx.getString(R.string.updater_no_network_timeout, src.get(k).name);
                     Log.w(TAG, "release source " + src.get(k).name + " failed: " + e);
                     fails.append(fails.length() > 0 ? "; " : "").append(e);
                 }
@@ -223,7 +229,7 @@ final class Updater {
         }
         boolean any = false;
         for (List<UpdateCheck.Release> l : out) any |= l != null;
-        if (!any) throw new Failure(n == 0 ? "no release source" : fails.toString());
+        if (!any) throw n == 0 ? new Failure("no release source", R.string.updater_no_source) : new Failure(fails.toString());
         return out;
     }
 
@@ -243,7 +249,7 @@ final class Updater {
             UpdateCheck.Update u;
             try { u = UpdateCheck.pickAll(releases(app), cur); }
             catch (Throwable e) {   // silent: a log line only
-                Log.w(TAG, "update check failed: " + why(e, "the release sources"));
+                Log.w(TAG, "update check failed: " + why(app, e, "the release sources"));
                 return;
             }
             if (u == null) { Log.i(TAG, "up to date (" + version(app) + ")"); return; }
@@ -256,31 +262,31 @@ final class Updater {
     /** Settings › Updates › Check for updates: the release page when a newer release exists, else "You're up to date" */
     static void checkNow(Activity a) {
         if (!available(a)) {
-            msg(a, "Updates", "Only the release app checks for updates. A test app checks when update.txt in its files folder names repo= or url=.");   // Peanuts' own words on its screens (0.1.8)
+            msg(a, a.getString(R.string.home_section_updates), a.getString(R.string.updater_only_release_checks));
             return;
         }
         int[] cur = UpdateCheck.appVersion(version(a));
-        if (cur == null) { msg(a, "Updates", "This build's version (" + version(a) + ") is not a release version: nothing to compare."); return; }
+        if (cur == null) { msg(a, a.getString(R.string.home_section_updates), a.getString(R.string.updater_not_release_version, version(a))); return; }
         if (dev.peanuts.ui.UpdatePage.checkNow(a, peanuts(a))) return;
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage("Checking for updates…").setCancelable(false).create();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage(a.getString(R.string.updater_checking)).setCancelable(false).create();
         wait.show();
         Context app = a.getApplicationContext();
         new Thread(() -> {
             UpdateCheck.Update u = null; String err = null;
             try { u = UpdateCheck.pickAll(releases(app), cur); }
-            catch (Throwable e) { err = why(e, "the release sources"); Log.w(TAG, "update check failed: " + err); }
+            catch (Throwable e) { err = why(app, e, "the release sources"); Log.w(TAG, "update check failed: " + err); }
             final UpdateCheck.Update got = u; final String fail = err;
             UI.post(() -> {
                 if (gone(a)) return;
                 wait.dismiss();
-                if (fail != null) dev.peanuts.ui.Toasts.makeText(a, "Update check failed: " + fail, Toast.LENGTH_LONG).show();
-                else if (got == null) dev.peanuts.ui.Toasts.makeText(a, "You're up to date (v" + UpdateCheck.text(cur) + ")", Toast.LENGTH_LONG).show();
+                if (fail != null) dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.updater_check_failed, fail), Toast.LENGTH_LONG).show();
+                else if (got == null) dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.updater_up_to_date, UpdateCheck.text(cur)), Toast.LENGTH_LONG).show();
                 else popup(a, got);
             });
         }, "nx-update-check").start();
     }
 
-    private static void msg(Activity a, String title, String msg) { new dev.peanuts.ui.Sheet(a).setTitle(title).setMessage(msg).setPositiveButton("OK", null).show(); }
+    private static void msg(Activity a, String title, String msg) { new dev.peanuts.ui.Sheet(a).setTitle(title).setMessage(msg).setPositiveButton(a.getString(R.string.common_ok), null).show(); }
 
     /** The release page (ReleasePage): version, the release notes with their pictures, size; Later, Update */
     static void popup(Activity a, UpdateCheck.Update u) {
@@ -288,7 +294,7 @@ final class Updater {
         try { ReleasePage.show(a, u, version(a), () -> download(a, u)); }
         catch (Throwable e) {   // the page is shown at every start when a release is newer, so nothing in it may close the app (0.1.1 and 0.1.2 did, on Android 13: a NoSuchMethodError in the notes)
             Log.e(TAG, "the update page did not open for " + u.tag(), e);
-            try { dev.peanuts.ui.Toasts.makeText(a, "Version " + UpdateCheck.text(u.version) + " is available, but its page could not be shown. Get it from the project's releases page.", Toast.LENGTH_LONG).show(); }
+            try { dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.updater_page_not_shown, UpdateCheck.text(u.version)), Toast.LENGTH_LONG).show(); }
             catch (Throwable ignored) { }
         }
     }
@@ -413,26 +419,26 @@ final class Updater {
 
     private static void download(Activity a, UpdateCheck.Update u) {
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
-        TextView st = box.text("Starting…");
+        TextView st = box.text(a.getString(R.string.settings_mods_starting));
         ProgressBar bar = Ui.progress(a);
         bar.setMax(1000);
         box.under(bar);   // the bar under its state line
         final boolean[] cancel = {false};
-        AlertDialog d = Ui.sheet(a, "Downloading " + u.tag(), box).setCancelable(false).setNegativeButton("Cancel", (x, w) -> cancel[0] = true).show();
+        AlertDialog d = Ui.sheet(a, a.getString(R.string.updater_downloading, u.tag()), box).setCancelable(false).setNegativeButton(a.getString(R.string.common_cancel), (x, w) -> cancel[0] = true).show();
         Context app = a.getApplicationContext();
         new Thread(() -> {
             File f = null; String err = null;
             try { f = fetch(app, u, cancel, (n, total) -> UI.post(() -> {
                     bar.setProgress(total > 0 ? (int) (n * 1000 / total) : 0);
-                    st.setText(UpdateCheck.mb(n) + " of " + UpdateCheck.mb(total));
+                    st.setText(a.getString(R.string.updater_progress_of, UpdateCheck.mb(n), UpdateCheck.mb(total)));
                 })); }
-            catch (Throwable e) { err = why(e, u.release.source.name); Log.w(TAG, "download of " + u.apk.url + " failed: " + err); }
+            catch (Throwable e) { err = why(app, e, u.release.source.name); Log.w(TAG, "download of " + u.apk.url + " failed: " + err); }
             final File got = f; final String fail = err;
             UI.post(() -> {
                 if (d.isShowing()) d.dismiss();
                 if (cancel[0]) return;
                 if (gone(a)) return;
-                if (fail != null) { msg(a, "Update not installed", fail); return; }
+                if (fail != null) { msg(a, a.getString(R.string.updater_not_installed), fail); return; }
                 install(a, got);
             });
         }, "nx-update-download").start();
@@ -443,22 +449,22 @@ final class Updater {
     /** Downloads the APK into the cache and checks it: the size the API gives, and the SHA-256 of its digest when it has one. Only a checked file is returned */
     static File fetch(Context c, UpdateCheck.Update u, boolean[] cancel, Progress p) throws IOException {
         long size = u.apk.size;
-        if (size > MAX_APK) throw new Failure("the APK is larger than 1 GB");
+        if (size > MAX_APK) throw new Failure("the APK is larger than 1 GB", R.string.updater_apk_too_large);
         File d = dir(c);
-        if (!d.isDirectory() && !d.mkdirs()) throw new Failure("cannot make " + d);
+        if (!d.isDirectory() && !d.mkdirs()) throw new Failure("cannot make " + d, R.string.updater_cannot_make, d.toString());
         String name = "peanuts-native-" + u.tag().replaceAll("[^A-Za-z0-9._-]", "_");
         File part = new File(d, name + ".part"), apk = new File(d, name + ".apk");
         part.delete(); apk.delete();
         MessageDigest md;
-        try { md = MessageDigest.getInstance("SHA-256"); } catch (NoSuchAlgorithmException e) { throw new Failure("no SHA-256"); }
+        try { md = MessageDigest.getInstance("SHA-256"); } catch (NoSuchAlgorithmException e) { throw new Failure("no SHA-256", R.string.updater_no_sha256); }
         long n = 0;
-        if (!UpdateCheck.allowedAsset(u.apk.url, u.release.source)) throw new Failure("the download link is not on " + u.release.source.name + ": " + u.apk.url);   // UpdateCheck.apk checked it already
+        if (!UpdateCheck.allowedAsset(u.apk.url, u.release.source)) throw new Failure("the download link is not on " + u.release.source.name + ": " + u.apk.url, R.string.updater_link_not_on, u.release.source.name, u.apk.url);   // UpdateCheck.apk checked it already
         HttpsURLConnection conn = open(u.apk.url, "application/octet-stream", u.release.source.name, DL_CONNECT_MS, DL_READ_MS, false);   // the asset's own browser_download_url, as it is: the source counts the download; no cache-busting (the link is new per release, the file is checked below)
         try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(part)) {
             byte[] b = new byte[1 << 16]; int k; long shown = 0;
             while ((k = in.read(b)) > 0) {
-                if (cancel[0]) throw new Failure("cancelled");
-                if ((n += k) > MAX_APK || (size > 0 && n > size)) throw new Failure("the download is larger than the release says");
+                if (cancel[0]) throw new Failure("cancelled", R.string.updater_cancelled);
+                if ((n += k) > MAX_APK || (size > 0 && n > size)) throw new Failure("the download is larger than the release says", R.string.updater_larger_than_release);
                 out.write(b, 0, k);
                 md.update(b, 0, k);
                 if (n - shown >= (256 << 10)) { shown = n; p.at(n, size); }
@@ -466,14 +472,14 @@ final class Updater {
         } catch (IOException e) { part.delete(); throw e; }
         finally { conn.disconnect(); }
         p.at(n, size);
-        if (size > 0 && n != size) { part.delete(); throw new Failure("the download is incomplete (" + n + " of " + size + " bytes)"); }
+        if (size > 0 && n != size) { part.delete(); throw new Failure("the download is incomplete (" + n + " of " + size + " bytes)", R.string.updater_incomplete, n, size); }
         if (u.sha256 != null) {
             StringBuilder h = new StringBuilder();
             for (byte x : md.digest()) h.append(String.format(Locale.ROOT, "%02x", x));
-            if (!h.toString().equals(u.sha256)) { part.delete(); throw new Failure("the download's SHA-256 does not match the release (" + h + ")"); }
+            if (!h.toString().equals(u.sha256)) { part.delete(); throw new Failure("the download's SHA-256 does not match the release (" + h + ")", R.string.updater_sha_mismatch, h.toString()); }
             Log.i(TAG, u.apk.name + ": " + n + " bytes, SHA-256 matches");
         } else Log.i(TAG, u.apk.name + ": " + n + " bytes (the release gives no SHA-256)");
-        if (!part.renameTo(apk)) { part.delete(); throw new Failure("cannot rename the download"); }
+        if (!part.renameTo(apk)) { part.delete(); throw new Failure("cannot rename the download", R.string.updater_cannot_rename); }
         return apk;
     }
 
@@ -481,16 +487,16 @@ final class Updater {
     private static void install(Activity a, File apk) {
         if (!a.getPackageManager().canRequestPackageInstalls()) {
             pending = apk;
-            new dev.peanuts.ui.Sheet(a).setTitle("Allow installs")
-                    .setMessage("To install the update, allow Peanuts Native to install apps (\"Install unknown apps\"), then come back.")   // rebrand
-                    .setPositiveButton("Open settings", (d, w) -> a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))))
-                    .setNegativeButton("Cancel", (d, w) -> { pending = null; apk.delete(); })
+            new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.updater_allow_installs))
+                    .setMessage(a.getString(R.string.updater_allow_installs_text))
+                    .setPositiveButton(a.getString(R.string.settings_open_settings), (d, w) -> a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))))
+                    .setNegativeButton(a.getString(R.string.common_cancel), (d, w) -> { pending = null; apk.delete(); })
                     .setCancelable(false).show();
             return;
         }
         pending = null;
         try { commit(a, apk); }
-        catch (IOException | RuntimeException e) { Log.w(TAG, "install failed: " + e); msg(a, "Update not installed", why(e, "the installer")); }
+        catch (IOException | RuntimeException e) { Log.w(TAG, "install failed: " + e); msg(a, a.getString(R.string.updater_not_installed), why(a, e, "the installer")); }
     }
 
     /** MainActivity.onResume: back from "Install unknown apps" with a download waiting */
@@ -500,7 +506,7 @@ final class Updater {
         if (f == null) return;
         if (!f.isFile()) { pending = null; return; }
         if (a.getPackageManager().canRequestPackageInstalls()) install(a, f);
-        else { pending = null; f.delete(); dev.peanuts.ui.Toasts.makeText(a, "Installs from this app are not allowed: the update was not installed", Toast.LENGTH_LONG).show(); }
+        else { pending = null; f.delete(); dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.updater_installs_not_allowed), Toast.LENGTH_LONG).show(); }
     }
 
     private static void commit(Activity a, File apk) throws IOException {
@@ -557,7 +563,7 @@ final class Updater {
                 } else {
                     Log.w(TAG, "install failed: status " + st + (msg != null ? ": " + msg : ""));
                     if (st != PackageInstaller.STATUS_FAILURE_ABORTED && a != null && !gone(a))
-                        msg(a, "Update not installed", msg != null ? msg : "The installer answered status " + st + ".");
+                        msg(a, a.getString(R.string.updater_not_installed), msg != null ? msg : a.getString(R.string.updater_installer_status, st));
                 }
             }
         };

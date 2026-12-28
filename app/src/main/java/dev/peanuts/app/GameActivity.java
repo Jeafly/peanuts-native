@@ -525,7 +525,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         String chosen = SavePick.picked(k -> Prefs.folder(this, k), cardId, id);   // the user's pick (Folders…): used as it is, never migrated into or seeded (the launcher asked about copying)
         // the saves folder of Settings › Library, set but out of reach (no All files access, the folder gone, or this game's folder in it gone once it
         // played from there): never the app's older save, or a new empty one, in its place
-        if (testSave == null && chosen == null) { String why = AppStorage.saveFolderProblem(this, id); if (why != null) throw new IOException(why + " " + DefaultSaves.NOT_STARTED); }
+        if (testSave == null && chosen == null) { String why = AppStorage.saveFolderProblem(this, id); if (why != null) throw new IOException(why + " " + DefaultSaves.notStarted(this)); }
         File dir = testSave != null ? new File(testSave) : chosen != null ? new File(chosen) : defaultSave(game, id);
         // A picked save folder that is gone is never made again here: that would start a new empty save in its place (the launcher asks: the app's save, or pick it again)
         if (testSave == null && chosen != null && !dir.isDirectory()) throw new IOException(GameFile.saveGoneText(dir.getName()));
@@ -562,7 +562,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             // folder that is gone does: the app's private folder in its place would be another save, played without the player knowing
             String sf = dev.peanuts.PeanutsPrefs.saveDir(this);
             if (chosen == null && sf != null && !sf.isEmpty() && SaveStore.inside(dir, new File(sf)))
-                throw new IOException(getString(R.string.game_activity_save_folder_unusable, dir, e.getMessage(), DefaultSaves.NOT_STARTED));
+                throw new IOException(getString(R.string.game_activity_save_folder_unusable, dir, e.getMessage(), DefaultSaves.notStarted(this)));
             saveNote = "save folder " + dir + " unusable (" + e.getMessage() + "), using the app's private folder";
             saveHow = isEmpty(priv) ? "new" : "existing";
             return mkdirs(this, priv);

@@ -144,6 +144,30 @@ class UpdateBadges(unittest.TestCase):
         self.assertIn('Update available, rebuild', kits)
         self.assertIn('Requires app version', kits)
 
+    def test_impact_callers_use_localized_display_variants(self):
+        # Every pnkImpact caller in these files is pure display (chip text,
+        # contentDescription, tile line, dialog message, cover/card state and
+        # update lines that only reach setText); none feeds an English
+        # comparison, so all take the Context display variant and the
+        # canonical no-Context forms stay unused here as logic/state words.
+        page = read_ui('GamePage.java')
+        self.assertIn('KitsUi.pnkImpactBadge(t.getContext(), entry)', page)
+        self.assertIn('t.setContentDescription(KitsUi.pnkImpactDetail(t.getContext(), entry))', page)
+        self.assertIn('b.setContentDescription(KitsUi.pnkImpactDetail(a, entry))', page)
+
+        sheet = read_ui('GameSheet.java')
+        self.assertIn('return KitsUi.pnkImpactBadge(a, fe);', sheet)
+        self.assertIn('p.line = KitsUi.pnkImpactDetail(a, fe);', sheet)
+
+        lib = read_ui('Library.java')
+        self.assertEqual(lib.count('KitsUi.pnkImpactBadge(a, pnkUpdate)'), 2)
+        self.assertIn('.setMessage(KitsUi.pnkImpactDetail(a, fe))', lib)
+        self.assertIn('k.update = KitsUi.pnkImpactBadge(a, fe);', lib)
+        self.assertIn('k.state = KitsUi.pnkImpactBadge(a, fe);', lib)
+
+        for src in (page, sheet, lib):
+            self.assertNotRegex(src, r'pnkImpact(?:Badge|Detail)\((?:entry|fe|pnkUpdate)\)')
+
     def test_game_page_game_sheet_and_library_never_block_ui_thread(self):
         page = read_ui('GamePage.java')
         self.assertIn('KitsUi.cachedEntry(f.titleId)', page)

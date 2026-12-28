@@ -79,6 +79,48 @@ packer/android/build.sh <work dir>                                   # once (and
 cd app && ./gradlew -PnxPackStage=<work dir>/stage apk         # → app/out/nxnative-android.apk
 ```
 
+**The Simplified Chinese build** (this fork's app, beside the official one) is always built with the same parameters, locally and in CI:
+
+```sh
+cd app && ./gradlew -PnxPackStage=<work dir>/stage -PnxApp=peanuts -PnxAppId=zh apk
+```
+
+`-PnxApp=peanuts` builds the Peanuts app and `-PnxAppId=zh` gives it the coexisting package `dev.nxnative.android.zh` (its own data, installs beside `dev.nxnative.android.peanuts`); the launcher label is "Peanuts Native 中文版" on a zh-CN device and "Peanuts Native ZH" otherwise (`app/build.gradle`'s `nxLabel`, `values-b+zh+CN`'s `app_name`). Its in-app update check asks Jeafly/peanuts-native's Releases (`Updater.PEANUTS_REPO`).
+
+## 中文版自动构建（zh-build）
+
+`.github/workflows/zh-build.yml` 每天 UTC 19:00（北京时间次日 03:00）检查上游
+`igawa6/peanuts-native` 的 `main` 分支：
+
+- 上游有新提交、或当前上游提交还没有对应 Release 时，自动合并到 `zh_ch`，
+  跑字符串校验与全量测试，构建签名 APK 并发布 Release
+  （tag 为 `zh-<上游短 SHA>`，资产为 `peanuts-native-zh-<版本>.apk`，
+  版本号读仓库根 `VERSION` 文件）。
+- 合并冲突、校验/测试/构建/签名任一失败都会停住：`zh_ch` 远端不会被推送，
+  也不会发布未签名或 debug 签名的包，需要人工处理后再跑。
+- 构建固定参数 `-PnxApp=peanuts -PnxAppId=zh -PnxRelease=true`，
+  包名 `dev.nxnative.android.zh`，与官方版本共存。
+
+注意：GitHub 的定时任务只在**默认分支**上触发，仓库默认分支需设为 `zh_ch`。
+
+### 需要配置的 Secrets
+
+在仓库 Settings → Secrets and variables → Actions 里配置（仓库所有者操作，
+密钥内容不要提交到仓库）：
+
+| Secret | 内容 |
+| --- | --- |
+| `KEYSTORE_BASE64` | keystore 文件的 base64 |
+| `KEYSTORE_PASSWORD` | keystore 密码（现有签名配置要求 store 与 key 共用同一密码） |
+| `KEY_ALIAS` | key 别名 |
+
+Secrets 缺失时流水线会明确失败，不会发未签名包。
+
+### 手动触发
+
+Actions 页面选 `zh-build` → Run workflow。勾选 `force_build` 可在上游无新提交时
+强制重新构建并覆盖同一 tag 的 APK 资产。
+
 Every APK carries the packer that prepares a game on the phone (ONDEVICE.md, In the APK): CPython 3.14 and the repository's tools, the translator and SPIRV-Tools; `-PnxPackStage` (or `NX_PACK_STAGE` in the environment) names the stage `packer/android/build.sh` makes, and Gradle stops and says what to run without it. `-PnxPackEngine=fake` builds a simulated packer instead, for work on the screens (its packs are placeholders that never start). Size (2026-11-03): 23.8 MB, of which the packer is 20.9 MB (`libpython3.14.so` 5.8, `python.zip` 6.0, `libdmsh_xlate.so` 4.2, SPIRV-Tools 2.75, `tools.zip` 2.1, `libnxpack.so` 0.01, all stored); without it the APK was 2.8 MB.
 
 **Games in the APK.** The Peanuts app (`-PnxApp=peanuts`, where `-PnxGenericHost` is on by default) builds one generic `libnxhost.so` that reads each game's `<title ID>.profile.bin` at run time (`nxhost_add_generic` in `app/host/CMakeLists.txt`); the rest of this paragraph is the per-game build. There the host has its game profile compiled in (`game_profile.h`, as `engine/host/Makefile`'s `GAME`), so the APK carries one host per game: `-PnxGames=<title ID>,<title ID>,…` (default `nxGames` in `gradle.properties`: every game supported on Android, the profiles whose `readiness.tsv` has a `status` row, so a build made without `-PnxGames` never lacks one, `packer/tests/test_android_games.py`; the first, `040074A01BF12000`, Donkey Kong Bananza, is the default game) builds `libnxhost_<title ID>.so` and its JNI shim `libnxlaunch_<title ID>.so` for each (`app/src/main/cpp/CMakeLists.txt`, `nxhost_add` in `app/host/CMakeLists.txt`), puts each profile in the packer's `tools.zip`, and hands the launcher each game's name, builds, shader count and shader inputs digest (`BuildConfig.NX_PROFILES`, read by `Profile.java`). The game's process loads only its own pair (`Native.load`); the self-test loads the first game's. Each game added compiles the host once more (about the same time again). A game whose profile is not in the APK is refused with one sentence (`Profile.missing`: "This app version does not include <game> (<title ID>). Install a build that includes it."), when it is added, prepared, resumed or started, and its card offers no Prepare, Retry or Play (a Prepare job an APK with the profile left behind is refused by the service too: ONDEVICE.md); nothing crashes. A provisional profile made by the NSP script on the Mac (`DM_GAMES_DIR`) is not in `games`, so an APK cannot be built with it yet. `-PnxApp=<suffix>` makes it another test app, `dev.nxnative.android.<suffix>` (label `Banana Native <suffix>`, or `-PnxLabel=`), into `out/nxnative-android-<suffix>.apk`: a game in bring-up (`-PnxGames=0400C3F00006E000 -PnxApp=mkw`) installs beside the test app without replacing it. Its env.txt, logs, saves and packs are in `/sdcard/Android/data/dev.nxnative.android.<suffix>/files/`; `-PnxPlay=true` builds the play app (`dev.nxnative.android.play`). The APK is signed with the debug key, debuggable, minSdk 33, arm64-v8a only, and its native libraries are stored uncompressed and aligned for 16 KB pages. Gradle needs `app/local.properties` with `sdk.dir=` (Android Studio writes it) and NDK 28.2.13676358. It also needs Rust with its `aarch64-linux-android` target: the APK carries the Rust library `libpeanuts_pack.so` ([rust.md](../peanuts-docs/development/rust.md)).

@@ -64,6 +64,24 @@ class Wiring(unittest.TestCase):
         self.assertLess(body.index('Install.check(app, apk)'), body.index('Install.commit('))
         self.assertIn('if (resumed && !gone(a)) Updates.ask(a); else waiting = true;', up, 'the question waits for the app to be in front')
 
+    def test_zh_build_identity_and_update_source(self):
+        """The Simplified Chinese build (-PnxApp=peanuts -PnxAppId=zh): coexisting package, its own launcher
+        label in both languages, and updates from Jeafly/peanuts-native's Releases, never upstream's"""
+        u = read(self.UPDATER)
+        self.assertIn('static final String PEANUTS_REPO = "Jeafly/peanuts-native";', u)
+        self.assertIn('static final String REPO = "Jeafly/peanuts-native";', read(APP / 'main/java/dev/peanuts/app/UpdateCheck.java'))
+        self.assertNotIn('igawa6/peanuts-native', u)
+        self.assertIn('BuildConfig.APPLICATION_ID.equals("dev.nxnative.android.zh")', u, 'the zh package checks its own releases')
+        gradle = read(REPO / 'app/build.gradle')
+        self.assertIn("nxAppId == 'zh' ? 'Peanuts Native ZH'", gradle)
+        self.assertIn('-PnxApp=peanuts -PnxAppId=zh', read(REPO / 'app/README.md'))
+        en = read(APP / 'main/res/values/strings.xml')
+        zh = read(APP / 'main/res/values-b+zh+CN/strings.xml')
+        self.assertIn('<string name="app_name">Peanuts Native ZH</string>', en)
+        self.assertIn('<string name="app_name">Peanuts Native 中文版</string>', zh)
+        self.assertIn('<string name="home_app_name">Peanuts Native</string>', en, 'in-app brand mentions stay as they are')
+        self.assertIn('<string name="home_app_name">Peanuts Native</string>', zh)
+
     def test_every_next_step_has_its_button(self):
         p, page = read(UPDATE / 'Problem.java'), read(self.UI / 'UpdatePage.java')
         for step in ('AGAIN', 'PAGE', 'STORAGE', 'ANYWAY'):

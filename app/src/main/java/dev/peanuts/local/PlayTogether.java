@@ -161,7 +161,7 @@ public final class PlayTogether {
             PUi.add(code, PUi.small(a, LocalTextUi.get(a, p.wide ? LocalText.CODE_LINE_WIDE : LocalText.CODE_LINE)), 8);
             PUi.add(code, PUi.small(a, LocalTextUi.get(a, LocalText.address(at.host()))), 6);
         } else {
-            code.addView(PUi.body(a, LocalStart.NO_WIFI));
+            code.addView(PUi.body(a, LocalTextUi.get(a, LocalStart.NO_WIFI)));
         }
         p.main.addView(code, PUi.fill());
         View change = p.wide ? null : link(a, LocalTextUi.get(a, LocalText.CHANGE), v -> rename.run());   // T4 has X Rename instead
@@ -262,7 +262,7 @@ public final class PlayTogether {
         PUi.add(code, PUi.small(a, LocalTextUi.get(a, LocalText.CODE_HINT)), 10);
         Runnable go = () -> {
             String why = RoomCode.joinError(field.getText().toString());
-            error.setText(why == null ? "" : why);
+            error.setText(why == null ? "" : LocalTextUi.get(a, why));
             error.setVisibility(why == null ? View.GONE : View.VISIBLE);
             if (why != null) { Feel.refused(a); field.requestFocus(); return; }
             RoomCode.Endpoint to = RoomCode.join(field.getText().toString());

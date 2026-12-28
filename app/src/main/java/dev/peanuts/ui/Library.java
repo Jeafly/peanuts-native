@@ -2396,13 +2396,13 @@ public final class Library {
             k.state = a.getString(R.string.library_kit_available);
             k.stateColor = R.color.pn_accent;
         } else if (feedNewerApp) {
-            String badge = KitsUi.pnkImpactBadge(pnkUpdate);
+            String badge = KitsUi.pnkImpactBadge(a, pnkUpdate);
             if (badge != null) k.state = badge;
         }
         if (k.kitFix && kitChanged(r)) { k.state = a.getString(R.string.library_build_needed_kit_changed); k.stateColor = R.color.pn_accent; }
         else if (k.kitFix) k.state = PUi.joined(k.state, a.getString(R.string.library_a_fix_is_ready));
         else if (pnkUpdate != null && !feedFresh && !feedNewerApp) {
-            String badge = KitsUi.pnkImpactBadge(pnkUpdate);
+            String badge = KitsUi.pnkImpactBadge(a, pnkUpdate);
             if (badge != null) k.state = PUi.joined(k.state, badge);
         }
         // an unsigned build kit (Settings › App › Build kits): the cover says so, or that its pack needs a signed kit now that they are off
@@ -3481,7 +3481,7 @@ public final class Library {
     private void askPnkInstall(Row r, dev.peanuts.build.PnkFeedClient.FeedEntry fe) {
         new Sheet(a)
                 .setTitle(a.getString(R.string.library_kit_available_for, r.name()))
-                .setMessage(KitsUi.pnkImpactDetail(fe))
+                .setMessage(KitsUi.pnkImpactDetail(a, fe))
                 .setPositiveButton(R.string.library_get_kit, (x, w) -> KitsUi.downloadPnkUpdate(a, fe, this::kits))
                 .setNegativeButton(R.string.library_details, (x, w) -> { if (r.game != null) toPage(r, null); else sheet(r.title); })
                 .show();
@@ -3638,7 +3638,7 @@ public final class Library {
             } else if (r.id() != null) {
                 dev.peanuts.build.PnkFeedClient.FeedEntry fe = pnkUpdates.get(r.id().toUpperCase(java.util.Locale.ROOT));
                 if (fe != null) {
-                    k.update = KitsUi.pnkImpactBadge(fe);
+                    k.update = KitsUi.pnkImpactBadge(a, fe);
                     if (KitsUi.pnkCanDownload(fe) && fe.hasUpdate) { k.primaryLabel = a.getString(R.string.library_update_kit); k.primaryIcon = R.drawable.ic_build; }
                 }
             }
@@ -3659,7 +3659,7 @@ public final class Library {
                 k.primaryIcon = R.drawable.ic_build;
             } else if (fe != null && !fe.compatible) {
                 k.kind = BottomScreen.Card.K_NO_PROFILE;
-                k.state = KitsUi.pnkImpactBadge(fe);
+                k.state = KitsUi.pnkImpactBadge(a, fe);
             } else {
                 k.kind = BottomScreen.Card.K_NO_PROFILE;
                 k.state = a.getString(R.string.not_supported_yet);

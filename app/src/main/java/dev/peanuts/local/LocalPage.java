@@ -171,7 +171,7 @@ public final class LocalPage {
     }
 
     /** The page's Back button (B): closes it as going back does */
-    public PUi.Action backButton(LinearLayout into) { return button(into, "B", "Back", PUi.Kind.TONAL, Feel.button(v -> d.cancel())); }
+    public PUi.Action backButton(LinearLayout into) { return button(into, "B", LocalTextUi.get(a, LocalText.BACK), PUi.Kind.TONAL, Feel.button(v -> d.cancel())); }
 
     /** A key's face on an action, in the colours the bottom screen gives a card's buttons; nothing without a controller */
     private void face(PUi.Action b, String key) {
@@ -237,8 +237,9 @@ public final class LocalPage {
     /** P6's card: what stands in the way and what to do; Try again (A) when again is given and the reason allows it, Back (B) */
     static void explain(Activity a, LocalText.Why w, Runnable again) {
         if (w == null) return;
-        AlertDialog.Builder b = new dev.peanuts.ui.Sheet(a).setTitle(w.title).setMessage(w.text).setNegativeButton(LocalText.BACK, null);
-        if (w.again && again != null) b.setPositiveButton(LocalText.TRY_AGAIN, Feel.confirm((x, k) -> again.run()));
+        AlertDialog.Builder b = new dev.peanuts.ui.Sheet(a).setTitle(LocalTextUi.get(a, w.title)).setMessage(LocalTextUi.get(a, w.text))
+                .setNegativeButton(LocalTextUi.get(a, LocalText.BACK), null);
+        if (w.again && again != null) b.setPositiveButton(LocalTextUi.get(a, LocalText.TRY_AGAIN), Feel.confirm((x, k) -> again.run()));
         AlertDialog d = b.create();
         Feel.dialog(d);
         keys(d);
