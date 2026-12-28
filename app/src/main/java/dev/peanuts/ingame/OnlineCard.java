@@ -1,5 +1,7 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.app.R;
+import dev.peanuts.online.NextendoTextUi;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -72,11 +74,11 @@ public final class OnlineCard {
             top.addView(pill(c, said, good ? Look.YELLOW : Look.CHIP, good ? Look.ON_YELLOW : bad ? Look.BAD : Look.QUIET));
             card.addView(top);
             String cc = Nextendo.country(c, uid);
-            line(card, c, NextendoText.cardAccount(Nextendo.username(c, uid)), Look.TEXT, 6);
-            line(card, c, NextendoText.cardFlag(cc == null ? null : new java.util.Locale.Builder().setRegion(cc).build().getDisplayCountry()), Look.TAN, 2);
+            line(card, c, NextendoTextUi.cardAccount(c, Nextendo.username(c, uid)), Look.TEXT, 6);
+            line(card, c, NextendoTextUi.cardFlag(c, cc == null ? null : new java.util.Locale.Builder().setRegion(cc).build().getDisplayCountry()), Look.TAN, 2);
             line(card, c, line, bad ? Look.BAD : Look.TAN, 6);
             card.setFocusable(true);
-            card.setContentDescription(NextendoText.CARD_ON + ". " + said + ". " + NextendoText.cardAccount(Nextendo.username(c, uid)) + ". " + line);
+            card.setContentDescription(NextendoTextUi.sentence(c, NextendoTextUi.sentence(c, NextendoTextUi.get(c, NextendoText.CARD_ON), said), NextendoTextUi.sentence(c, NextendoTextUi.cardAccount(c, Nextendo.username(c, uid)), line)));
             return card;
         }
         NextendoText.Say say = say(c, run, uid);
@@ -91,14 +93,14 @@ public final class OnlineCard {
             restart.setPadding(Look.dp(c, 14), Look.dp(c, 8), Look.dp(c, 14), Look.dp(c, 8));
             restart.setFocusable(true);
             restart.setClickable(true);
-            restart.setContentDescription(NextendoText.RESTART + ". " + NextendoText.RESTART_LINE);
+            restart.setContentDescription(NextendoTextUi.sentence(c, NextendoTextUi.get(c, NextendoText.RESTART), NextendoTextUi.restartLine(c)));
             restart.setOnClickListener(v -> dev.peanuts.app.CheatsBridge.restart((Activity) c));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Look.dp(c, 8);
             card.addView(restart, lp);
         } else {
             card.setFocusable(true);
-            card.setContentDescription(NextendoText.CARD_OFF + ". " + say.sentence);
+            card.setContentDescription(NextendoTextUi.sentence(c, NextendoTextUi.get(c, NextendoText.CARD_OFF), say.sentence));
         }
         return card;
     }

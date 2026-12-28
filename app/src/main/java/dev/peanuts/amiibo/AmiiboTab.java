@@ -1,5 +1,7 @@
 package dev.peanuts.amiibo;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.graphics.Outline;
 import android.graphics.Typeface;
@@ -78,7 +80,7 @@ public final class AmiiboTab {
 
         EditText search = new EditText(a);
         search.setSingleLine(true);
-        search.setHint("Search all amiibo");
+        search.setHint(a.getString(R.string.amiibo_search));
         search.setText(query);
         search.setTextSize(15);
         search.setTextColor(Look.TEXT);
@@ -248,7 +250,7 @@ public final class AmiiboTab {
             FrameLayout t = tile(a, x.id, 0, true);
             t.setFocusable(true);
             t.setClickable(true);
-            t.setContentDescription(x.title() + (o != null ? ", yours" : ""));
+            t.setContentDescription(x.title() + (o != null ? a.getString(R.string.amiibo_yours_suffix) : ""));
             t.setOnClickListener(v -> pick(a, o, x));
             cell.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView n = text(a, x.title(), 11.5f, Look.QUIET, false);
@@ -274,7 +276,7 @@ public final class AmiiboTab {
         if (own == null) return;
         dev.peanuts.ui.MenuFeel.select(a.getWindow().getDecorView().findFocus());
         if (AmiiboWatch.status().searching()) AmiiboWatch.place(own);
-        else if (!AmiiboWatch.placeAhead(own)) android.widget.Toast.makeText(a, "This game's build has no amiibo stand yet.", android.widget.Toast.LENGTH_LONG).show();
+        else if (!AmiiboWatch.placeAhead(own)) android.widget.Toast.makeText(a, a.getString(R.string.amiibo_no_stand_yet), android.widget.Toast.LENGTH_LONG).show();
     }
 
     // ---- views in the panel's look ----

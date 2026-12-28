@@ -1,5 +1,6 @@
 package dev.peanuts.online;
 
+import dev.peanuts.online.NextendoTextUi;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -102,7 +103,50 @@ public final class OnlineArea {
         if (again != null) readFiles(a, titleId, again);
         NextendoText.Say say = say(a, titleId);
         // the first read still runs: the version is not known yet, so the tile waits for it (again lays it anew) instead of asking for a build it may not need
-        return again != null && read.get(titleId) == null && say.way == NextendoText.Way.BUILD ? NextendoText.READING_VERSION : say.tile;
+        return again != null && read.get(titleId) == null && say.way == NextendoText.Way.BUILD ? NextendoTextUi.get(a, NextendoText.READING_VERSION) : localizedSay(a, titleId).tile;
+    }
+
+    /** Display-boundary wrapper: keeps NextendoText.say pure Java for its JVM tests. */
+    private static NextendoText.Say localizedSay(Context c, String titleId) {
+        return localizedSay(c, say(c, titleId));
+    }
+
+    private static NextendoText.Say localizedSay(Context c, NextendoText.Say s) {
+        String tile = s.tile.equals(NextendoText.SAY_OFF_TILE) ? c.getString(R.string.online_off)
+                : s.tile.equals(NextendoText.SIGN_IN_AGAIN) ? NextendoTextUi.get(c, NextendoText.SIGN_IN_AGAIN)
+                : s.tile.startsWith(NextendoText.SAY_NEEDS_VERSION) ? c.getString(R.string.online_say_needs_version, s.tile.substring(NextendoText.SAY_NEEDS_VERSION.length()))
+                : NextendoTextUi.get(c, s.tile);
+        if (tile.equals("Online on another device")) tile = c.getString(R.string.online_say_elsewhere_title);
+        String line = s.sentence;
+        if (line.equals(NextendoText.SAY_OFF_LINE)) line = c.getString(R.string.online_say_off_line);
+        else if (line.equals(NextendoText.NO_APPLICATION)) line = c.getString(R.string.online_no_application);
+        else if (line.equals(NextendoText.SAY_NEEDS_OTHER_LINE)) line = c.getString(R.string.online_say_needs_other_line);
+        else if (line.equals(NextendoText.SAY_IMPORT_UPDATE)) line = c.getString(R.string.online_say_import_update);
+        else if (line.equals(NextendoText.SAY_BUILD_LINE)) line = c.getString(R.string.online_say_build_line);
+        else if (line.equals(NextendoText.SAY_NOT_OFFERED_LINE)) line = c.getString(R.string.online_say_not_offered_line);
+        else if (line.equals(NextendoText.SAY_CATALOG_LINE)) line = c.getString(R.string.online_say_catalog_line);
+        else if (line.equals(NextendoText.SAY_EMAIL_LINE)) line = c.getString(R.string.online_say_email_line);
+        else if (line.equals(NextendoText.SAY_DISCORD_LINE)) line = c.getString(R.string.online_say_discord_line);
+        else if (line.equals(NextendoText.SAY_MODS_LINE)) line = c.getString(R.string.online_say_mods_line);
+        else if (line.startsWith(NextendoText.SAY_MODS_LINE)) line = c.getString(R.string.online_say_mods_line)
+                + (line.contains(NextendoText.SAY_MODS_ONE) ? c.getString(R.string.online_say_mods_one)
+                   : c.getString(R.string.online_say_mods_many, line.substring(line.indexOf(NextendoText.SAY_MODS_LINE) + NextendoText.SAY_MODS_LINE.length()).trim().replace(" are on.", "")));
+        else if (line.equals(NextendoText.SAY_READY_TITLE) || line.equals(NextendoText.SAY_READY_TITLE + NextendoText.SAY_READY_DOT)) line = c.getString(R.string.online_say_ready_title) + c.getString(R.string.online_say_ready_dot);
+        else if (line.startsWith(NextendoText.SAY_READY_TITLE + NextendoText.SAY_READY_LINE)) line = c.getString(R.string.online_say_ready_title)
+                + c.getString(R.string.online_say_ready_line, line.substring((NextendoText.SAY_READY_TITLE + NextendoText.SAY_READY_LINE).length()).replace(NextendoText.SAY_READY_DOT, ""))
+                + c.getString(R.string.online_say_ready_dot);
+        else if (line.startsWith(NextendoText.SAY_EXPIRED_LINE)) line = c.getString(R.string.online_say_expired_line, line.substring(0, line.indexOf(NextendoText.SAY_EXPIRED_LINE)));
+        else if (line.startsWith(NextendoText.NO_ACCOUNT)) line = c.getString(R.string.online_no_account, line.substring(0, line.indexOf(NextendoText.NO_ACCOUNT)));
+        else if (line.startsWith(NextendoText.SAY_SUSPENDED_LINE)) line = c.getString(R.string.online_say_suspended_line, line.substring(NextendoText.SAY_SUSPENDED_LINE.length(), line.indexOf("'s account.")));
+        else if (line.startsWith(NextendoText.SAY_CLOSED_LINE)) line = c.getString(R.string.online_say_closed_line, line.substring(0, line.indexOf(NextendoText.SAY_CLOSED_LINE)));
+        else if (line.startsWith("Nextendo doesn't know ")) line = c.getString(R.string.online_say_unknown_line, line.substring("Nextendo doesn't know ".length(), line.indexOf(NextendoText.SAY_UNKNOWN_LINE)));
+        else if (line.startsWith("Online on another device")) line = c.getString(R.string.online_say_elsewhere_line, line.substring(0, line.indexOf("'s Nextendo account")));
+        else if (line.startsWith("Nextendo holds ")) line = c.getString(R.string.online_say_refused_line, line.substring("Nextendo holds ".length(), line.indexOf(NextendoText.SAY_REFUSED_LINE)));
+        else if (line.startsWith(NextendoText.SAY_PASS_LINE)) line = c.getString(R.string.online_say_pass_line, line.substring(0, line.indexOf(NextendoText.SAY_PASS_LINE)));
+        else if (line.equals(NextendoText.SAY_BLOCKED_LINE)) line = NextendoTextUi.get(c, NextendoText.SAY_BLOCKED_LINE);
+        else if (line.contains(NextendoText.SAY_BLOCKED_LINE)) line = NextendoTextUi.blockedLine(c, line.substring(0, line.indexOf(NextendoText.SAY_BLOCKED_LINE)).replace("'s Nextendo account blocked Peanuts. ", ""));
+        String action = s.action == null ? null : NextendoTextUi.get(c, s.action);
+        return new NextendoText.Say(tile, line, s.way, action);
     }
 
     // ---- The area ----
@@ -118,12 +162,12 @@ public final class OnlineArea {
 
         LinearLayout top = PUi.row(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(PUi.chip(a, Nextendo.tested(titleId) ? NextendoText.TESTED : NextendoText.NOT_TESTED), PUi.wrap());
-        TextView intro = PUi.small(a, NextendoText.intro(name));
+        top.addView(PUi.chip(a, a.getString(Nextendo.tested(titleId) ? R.string.online_tested : R.string.online_not_tested_yet)), PUi.wrap());
+        TextView intro = PUi.small(a, a.getString(R.string.online_intro, name));
         intro.setPadding(PUi.dp(a, 10), 0, 0, 0);
         top.addView(intro, PUi.weight());
         PUi.add(body, top, 4);
-        PUi.add(body, PUi.section(a, NextendoText.SECTION), 18);   // Peanuts Online's section for Nextendo (SPEC 3.4); online rooms add theirs
+        PUi.add(body, PUi.section(a, NextendoTextUi.get(a, NextendoText.SECTION)), 18);   // Peanuts Online's section for Nextendo (SPEC 3.4); online rooms add theirs
 
         // the state: one sentence and its way out (a ring while the files are read)
         LinearLayout state = PUi.card(a);
@@ -133,32 +177,32 @@ public final class OnlineArea {
             ring.setIndeterminate(true);
             state.addView(ring, PUi.wrap());
         } else {
-            NextendoText.Say say = say(a, titleId);
+            NextendoText.Say say = localizedSay(a, titleId);
             TextView line = PUi.body(a, say.sentence);
             state.addView(line);
             Button out = say.action == null ? null : PUi.button(a, say.action, PUi.Kind.PRIMARY, Feel.button(v -> wayOut(a, uid, say.way, titleId, again, openArea)));
-            if (out != null) { out.setContentDescription(say.sentence + " " + say.action); PUi.add(state, out, 10); }
+            if (out != null) { out.setContentDescription(NextendoTextUi.saySentence(a, say.sentence, say.action)); PUi.add(state, out, 10); }
             else { state.setFocusable(true); state.setContentDescription(say.sentence); }
         }
         PUi.add(body, state, 6);
 
         // the switch
         LinearLayout card = PUi.listCard(a);
-        PUi.Setting sw = new PUi.Setting(a, "", NextendoText.SWITCH, null).value(NextendoText.SWITCH_LINE);
+        PUi.Setting sw = new PUi.Setting(a, "", NextendoTextUi.get(a, NextendoText.SWITCH), null).value(NextendoTextUi.get(a, NextendoText.SWITCH_LINE));
         sw.toggle(a, on(a, titleId), (b, checked) -> { on(a, titleId, checked); Log.i(TAG, "Online play " + (checked ? "on" : "off") + " for " + titleId); again.run(); });
         sw.view.setOnClickListener(Feel.row(v -> sw.toggle.toggle()));
         dev.peanuts.users.UserFace.rowIcon(a, sw.view, "globe");
-        sw.view.setContentDescription(NextendoText.SWITCH + ". " + NextendoText.SWITCH_LINE);
+        sw.view.setContentDescription(NextendoTextUi.sentence(a, NextendoTextUi.get(a, NextendoText.SWITCH), NextendoTextUi.get(a, NextendoText.SWITCH_LINE)));
         card.addView(sw.view);
 
         // who plays
         String account = Nextendo.username(a, uid);
         boolean signed = Nextendo.signedIn(a, uid);
-        PUi.Setting who = new PUi.Setting(a, "", NextendoText.playingAs(user), signed ? null : Feel.row(v -> connect(a, uid, again)))
-                .value(signed ? NextendoText.playingLine(account == null || account.isEmpty() ? "connected" : account) : NextendoText.noAccount(user));
+        PUi.Setting who = new PUi.Setting(a, "", NextendoTextUi.playingAs(a, user), signed ? null : Feel.row(v -> connect(a, uid, again)))
+                .value(signed ? NextendoTextUi.nextendoAccount(a, account) : NextendoTextUi.noAccount(a, user));
         dev.peanuts.users.UserFace.rowIcon(a, who.view, "user");
         if (!signed && Nextendo.configured()) {
-            Button c = PUi.button(a, NextendoText.CONNECT, PUi.Kind.TONAL, Feel.button(v -> connect(a, uid, again)));
+            Button c = PUi.button(a, NextendoTextUi.get(a, NextendoText.CONNECT), PUi.Kind.TONAL, Feel.button(v -> connect(a, uid, again)));
             LinearLayout.LayoutParams lp = PUi.wrap();
             lp.setMarginStart(PUi.dp(a, 8));
             who.view.addView(c, lp);

@@ -8,6 +8,71 @@ package dev.peanuts.online;
 public final class NextendoText {
     private NextendoText() {}
 
+    // ---- Display-boundary keys: NextendoTextUi maps these canonical English strings to string resources ----
+    public static final String
+        CONNECTED_DEFAULT = "Nextendo, connected", CONNECTED_PREFIX = "Nextendo, ",
+        CONNECTED_NOTE = " is connected to Nextendo", CONNECTED_NOTE_AS = " as ", CONNECTED_NOTE_DOT = ".",
+        ON_NEXTENDO_LINE = " on Nextendo", FLAG_TITLE = "Your flag in games: ", PHONE_FLAG = "The phone's own (",
+        PLAYED_HOURS = " hours", PLAYED_ONE_HOUR = "1 hour", PLAYED_UNDER_HOUR = "Under an hour",
+        PLAYED_LAST = ", last played ", LAST_TODAY = "today", LAST_YESTERDAY = "yesterday",
+        LAST_DAYS_AGO = " days ago", LAST_ON = "on ", FAIL_TITLE = " isn't connected yet",
+        CONN_WAITING_PILL = "Not connected yet", CONN_CONNECTED_PILL = "Connected",
+        CONN_PLAYING_PILL = "Playing online", CONN_NO_ANSWER_PILL = "No answer",
+        CONN_WAITING_LINE = "Pick Online in the game's menu to connect.",
+        CONN_CONNECTED_LINE = "Connected to Nextendo Network.",
+        CONN_PLAYING_LINE = "Playing online on Nextendo Network.",
+        CONN_NO_ANSWER_LINE = "Nextendo didn't answer. Check the internet connection, then try again in the game.",
+        REACH_NO_NETWORK_PILL = "No internet connection", REACH_NO_ANSWER_PILL = "Nextendo isn't reachable",
+        REACH_NO_NETWORK_LINE = "Online play needs an internet connection. Playing offline works.",
+        REACH_NO_ANSWER_LINE = "Nextendo isn't reachable right now. Playing offline works.",
+        ASK_TITLE = "Play online as ", ASK_TEXT = "Connect ",
+        DISCONNECT_TITLE = "Disconnect ", DISCONNECT_TEXT_SINGLE = "The sign-in is removed from this device and ended at Nextendo. ",
+        DISCONNECT_TEXT_SHARED = "The sign-in is removed from this device. Another user here plays with the same Nextendo account, so it stays signed in at Nextendo. ",
+        SEND_TITLE = "Send a friend request to ", ACCEPT_TITLE = "Accept ", DECLINE_TITLE = "Decline ",
+        UNBLOCK_TITLE = "Unblock ", FAVORITE_TITLE_ON = "Make ", FAVORITE_TITLE_OFF = "Remove ",
+        REMOVE_TITLE = "Remove ", REMOVE_TEXT = " is no longer your friend on Nextendo, in every game. Either of you can send a new request later.",
+        BLOCK_TITLE = "Block ", BLOCK_TEXT = "Blocking ends your friendship with ", YOUR_CODE = "Your friend code: ",
+        PLAYING = "Playing", PLAYING_GAME = "Playing ", NO_ACCOUNT = " has no online account.",
+        VERSION_REQUIRED = "Nextendo plays version ", VERSION_SAME = "Yours is the same.", VERSION_YOURS = "Yours is ",
+        INTRO = "'s online mode plays on Nextendo Network, with players worldwide.",
+        FLAG_HELP = "Shown next to ", PROFILE_FLAG_TITLE = "Show ", PROFILE_FLAG_DONE = "Your Nextendo profile shows ",
+        FAIL_TIMEOUT = "The browser didn't answer within 5 minutes. Nothing changed.",
+        FAIL_WAIT = "Nextendo asked Peanuts to wait a moment. Try again in a minute. Nothing changed.",
+        FAIL_BUSY = "Another sign-in is still open. Finish it in the browser first.",
+        FAIL_DENIED = "The sign-in didn't finish in the browser. Nothing changed.",
+        FAIL_NO_GAME_TOKEN = "Signed in, but Nextendo gave no online pass yet. Try again in a moment.",
+        FAIL_OTHER = "The sign-in didn't finish. Nothing changed. Check the internet connection and try again.",
+        TROUBLE_NETWORK = "Nextendo didn't answer. Check the connection and try again.",
+        TROUBLE_WAITING = "Nextendo asked Peanuts to wait a moment. Try again shortly.",
+        TROUBLE_SIGNED_OUT = "The sign-in to Nextendo ran out. Sign in again under Users.",
+        TROUBLE_LIST = "Nextendo didn't send the list.", TROUBLE_CHANGE = "Nextendo didn't take that change.",
+        TROUBLE_CODE_UNKNOWN = "Nextendo knows no player with this friend code.",
+        TROUBLE_OWN_CODE = "That's your own friend code.", TROUBLE_LIST_FULL = "A friend list is full at 300 friends.",
+        SAY_OFF_TILE = "Off for this game", SAY_OFF_TITLE = "Off for this game",
+        SAY_OFF_LINE = "Online play is off for this game.", SAY_OFF_ACTION = "Turn on", GAME_COMMON_TURN_ON = "Turn on",
+        SAY_NO_VERSION = "Not in this version of Peanuts", SAY_CONNECT_TITLE = "Connect an online account",
+        SAY_REFUSED_APP_SUSPENDED = "Nextendo turned this version of Peanuts away for now.",
+        SAY_NOT_OFFERED_TITLE = "Not on Nextendo right now", SAY_NOT_OFFERED_LINE = "Nextendo doesn't offer online play for this game right now.",
+        SAY_CATALOG_TITLE = "Checking Nextendo's game list", SAY_CATALOG_LINE = "Peanuts hasn't read Nextendo's list of games and versions yet. It does with an internet connection.",
+        SAY_NEEDS_ANOTHER = "Needs another version", SAY_NEEDS_OTHER_LINE = "Nextendo plays another version of this game.",
+        SAY_NEEDS_VERSION = "Needs version ", SAY_IMPORT_UPDATE = " Import the update, then build the game again.",
+        SAY_BUILD_TITLE = "Build the game first", SAY_BUILD_LINE = "Peanuts doesn't know this game's build yet. Build it once, then it can go online.", SAY_BUILD_ACTION = "Build",
+        SAY_TURNED_AWAY = "Turned away by Nextendo", SAY_BLOCKED_TITLE = "Peanuts is blocked on Nextendo",
+        SAY_BLOCKED_LINE = "Allow it again under the account's apps.",
+        SAY_EMAIL_TITLE = "Confirm your e-mail on Nextendo", SAY_EMAIL_LINE = "Nextendo needs a confirmed e-mail address before online play.",
+        SAY_DISCORD_TITLE = "Nextendo needs your Discord linked", SAY_DISCORD_LINE = "Nextendo needs a linked Discord account before online play.",
+        SAY_SUSPENDED_TITLE = "Account suspended on Nextendo", SAY_SUSPENDED_LINE = "Nextendo suspended ",
+        SAY_CLOSED_TITLE = "Account closed on Nextendo", SAY_CLOSED_LINE = "'s Nextendo account is closed. Connect another one under Settings, Users.",
+        SAY_UNKNOWN_LINE = "'s account anymore.", SAY_ELSEWHERE_TITLE = "Online on another device",
+        SAY_ELSEWHERE_LINE = "'s Nextendo account plays online somewhere else right now. Here it works a few minutes after that game ends.",
+        SAY_REFUSED_LINE = "'s account back from online play right now. nextendo.network says why.",
+        SAY_PASS_TITLE = "Renewing the online pass", SAY_PASS_LINE = "'s online pass needs renewing. Peanuts renews it while it has internet, then the game can go online.",
+        SAY_MODS_TITLE = "Off while mods or cheats are on", SAY_MODS_LINE = "Online play needs the game without mods and cheats.",
+        SAY_MODS_ONE = " 1 is on.", SAY_MODS_MANY = " are on.", SAY_MODS_ACTION = "Mods & Cheats",
+        SAY_EXPIRED_LINE = "'s sign-in to Nextendo ran out.",
+        SAY_READY_TITLE = "Ready to play online", SAY_READY_AS = "Plays online as ", SAY_READY_LINE = " as ",
+        SAY_READY_DOT = ".", SAY_READY = "Plays online";
+
     // ---- Settings › Users: the chosen user's Online account row ----
     public static final String ROW = "Online account";
     public static final String NOT_CONNECTED = "Nextendo, not connected. For games' own online modes.";
@@ -18,7 +83,7 @@ public final class NextendoText {
     public static final String CANCEL = "Cancel", CANCEL_SPOKEN = "Cancel the sign-in";
 
     /** The row's line for a connected account: its Nextendo name (blank while not known yet) */
-    public static String connected(String username) { return username == null || username.isEmpty() ? "Nextendo, connected" : "Nextendo, " + username; }
+    public static String connected(String username) { return username == null || username.isEmpty() ? CONNECTED_DEFAULT : CONNECTED_PREFIX + username; }
 
     /** The row's line when the sign-in ran out (Nextendo.expired) */
     public static String expired(String username) { return connected(username) + ". The sign-in ran out."; }
@@ -36,7 +101,7 @@ public final class NextendoText {
     public static String refused(OnlineStatus.Reason r) {
         if (r == null) return null;
         switch (r) {
-            case APP_SUSPENDED: return "Nextendo turned this version of Peanuts away for now.";
+            case APP_SUSPENDED: return SAY_REFUSED_APP_SUSPENDED;
             case APP_BLOCKED: return "This Nextendo account blocked Peanuts. Allow it again under the account's apps on nextendo.network.";
             case EMAIL_NOT_VERIFIED: return "Nextendo needs a confirmed e-mail address. Confirm it on nextendo.network.";
             case DISCORD_NOT_LINKED: return "Nextendo needs a linked Discord account. Link it on nextendo.network.";
@@ -59,22 +124,22 @@ public final class NextendoText {
     public static final String ONLINE_PLAY = "Online play", GAMES = "Games that play online", GAMES_NONE = "None in the library";
     public static final String FRIENDS_AND_ACTIVITY = "Friends and activity", FRIENDS = "Friends", SHOW_PLAYING = "Show friends what I play", PLAY_HISTORY = "Play history";
     public static final String CHANGE_FLAG = "Change flag", PHONE_OWN = "Use the phone's own";
-    public static String flagHelp(String name) { return "Shown next to " + name + "'s name in online matches. Pick any country, or keep the phone's own."; }
-    public static String onNextendoLine(String account) { return (account == null || account.isEmpty() ? "Connected" : account) + " on Nextendo"; }
-    public static String disconnectTitle(String account, String name) { return "Disconnect " + (account == null || account.isEmpty() ? "Nextendo" : account) + " from " + name + "?"; }
+    public static String flagHelp(String name) { return FLAG_HELP + name + "'s name in online matches. Pick any country, or keep the phone's own."; }
+    public static String onNextendoLine(String account) { return (account == null || account.isEmpty() ? CONN_CONNECTED_PILL : account) + ON_NEXTENDO_LINE; }
+    public static String disconnectTitle(String account, String name) { return DISCONNECT_TITLE + (account == null || account.isEmpty() ? "Nextendo" : account) + " from " + name + "?"; }
     public static String disconnectText(String name, boolean shared) {
-        return shared ? "The sign-in is removed from this device. Another user here plays with the same Nextendo account, so it stays signed in at Nextendo. "
+        return shared ? DISCONNECT_TEXT_SHARED
                         + name + " plays offline until you connect again."
-                      : "The sign-in is removed from this device and ended at Nextendo. " + name + " plays offline until you connect again. The Nextendo account itself stays as it is.";
+                      : DISCONNECT_TEXT_SINGLE + name + " plays offline until you connect again. The Nextendo account itself stays as it is.";
     }
 
     /** TalkBack: the row in one sentence */
     public static String rowSpoken(String line, String action) { return ROW + ". " + line + (action == null ? "" : ". " + action); }
 
     // ---- After Add a user, once ----
-    public static String askTitle(String name) { return "Play online as " + name + "?"; }
+    public static String askTitle(String name) { return ASK_TITLE + name + "?"; }
     public static String askText(String name) {
-        return "Connect " + name + "'s Nextendo account to play games' own online modes, like worldwide races. The sign-in opens in the browser.";
+        return ASK_TEXT + name + "'s Nextendo account to play games' own online modes, like worldwide races. The sign-in opens in the browser.";
     }
     public static final String ASK_SMALL = "Local play with friends needs no account. You can connect later under Users.";
     public static final String LATER = "Later";
@@ -90,25 +155,25 @@ public final class NextendoText {
     public static final String FRIEND_CODE_HINT = "SW-1234-5678-9012";
     public static final String FRIEND_CODE_LINE = "Your friend's code is on their account page in Peanuts, or on nextendo.network.";
     public static final String CODE_FORM = "A friend code has two letters and twelve digits, like SW-1234-5678-9012.";
-    public static String sendTitle(String code) { return "Send a friend request to " + code + "?"; }
-    public static String acceptTitle(String name) { return "Accept " + name + " as a friend?"; }
-    public static String declineTitle(String name) { return "Decline " + name + "'s request?"; }
-    public static String unblockTitle(String name) { return "Unblock " + name + "?"; }
-    public static String favoriteTitle(String name, boolean on) { return on ? "Make " + name + " a favorite?" : "Remove " + name + " from your favorites?"; }
-    public static String removeTitle(String name) { return "Remove " + name + " as a friend?"; }
-    public static String removeText(String name) { return name + " is no longer your friend on Nextendo, in every game. Either of you can send a new request later."; }
-    public static String blockTitle(String name) { return "Block " + name + "?"; }
-    public static String blockText(String name) { return "Blocking ends your friendship with " + name + " and moves them to Blocked. You can unblock them there."; }
+    public static String sendTitle(String code) { return SEND_TITLE + code + "?"; }
+    public static String acceptTitle(String name) { return ACCEPT_TITLE + name + " as a friend?"; }
+    public static String declineTitle(String name) { return DECLINE_TITLE + name + "'s request?"; }
+    public static String unblockTitle(String name) { return UNBLOCK_TITLE + name + "?"; }
+    public static String favoriteTitle(String name, boolean on) { return on ? FAVORITE_TITLE_ON + name + " a favorite?" : FAVORITE_TITLE_OFF + name + " from your favorites?"; }
+    public static String removeTitle(String name) { return REMOVE_TITLE + name + " as a friend?"; }
+    public static String removeText(String name) { return name + REMOVE_TEXT; }
+    public static String blockTitle(String name) { return BLOCK_TITLE + name + "?"; }
+    public static String blockText(String name) { return BLOCK_TEXT + name + " and moves them to Blocked. You can unblock them there."; }
     public static final String NEEDS_SIGN_IN = "This needs one more sign-in";
     public static final String SIGN_IN_RAN_OUT = "The sign-in to Nextendo ran out. Sign in again to see this.";
     public static final String NOT_KEPT = "Peanuts couldn't keep that. Try again.";
     public static final String NEEDS_SIGN_IN_TEXT = "This sign-in is from before Peanuts showed friends and play history. Sign in once more and allow them on Nextendo's page.";
 
     // ---- A new flag, on Nextendo's profile too (the profil scope) ----
-    public static String profileFlagTitle(String country) { return "Show " + country + " on your Nextendo profile too?"; }
+    public static String profileFlagTitle(String country) { return PROFILE_FLAG_TITLE + country + " on your Nextendo profile too?"; }
     public static final String PROFILE_FLAG_LINE = "Other players see your profile's flag on nextendo.network. Not now keeps the one it shows.";
     public static final String SHOW_ON_NEXTENDO = "Show on Nextendo";
-    public static String profileFlagDone(String country) { return "Your Nextendo profile shows " + country + " now."; }
+    public static String profileFlagDone(String country) { return PROFILE_FLAG_DONE + country + " now."; }
 
     // ---- A game's page: the friends who play it now ----
     public static final String FRIENDS_PLAYING = "Friends playing now", PLAYING_NOW = "Playing now";
@@ -119,11 +184,11 @@ public final class NextendoText {
     /** A game's line: the hours played, then when last (lastPlayed's words, or null when Nextendo did not say) */
     public static String playedLine(long seconds, String when) {
         long h = seconds / 3600;
-        String hours = h < 1 ? "Under an hour" : h == 1 ? "1 hour" : h + " hours";
-        return when == null ? hours : hours + ", last played " + when;
+        String hours = h < 1 ? PLAYED_UNDER_HOUR : h == 1 ? PLAYED_ONE_HOUR : h + PLAYED_HOURS;
+        return when == null ? hours : hours + PLAYED_LAST + when;
     }
     /** When a game was last played: days ago (0 today), and the date for a week and longer (the phone's own form of it) */
-    public static String lastPlayed(long days, String date) { return days <= 0 ? "today" : days == 1 ? "yesterday" : days < 7 ? days + " days ago" : "on " + date; }
+    public static String lastPlayed(long days, String date) { return days <= 0 ? LAST_TODAY : days == 1 ? LAST_YESTERDAY : days < 7 ? days + LAST_DAYS_AGO : LAST_ON + date; }
 
     /** trouble's kinds: a list that did not load, a change the player asked for, a friend request */
     static final int TROUBLE_LIST = 0, TROUBLE_CHANGE = 1, TROUBLE_REQUEST = 2;
@@ -134,16 +199,16 @@ public final class NextendoText {
      */
     static String trouble(String outcome, int code, int kind) {
         switch (outcome) {
-            case "NETWORK": case "UNAVAILABLE": return "Nextendo didn't answer. Check the connection and try again.";
-            case "WAITING": return "Nextendo asked Peanuts to wait a moment. Try again shortly.";
-            case "NOT_GRANTED": return NEEDS_SIGN_IN + ".";
-            case "SIGNED_OUT": case "SIGN_IN_AGAIN": return "The sign-in to Nextendo ran out. Sign in again under Users.";
-            case "APP_SUSPENDED": return "Nextendo turned this version of Peanuts away for now.";
+            case "NETWORK": case "UNAVAILABLE": return TROUBLE_NETWORK;
+            case "WAITING": return TROUBLE_WAITING;
+            case "NOT_GRANTED": return NEEDS_SIGN_IN;
+            case "SIGNED_OUT": case "SIGN_IN_AGAIN": return TROUBLE_SIGNED_OUT;
+            case "APP_SUSPENDED": return SAY_REFUSED_APP_SUSPENDED;
             default:
-                if (kind == TROUBLE_REQUEST && code == 404) return "Nextendo knows no player with this friend code.";
-                if (kind == TROUBLE_REQUEST && code == 400) return "That's your own friend code.";
-                if (kind == TROUBLE_REQUEST && code == 409) return "A friend list is full at 300 friends.";
-                return kind == TROUBLE_LIST ? "Nextendo didn't send the list." : "Nextendo didn't take that change.";
+                if (kind == TROUBLE_REQUEST && code == 404) return TROUBLE_CODE_UNKNOWN;
+                if (kind == TROUBLE_REQUEST && code == 400) return TROUBLE_OWN_CODE;
+                if (kind == TROUBLE_REQUEST && code == 409) return TROUBLE_LIST_FULL;
+                return kind == TROUBLE_LIST ? TROUBLE_LIST : TROUBLE_CHANGE;
         }
     }
 
@@ -166,19 +231,19 @@ public final class NextendoText {
     // ---- After the sign-in ----
     /** The note after a sign-in that finished, over the account page it opens */
     public static String connectedNote(String name, String username) {
-        return name + " is connected to Nextendo" + (username == null || username.isEmpty() ? "." : " as " + username + ".");
+        return name + CONNECTED_NOTE + (username == null || username.isEmpty() ? CONNECTED_NOTE_DOT : CONNECTED_NOTE_AS + username + CONNECTED_NOTE_DOT);
     }
-    public static String flagTitle(String country) { return "Your flag in games: " + country; }
+    public static String flagTitle(String country) { return FLAG_TITLE + country; }
     public static final String FLAG_NONE = "Your flag in games: none yet";
     public static final String CHANGE = "Change";
     public static final String TESTED = "Tested", NOT_TESTED = "Not tested yet";
 
     // ---- The flag picker ----
     public static final String FLAG_PICK = "Your flag in games";
-    public static String phoneFlag(String country) { return country == null ? "The phone's own" : "The phone's own (" + country + ")"; }
+    public static String phoneFlag(String country) { return country == null ? PHONE_OWN : PHONE_FLAG + country + ")"; }
 
     // ---- When the sign-in did not finish ----
-    public static String failTitle(String name) { return name + " isn't connected yet"; }
+    public static String failTitle(String name) { return name + FAIL_TITLE; }
     public static final String TRY_AGAIN = "Try again", BACK = "Back";
 
     /**
@@ -188,17 +253,17 @@ public final class NextendoText {
      */
     public static String failLine(String why) {
         String w = why == null ? "" : why;
-        if (w.equals("timeout")) return "The browser didn't answer within 5 minutes. Nothing changed.";
+        if (w.equals("timeout")) return FAIL_TIMEOUT;
         if (w.startsWith("no_game_token")) {
             String line = null;
             try { line = refused(OnlineStatus.Reason.valueOf(w.substring(w.indexOf(':') + 1))); } catch (IllegalArgumentException e) { /* no reason of Nextendo's */ }
-            return line != null ? line : "Signed in, but Nextendo gave no online pass yet. Try again in a moment.";
+            return line != null ? line : FAIL_NO_GAME_TOKEN;
         }
-        if (w.equals("wait")) return "Nextendo asked Peanuts to wait a moment. Try again in a minute. Nothing changed.";
-        if (w.equals("busy")) return "Another sign-in is still open. Finish it in the browser first.";
-        if (w.equals("denied") || w.equals("mismatch") || w.equals("no_tokens")) return "The sign-in didn't finish in the browser. Nothing changed.";
+        if (w.equals("wait")) return FAIL_WAIT;
+        if (w.equals("busy")) return FAIL_BUSY;
+        if (w.equals("denied") || w.equals("mismatch") || w.equals("no_tokens")) return FAIL_DENIED;
         if (w.equals("no_application")) return NO_APPLICATION;
-        return "The sign-in didn't finish. Nothing changed. Check the internet connection and try again.";
+        return FAIL_OTHER;
     }
 
     // ---- A game's page: Peanuts Online's tile and area (online play with Nextendo is one of its sections), and the quick menu's card ----
@@ -207,20 +272,20 @@ public final class NextendoText {
     public static final String SWITCH_LINE = "The game's own online menu plays on Nextendo, with players worldwide. Off: this game stays offline.";
     /** The tile while the page reads the game's version for the first time (the area shows a ring) */
     public static final String READING_VERSION = "Checking the game's version";
-    public static String playingAs(String name) { return "Playing as " + name; }
+    public static String playingAs(String name) { return PLAYING_AS + name; }
     public static String playingLine(String account) { return "Nextendo account " + account + ". Who plays is chosen on Home."; }
-    public static String noAccount(String name) { return name + " has no online account."; }
+    public static String noAccount(String name) { return name + NO_ACCOUNT; }
     public static String version(String required, String installed) {
-        if (installed == null) return "Nextendo plays version " + required + ".";
-        return "Nextendo plays version " + required + ". " + (required.equals(installed) ? "Yours is the same." : "Yours is " + installed + ".");
+        if (installed == null) return VERSION_REQUIRED + required + ".";
+        return VERSION_REQUIRED + required + ". " + (required.equals(installed) ? VERSION_SAME : VERSION_YOURS + installed + ".");
     }
     public static final String VERSION = "Game version";
-    public static String intro(String game) { return game + "'s online mode plays on Nextendo Network, with players worldwide."; }
+    public static String intro(String game) { return game + INTRO; }
 
     // ---- The quick menu's Online card (Players tab) ----
     public static final String CARD_ON = "Online with Nextendo";
     public static final String CARD_OFF = "Online play is off for this start";
-    public static String cardAccount(String account) { return account == null || account.isEmpty() ? "Playing with your Nextendo account" : "Playing as " + account; }
+    public static String cardAccount(String account) { return account == null || account.isEmpty() ? "Playing with your Nextendo account" : PLAYING_AS + account; }
     public static String cardFlag(String country) { return country == null ? "No flag beside your name" : country + "'s flag beside your name"; }
     public static final String RESTART = "Restart online";
     public static final String RESTART_LINE = "Online works now. Restart the game to go online: progress since the last save is lost.";
@@ -228,10 +293,10 @@ public final class NextendoText {
 
     /** How the running game's connection to Nextendo stands: a pill's word and one line */
     public enum Connection {
-        WAITING("Not connected yet", "Pick Online in the game's menu to connect."),
-        CONNECTED("Connected", "Connected to Nextendo Network."),
-        PLAYING("Playing online", "Playing online on Nextendo Network."),
-        NO_ANSWER("No answer", "Nextendo didn't answer. Check the internet connection, then try again in the game.");
+        WAITING(CONN_WAITING_PILL, CONN_WAITING_LINE),
+        CONNECTED(CONN_CONNECTED_PILL, CONN_CONNECTED_LINE),
+        PLAYING(CONN_PLAYING_PILL, CONN_PLAYING_LINE),
+        NO_ANSWER(CONN_NO_ANSWER_PILL, CONN_NO_ANSWER_LINE);
         public final String pill, line;
         Connection(String pill, String line) { this.pill = pill; this.line = line; }
     }
@@ -285,8 +350,8 @@ public final class NextendoText {
     /** Whether online play can reach Nextendo now: the words for a ready state when it cannot (the Online account page, a game's page, the Players tab) */
     public enum Reach {
         OK(READY_STATE, null),
-        NO_NETWORK("No internet connection", "Online play needs an internet connection. Playing offline works."),
-        NO_ANSWER("Nextendo isn't reachable", "Nextendo isn't reachable right now. Playing offline works.");
+        NO_NETWORK(REACH_NO_NETWORK_PILL, REACH_NO_NETWORK_LINE),
+        NO_ANSWER(REACH_NO_ANSWER_PILL, REACH_NO_ANSWER_LINE);
         public final String pill, line;
         Reach(String pill, String line) { this.pill = pill; this.line = line; }
     }
@@ -320,35 +385,35 @@ public final class NextendoText {
      * reached now; it changes only the ready state (every other reason holds without a network too)
      */
     public static Say say(Reach reach, boolean turnedOff, OnlineStatus.Reason reason, int mods, boolean expired, String user, String account, String required, String installed) {
-        if (turnedOff) return new Say("Off for this game", "Online play is off for this game.", Way.TURN_ON, "Turn on");
+        if (turnedOff) return new Say(SAY_OFF_TILE, SAY_OFF_LINE, Way.TURN_ON, SAY_OFF_ACTION);
         if (reason != null && reason != OnlineStatus.Reason.AVAILABLE) switch (reason) {
-            case NO_APPLICATION: return new Say("Not in this version of Peanuts", NO_APPLICATION, Way.NONE, null);
+            case NO_APPLICATION: return new Say(SAY_NO_VERSION, NO_APPLICATION, Way.NONE, null);
             case SIGNED_OUT:
-                return expired ? new Say("Sign in again", user + "'s sign-in to Nextendo ran out.", Way.SIGN_IN_AGAIN, SIGN_IN_AGAIN)
-                               : new Say("Connect an online account", noAccount(user), Way.CONNECT, CONNECT);
-            case NOT_VERIFIED: return new Say("Not on Nextendo right now", "Nextendo doesn't offer online play for this game right now.", Way.NONE, null);
-            case CATALOG_UNKNOWN: return new Say("Checking Nextendo's game list", "Peanuts hasn't read Nextendo's list of games and versions yet. It does with an internet connection.", Way.NONE, null);
+                return expired ? new Say(SIGN_IN_AGAIN, user + SAY_EXPIRED_LINE, Way.SIGN_IN_AGAIN, SIGN_IN_AGAIN)
+                               : new Say(SAY_CONNECT_TITLE, noAccount(user), Way.CONNECT, CONNECT);
+            case NOT_VERIFIED: return new Say(SAY_NOT_OFFERED_TITLE, SAY_NOT_OFFERED_LINE, Way.NONE, null);
+            case CATALOG_UNKNOWN: return new Say(SAY_CATALOG_TITLE, SAY_CATALOG_LINE, Way.NONE, null);
             case NEEDS_UPDATE:
-                return new Say(required == null ? "Needs another version" : "Needs version " + required,
-                        (required == null ? "Nextendo plays another version of this game." : version(required, installed)) + " Import the update, then build the game again.",
-                        Way.BUILD, "Build");
-            case BUILD_UNKNOWN: return new Say("Build the game first", "Peanuts doesn't know this game's build yet. Build it once, then it can go online.", Way.BUILD, "Build");
-            case APP_SUSPENDED: return new Say("Turned away by Nextendo", refused(reason), Way.NONE, null);
-            case APP_BLOCKED: return new Say("Peanuts is blocked on Nextendo", user + "'s Nextendo account blocked Peanuts. Allow it again under the account's apps.", Way.NEXTENDO, NEXTENDO);
-            case EMAIL_NOT_VERIFIED: return new Say("Confirm your e-mail on Nextendo", "Nextendo needs a confirmed e-mail address before online play.", Way.NEXTENDO, NEXTENDO);
-            case DISCORD_NOT_LINKED: return new Say("Nextendo needs your Discord linked", "Nextendo needs a linked Discord account before online play.", Way.NEXTENDO, NEXTENDO);
-            case ACCOUNT_SUSPENDED: return new Say("Account suspended on Nextendo", "Nextendo suspended " + user + "'s account. nextendo.network says more.", Way.NEXTENDO, NEXTENDO);
-            case ACCOUNT_CLOSED: return new Say("Account closed on Nextendo", user + "'s Nextendo account is closed. Connect another one under Settings, Users.", Way.NONE, null);
-            case ACCOUNT_UNKNOWN: return new Say("Sign in again", "Nextendo doesn't know " + user + "'s account anymore.", Way.SIGN_IN_AGAIN, SIGN_IN_AGAIN);
+                return new Say(required == null ? SAY_NEEDS_ANOTHER : SAY_NEEDS_VERSION + required,
+                        (required == null ? SAY_NEEDS_OTHER_LINE : version(required, installed)) + SAY_IMPORT_UPDATE,
+                        Way.BUILD, SAY_BUILD_ACTION);
+            case BUILD_UNKNOWN: return new Say(SAY_BUILD_TITLE, SAY_BUILD_LINE, Way.BUILD, SAY_BUILD_ACTION);
+            case APP_SUSPENDED: return new Say(SAY_TURNED_AWAY, refused(reason), Way.NONE, null);
+            case APP_BLOCKED: return new Say(SAY_BLOCKED_TITLE, user + "'s Nextendo account blocked Peanuts. " + SAY_BLOCKED_LINE, Way.NEXTENDO, NEXTENDO);
+            case EMAIL_NOT_VERIFIED: return new Say(SAY_EMAIL_TITLE, SAY_EMAIL_LINE, Way.NEXTENDO, NEXTENDO);
+            case DISCORD_NOT_LINKED: return new Say(SAY_DISCORD_TITLE, SAY_DISCORD_LINE, Way.NEXTENDO, NEXTENDO);
+            case ACCOUNT_SUSPENDED: return new Say(SAY_SUSPENDED_TITLE, SAY_SUSPENDED_LINE + user + "'s account. nextendo.network says more.", Way.NEXTENDO, NEXTENDO);
+            case ACCOUNT_CLOSED: return new Say(SAY_CLOSED_TITLE, user + SAY_CLOSED_LINE, Way.NONE, null);
+            case ACCOUNT_UNKNOWN: return new Say(SIGN_IN_AGAIN, "Nextendo doesn't know " + user + SAY_UNKNOWN_LINE, Way.SIGN_IN_AGAIN, SIGN_IN_AGAIN);
             case ONLINE_ELSEWHERE: return new Say("Online on another device", user + "'s Nextendo account plays online somewhere else right now. Here it works a few minutes after that game ends.", Way.NONE, null);
-            case ACCOUNT_REFUSED: return new Say("Held back by Nextendo", "Nextendo holds " + user + "'s account back from online play right now. nextendo.network says why.", Way.NEXTENDO, NEXTENDO);
-            case NO_GAME_TOKEN: return new Say("Renewing the online pass", user + "'s online pass needs renewing. Peanuts renews it while it has internet, then the game can go online.", Way.NONE, null);
+            case ACCOUNT_REFUSED: return new Say(STATE_HELD, "Nextendo holds " + user + SAY_REFUSED_LINE, Way.NEXTENDO, NEXTENDO);
+            case NO_GAME_TOKEN: return new Say(SAY_PASS_TITLE, user + SAY_PASS_LINE, Way.NONE, null);
             default: break;
         }
-        if (mods > 0) return new Say("Off while mods or cheats are on",
-                "Online play needs the game without mods and cheats." + (mods == SOME ? "" : mods == 1 ? " 1 is on." : " " + mods + " are on."), Way.MODS, "Mods & Cheats");
+        if (mods > 0) return new Say(SAY_MODS_TITLE,
+                SAY_MODS_LINE + (mods == SOME ? "" : mods == 1 ? SAY_MODS_ONE : " " + mods + SAY_MODS_MANY), Way.MODS, SAY_MODS_ACTION);
         if (reach != Reach.OK) return new Say(reach.pill, reach.line, Way.NONE, null);
         boolean named = account != null && !account.isEmpty();
-        return new Say(named ? "Plays online as " + account : "Plays online", "Ready to play online" + (named ? " as " + account : "") + ".", Way.NONE, null);
+        return new Say(named ? SAY_READY_AS + account : SAY_READY, SAY_READY_TITLE + (named ? SAY_READY_LINE + account : "") + SAY_READY_DOT, Way.NONE, null);
     }
 }

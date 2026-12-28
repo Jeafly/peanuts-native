@@ -1,5 +1,7 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.app.R;
+import dev.peanuts.local.LocalTextUi;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -256,7 +258,7 @@ public final class PlayersTab extends LinearLayout {
         code.setClickable(true);
         code.setTag("code");
         code.setOnClickListener(v -> askCode(c));
-        code.setContentDescription(LocalText.CODE_BUTTON + ". " + LocalText.CODE_SUB);
+        code.setContentDescription(LocalTextUi.sentence(c, LocalTextUi.get(c, LocalText.CODE_BUTTON), LocalTextUi.get(c, LocalText.CODE_SUB)));
         add(code);
         if (codeLine != null) {
             TextView l = text(c, codeLine, 13, codeBad ? Look.BAD : Look.TAN, false);
@@ -279,7 +281,7 @@ public final class PlayersTab extends LinearLayout {
         TextView l = text(c, line, 12, Look.TAN, false);
         l.setPadding(0, Look.dp(c, 3), 0, 0);
         card.addView(l);
-        card.setContentDescription(title + ". " + line);
+        card.setContentDescription(LocalTextUi.sentence(c, title, line));
         card.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         card.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -299,7 +301,7 @@ public final class PlayersTab extends LinearLayout {
         if (mark != null) r.addView(pill(c, mark, go ? Look.YELLOW : Look.CHIP, go ? Look.ON_YELLOW : k == RoomCompat.OK ? Look.QUIET : Look.BAD));
         r.setFocusable(true);   // the controller steps through the list
         r.setTag("room:" + f.service);
-        r.setContentDescription(room + ", " + players + (mark != null ? ", " + mark : ""));
+        r.setContentDescription(LocalTextUi.pair(c, room, LocalTextUi.pair(c, players, mark)));
         return r;
     }
 
@@ -321,7 +323,7 @@ public final class PlayersTab extends LinearLayout {
                 .setTitle(LocalText.CODE_BUTTON)
                 .setView(pad)
                 .setPositiveButton(LocalText.JOIN_BUTTON, (x, w) -> typed(in.getText().toString()))
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(c.getString(R.string.common_cancel), null)
                 .create();
         in.setOnEditorActionListener((v, action, e) -> {
             if (action != EditorInfo.IME_ACTION_GO) return false;
@@ -432,7 +434,7 @@ public final class PlayersTab extends LinearLayout {
         card.addView(hint, hl);
         StringBuilder spelled = new StringBuilder("Room code");
         for (char ch : code.toCharArray()) spelled.append(' ').append(ch);   // read out one character at a time
-        card.setContentDescription(spelled + ". " + LocalText.CODE_FOR);
+        card.setContentDescription(LocalTextUi.sentence(c, spelled.toString(), LocalTextUi.get(c, LocalText.CODE_FOR)));
         card.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Look.dp(c, 6);
@@ -454,7 +456,7 @@ public final class PlayersTab extends LinearLayout {
         t.setEllipsize(TextUtils.TruncateAt.END);
         h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (count != null) h.addView(text(c, count, 12, Look.QUIET, true));
-        h.setContentDescription(count != null ? title + ", " + count + " " + unit : title);
+        h.setContentDescription(count != null ? LocalTextUi.pair(c, title, count + " " + unit) : title);
         h.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         h.setAccessibilityHeading(true);
         return h;

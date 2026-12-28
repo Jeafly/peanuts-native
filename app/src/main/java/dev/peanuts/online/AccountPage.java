@@ -226,7 +226,7 @@ final class AccountPage {
         LinearLayout.LayoutParams lp = PUi.wrap();
         lp.leftMargin = PUi.dp(c, cc != null ? 7 : 6);
         pill.addView(n, lp);
-        pill.setContentDescription(NextendoText.FLAG_PICK + ": " + flagName(c, uid));
+        pill.setContentDescription(c.getString(R.string.online_flag_pick) + ": " + flagName(c, uid));
     }
 
     /** After a new flag: whether Nextendo's profile shows it too, when the sign-in allows the profile (Not now keeps the profile's own flag) */
@@ -283,7 +283,7 @@ final class AccountPage {
         LinearLayout.LayoutParams vl = PUi.wrap();
         vl.leftMargin = PUi.dp(c, 12);
         r.addView(v, vl);
-        r.setContentDescription(label + ". " + (value == null ? "" : value));
+        r.setContentDescription(c.getString(R.string.library_sentence, label + (value == null ? "" : c.getString(R.string.online_connected_note_as, value))));
         card.addView(r, PUi.fill());
         if (click != null) opens(c, r, click);
         return r;

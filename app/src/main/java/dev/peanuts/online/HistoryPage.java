@@ -71,7 +71,7 @@ final class HistoryPage {
         r.addView(n);
         r.addView(PUi.small(c, line));
         r.setFocusable(true);
-        r.setContentDescription(name + ". " + line);
+        r.setContentDescription(a.getString(R.string.settings_sentence_pair, name, line));
         return r;
     }
 }

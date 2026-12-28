@@ -1,5 +1,6 @@
 package dev.peanuts.local;
 
+import dev.peanuts.local.LocalTextUi;
 import dev.peanuts.app.R;
 import dev.peanuts.ui.Feel;
 import dev.peanuts.ui.PUi;
@@ -278,7 +279,7 @@ public final class RoomsView {
             wait.setVisibility(View.GONE);
             end.addView(wait, new FrameLayout.LayoutParams(PUi.dp(a, 24), PUi.dp(a, 24), Gravity.CENTER));
             r.addView(end);
-            r.setContentDescription(title + ", " + sub + ", " + (state == null ? "can join" : state));
+            r.setContentDescription(LocalTextUi.pair(a, LocalTextUi.pair(a, title, sub), state == null ? a.getString(R.string.local_can_join) : state));
             if (grey) r.setAlpha(0.62f);
             r.setFocusable(true);
             r.setClickable(true);

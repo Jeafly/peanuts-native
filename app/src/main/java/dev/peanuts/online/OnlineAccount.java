@@ -1,5 +1,6 @@
 package dev.peanuts.online;
 
+import dev.peanuts.online.NextendoTextUi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -76,7 +77,7 @@ public final class OnlineAccount {
             lp.leftMargin = PUi.dp(a, 12);
             waiting.addView(cancel, lp);
             action = waiting;
-            card.setContentDescription(NextendoText.rowSpoken(s.line, null));
+            card.setContentDescription(NextendoTextUi.rowSpoken(a, s.line, null, null));
         } else if (s.connected) {   // the whole row opens the account's page, where its settings and Disconnect are
             action = null;
             android.widget.ImageView chevron = new android.widget.ImageView(a);
@@ -86,14 +87,14 @@ public final class OnlineAccount {
             card.setFocusable(true);
             card.setClickable(true);
             card.setOnClickListener(Feel.row(v -> AccountPage.open(a, u, index, sink, changed)));
-            card.setContentDescription(NextendoText.rowSpoken(s.second != null ? s.line + " " + s.second : s.line, NextendoText.OPEN_ACCOUNT));
+            card.setContentDescription(NextendoTextUi.rowSpoken(a, s.line, s.second, NextendoTextUi.get(a, NextendoText.OPEN_ACCOUNT)));
         } else if (s.action == null) {
             action = null;
             card.setFocusable(true);   // the D-pad still reaches the row, so TalkBack and the frame say why there is no button
-            card.setContentDescription(NextendoText.rowSpoken(s.line, null));
+            card.setContentDescription(NextendoTextUi.rowSpoken(a, s.line, null, null));
         } else {
             Button b = PUi.button(a, s.action, PUi.Kind.PRIMARY, Feel.button(v -> connect(a, u, index, sink, changed)));
-            b.setContentDescription(NextendoText.rowSpoken(s.second != null ? s.line + " " + s.second : s.line, s.action));
+            b.setContentDescription(NextendoTextUi.rowSpoken(a, s.line, s.second, s.action));
             action = b;
         }
         if (action != null) PUi.add(card, action, 10, action instanceof ProgressBar ? PUi.wrap() : PUi.fill());
@@ -122,7 +123,7 @@ public final class OnlineAccount {
         words.addView(PUi.small(a, NextendoText.NOT_CONNECTED.equals(s.line) ? NextendoText.NOT_CONNECTED_SHORT : s.line));   // Connect beside it says the rest
         if (s.second != null) PUi.add(words, PUi.text(a, s.second, 13, R.color.pn_danger, 400), 2);
         r.addView(words, PUi.weight());
-        String spoken = s.second != null ? s.line + " " + s.second : s.line;
+        String spoken = NextendoTextUi.spoken(a, s.line, s.second);
         if (u.uid.equals(signingIn)) {
             ProgressBar ring = PUi.progress(a);
             ring.setIndeterminate(true);
@@ -132,7 +133,7 @@ public final class OnlineAccount {
             LinearLayout.LayoutParams lp = PUi.wrap();
             lp.leftMargin = PUi.dp(a, 8);
             r.addView(cancel, lp);
-            r.setContentDescription(NextendoText.rowSpoken(s.line, null));
+            r.setContentDescription(NextendoTextUi.rowSpoken(a, s.line, null, null));
         } else if (s.connected) {
             ImageView chevron = new ImageView(a);
             chevron.setImageDrawable(PUi.icon(a, R.drawable.ic_chevron, R.color.pn_text_2));
@@ -141,13 +142,13 @@ public final class OnlineAccount {
             r.setFocusable(true);
             r.setClickable(true);
             r.setOnClickListener(Feel.button(v -> AccountPage.open(a, u, index, sink, changed)));
-            r.setContentDescription(NextendoText.rowSpoken(spoken, NextendoText.OPEN_ACCOUNT));
+            r.setContentDescription(NextendoTextUi.rowSpoken(a, spoken, null, NextendoTextUi.get(a, NextendoText.OPEN_ACCOUNT)));
         } else if (s.action == null) {
             r.setFocusable(true);   // the D-pad still reaches it, so TalkBack and the frame say why there is no button
-            r.setContentDescription(NextendoText.rowSpoken(s.line, null));
+            r.setContentDescription(NextendoTextUi.rowSpoken(a, s.line, null, null));
         } else {
             Button b = PUi.button(a, s.action, PUi.Kind.PRIMARY, Feel.button(v -> connect(a, u, index, sink, changed)));
-            b.setContentDescription(NextendoText.rowSpoken(spoken, s.action));
+            b.setContentDescription(NextendoTextUi.rowSpoken(a, spoken, null, s.action));
             r.addView(b, PUi.wrap());
         }
         return r;

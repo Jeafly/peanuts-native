@@ -96,7 +96,7 @@ final class SignInPage {
         Bitmap icon = BitmapFactory.decodeFile(new File(dev.peanuts.PeanutsPrefs.iconsDir(a), titleId + ".png").getPath());
         if (icon != null) PUi.tileIcon((TextView) ((LinearLayout) s.view).getChildAt(0), icon);
         else UserFace.rowIcon(a, s.view, "game");
-        s.view.setContentDescription(name + ". " + chip);
+        s.view.setContentDescription(a.getString(R.string.settings_sentence_pair, name, chip));
         return s.view;
     }
 
@@ -123,13 +123,13 @@ final class SignInPage {
         for (String cc : Locale.getISOCountries()) all.add(new String[] {cc, countryName(cc)});
         Collections.sort(all, (x, y) -> x[1].compareToIgnoreCase(y[1]));
         String[] items = new String[all.size() + 1];
-        items[0] = NextendoText.phoneFlag(phone == null ? null : countryName(phone));
+        items[0] = NextendoTextUi.phoneFlag(a, phone == null ? null : countryName(phone));
         for (int i = 0; i < all.size(); i++) items[i + 1] = all.get(i)[1];
         AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(NextendoText.FLAG_PICK).setItems(items, (x, w) -> {
             Feel.picked(x);
             Nextendo.country(a, uid, w == 0 ? null : all.get(w - 1)[0]);
             picked.run();
-        }).setNegativeButton("Cancel", null).create();
+        }).setNegativeButton(a.getString(R.string.common_cancel), null).create();
         Feel.dialog(d);
         d.show();
         if (d.getWindow() != null) dev.peanuts.app.PadFocus.watch(d.getWindow());
