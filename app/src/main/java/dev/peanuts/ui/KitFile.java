@@ -232,11 +232,11 @@ final class KitFile {
                         .card(true, a.getString(R.string.kit_file_signed_by), a.getString(R.string.kit_file_checked_unchanged)).show(a.getString(R.string.kit_import_use_this_kit), () -> put(p, false, null), null, null, a.getString(R.string.common_cancel), null);
             } else if (e != null && e.newest() != null) {
                 PnkFeedClient.KitVersion v = e.newest();
-                ask("kit", "There is a signed kit", p.name + ", your file is " + p.version).say("Your file is not signed. peanuts-kits has a signed kit " + v.version + " for the same game.")
-                        .card(true, "Signed kit " + v.version, "Checked by the project, and it gets its updates by itself.")
-                        .show("Get " + v.version, () -> signedInstead(p.name, e.titleId, v), "Use my file", () -> unsigned(p, "Use your file?", "The signed kit is the safer choice. You can change to it at any time.", v.version), a.getString(R.string.common_cancel), null);
-            } else unsigned(p, "This kit is not signed", e == null && nothingRead() ? "There is no internet, so the app cannot see whether a signed kit is there. Use the file only if you trust the person it is from."
-                    : "There is no signed kit for this game yet, so nobody from the project has checked this file. Use it only if you trust the person it is from.", null);
+                ask("kit", a.getString(R.string.kit_file_signed_kit_available), a.getString(R.string.kit_file_your_file_version, p.name, p.version)).say(a.getString(R.string.kit_file_file_not_signed_signed_available, v.version))
+                        .card(true, a.getString(R.string.kit_file_signed_kit_version, v.version), a.getString(R.string.kit_file_signed_updates_itself))
+                        .show(a.getString(R.string.kit_get_version, v.version), () -> signedInstead(p.name, e.titleId, v), a.getString(R.string.kit_file_use_my_file), () -> unsigned(p, a.getString(R.string.kit_file_use_your_file_question), a.getString(R.string.kit_file_signed_safer_choice), v.version), a.getString(R.string.common_cancel), null);
+            } else unsigned(p, a.getString(R.string.kit_file_kit_not_signed), e == null && nothingRead() ? a.getString(R.string.kit_file_no_internet_signed_unknown)
+                    : a.getString(R.string.kit_file_no_signed_kit_yet_trust), null);
         }
 
         /** Whether the feed was never read: a signed kit may be there all the same */
@@ -293,18 +293,18 @@ final class KitFile {
             PnkFeedClient.KitVersion v = e == null ? null : e.newest();
             ui(() -> {
                 closeSteps();
-                KitAsk q = ask("kit", "An older kit file", name);
-                if (v != null) q.say("Peanuts Native uses .pnk kits now, and there is a signed one for this game.").card(true, "Better: the signed kit " + v.version, "Checked by the project, with the fixes made since.")
-                        .show("Get " + v.version, () -> signedInstead(e.name, id, v), "Change the old file", () -> trust(f, name, v.version), a.getString(R.string.common_cancel), null);
-                else if (nothingRead()) q.say("There is no internet, so the app cannot see whether a signed kit is there. You can try again or change this file now.")
-                        .show("Try again", () -> lookAgain(f, id, name), "Change the file", () -> trust(f, name, null), a.getString(R.string.common_cancel), null);
-                else q.say("There is no signed kit for this game yet. The app can change this file into a .pnk on this device.").card(false, "It is not signed then", KitAsk.UNSIGNED).trust()
-                        .note("Your .zip stays where it is. The app tells you when a signed kit comes out.").show("Change and use it", () -> convert(f, name, null), null, null, a.getString(R.string.common_cancel), null);
+                KitAsk q = ask("kit", a.getString(R.string.kit_file_older_kit_file), name);
+                if (v != null) q.say(a.getString(R.string.kit_file_pnk_signed_available)).card(true, a.getString(R.string.kit_file_better_signed_kit, v.version), a.getString(R.string.kit_file_signed_checked_fixes))
+                        .show(a.getString(R.string.kit_get_version, v.version), () -> signedInstead(e.name, id, v), a.getString(R.string.kit_file_change_old_file), () -> trust(f, name, v.version), a.getString(R.string.common_cancel), null);
+                else if (nothingRead()) q.say(a.getString(R.string.kit_file_no_internet_try_change))
+                        .show(a.getString(R.string.kit_page_try_again), () -> lookAgain(f, id, name), a.getString(R.string.kit_file_change_file), () -> trust(f, name, null), a.getString(R.string.common_cancel), null);
+                else q.say(a.getString(R.string.kit_file_no_signed_change_pnk)).card(false, a.getString(R.string.kit_file_not_signed_then), KitAsk.UNSIGNED).trust()
+                        .note(a.getString(R.string.kit_file_zip_stays_signed_notice)).show(a.getString(R.string.kit_file_change_and_use), () -> convert(f, name, null), null, null, a.getString(R.string.common_cancel), null);
             });
         }
 
         private void lookAgain(File f, String id, String name) {
-            open("folder", "An older kit file", name, null, true, "Looking for a signed kit of this game");
+            open("folder", a.getString(R.string.kit_file_older_kit_file), name, null, true, a.getString(R.string.kit_file_looking_signed_game));
             work(() -> {
                 PnkFeedClient.syncFeedManual(app, null);
                 if (stopped) { drop(); return; }
@@ -313,12 +313,12 @@ final class KitFile {
         }
 
         private void trust(File f, String name, String held) {
-            ask("warning", "Change the old file?", name).say("The app makes a .pnk from it on this device. Your .zip stays where it is.").card(false, "It is not signed then", KitAsk.UNSIGNED).trust()
-                    .show("Change and use it", () -> convert(f, name, held), null, null, a.getString(R.string.common_cancel), null);
+            ask("warning", a.getString(R.string.kit_file_change_old_file_question), name).say(a.getString(R.string.kit_file_makes_pnk_zip_stays)).card(false, a.getString(R.string.kit_file_not_signed_then), KitAsk.UNSIGNED).trust()
+                    .show(a.getString(R.string.kit_file_change_and_use), () -> convert(f, name, held), null, null, a.getString(R.string.common_cancel), null);
         }
 
         private void convert(File zip, String name, String held) {
-            open("folder", "Changing the older kit", name, null, true, "Reading its settings and shader lists", "Checking the new .pnk", "Putting it in place");
+            open("folder", a.getString(R.string.kit_file_changing_older_kit), name, null, true, a.getString(R.string.kit_file_reading_settings_shaders), a.getString(R.string.kit_file_checking_new_pnk), a.getString(R.string.kit_file_putting_in_place));
             work(() -> {
                 File pnk;
                 try { pnk = OldKit.toPnk(zip, PnkStore.stagingDir(app)); } finally { PnkStore.deleteQuietly(zip); }
@@ -333,8 +333,8 @@ final class KitFile {
                         closeSteps();
                         drop();
                         Feel.refused(a);
-                        ask("warning", "This older kit cannot be used", name).say("It changes the code of the game. Only signed kits may do that.").note("On peanuts-kits you can ask for a signed kit. " + nothing())
-                                .show(a.getString(R.string.common_ok), null, "Open peanuts-kits", () -> page(), null, null);
+                        ask("warning", a.getString(R.string.kit_file_older_kit_cannot_use), name).say(a.getString(R.string.kit_file_changes_game_code_signed_only)).note(a.getString(R.string.kit_file_ask_signed_nothing, nothing()))
+                                .show(a.getString(R.string.common_ok), null, a.getString(R.string.kit_file_open_peanuts_kits), () -> page(), null, null);
                     });
                     return;
                 }
@@ -377,7 +377,7 @@ final class KitFile {
             try { info = CompanionFile.read(f, fileName); }
             catch (CompanionFile.Refused e) {
                 boolean damaged = CompanionFile.Refused.DAMAGED.equals(e.code);
-                ui(() -> { if (damaged) pickAnother("This file is damaged", e.getMessage()); else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(fileName, e.getMessage()); else no("This companion cannot be used", fileName, e.getMessage()); });
+                ui(() -> { if (damaged) pickAnother(a.getString(R.string.kit_file_damaged), e.getMessage()); else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(fileName, e.getMessage()); else no(a.getString(R.string.kit_file_companion_cannot_use), fileName, e.getMessage()); });
                 return;
             }
             String id = info.titleId.toUpperCase(Locale.ROOT);
@@ -394,11 +394,11 @@ final class KitFile {
             String newest = releases == null || releases.isEmpty() ? null : releases.get(0).version;
             ui(() -> {
                 closeSteps();
-                String sub = name + ", companion " + info.version;
-                if (known != null) ask("companion", name, "Companion " + info.version).say("The file is the same as the one in the catalog.").card(true, "Checked", "Every part matches the checksum of the catalog.")
-                        .show("Install", () -> install(f, name, info.version, newest, false, known), null, null, a.getString(R.string.common_cancel), null);
-                else ask("warning", "This companion is not checked", sub).say("The catalog does not have this file. A companion runs as a part of the app, so install it only if you trust the person it is from.").trust()
-                        .show("Install", () -> install(f, name, info.version, newest, false, null), null, null, a.getString(R.string.common_cancel), null);
+                String sub = a.getString(R.string.kit_file_companion_version_line, name, info.version);
+                if (known != null) ask("companion", name, a.getString(R.string.kit_file_companion_version, info.version)).say(a.getString(R.string.kit_file_same_catalog)).card(true, a.getString(R.string.kit_file_checked), a.getString(R.string.kit_file_catalog_checksum_match))
+                        .show(a.getString(R.string.kit_file_install), () -> install(f, name, info.version, newest, false, known), null, null, a.getString(R.string.common_cancel), null);
+                else ask("warning", a.getString(R.string.kit_file_companion_not_checked), sub).say(a.getString(R.string.kit_file_companion_not_catalog_trust)).trust()
+                        .show(a.getString(R.string.kit_file_install), () -> install(f, name, info.version, newest, false, null), null, null, a.getString(R.string.common_cancel), null);
             });
         }
 
@@ -406,13 +406,13 @@ final class KitFile {
             closeSteps();
             drop();
             Feel.refused(a);
-            ask("warning", "This companion needs a newer app", sub).say(say).note(nothing()).show("Update the app", () -> UpdatePage.open(a), null, null, a.getString(R.string.common_cancel), null);
+            ask("warning", a.getString(R.string.kit_file_companion_needs_newer_app), sub).say(say).note(nothing()).show(a.getString(R.string.kit_file_update_the_app), () -> UpdatePage.open(a), null, null, a.getString(R.string.common_cancel), null);
         }
 
         /** A running game keeps its companion's files open: installed as soon as it is closed */
         private void waitForGame(Runnable then) {
-            ask("warning", "Close the game first", fileName).say("A game is running. The companion can change once it is closed.").show("Install when it closes", () -> {
-                open("companion", "Close the game first", fileName, "Keep the app open until then.", true, "Waiting for the game to close");
+            ask("warning", a.getString(R.string.settings_mods_close_game_title), fileName).say(a.getString(R.string.kit_file_game_running_companion_close)).show(a.getString(R.string.kit_file_install_when_closes), () -> {
+                open("companion", a.getString(R.string.settings_mods_close_game_title), fileName, a.getString(R.string.kit_file_keep_app_open), true, a.getString(R.string.kit_file_waiting_game_close));
                 work(() -> {
                     while (!stopped && dev.peanuts.companion.Installer.gameRunning(app)) try { Thread.sleep(1000); } catch (InterruptedException e) { stopped = true; }
                     if (stopped) drop(); else ui(then);
@@ -422,7 +422,7 @@ final class KitFile {
 
         private void install(File f, String name, String version, String newest, boolean older, CompanionPort.Item known) {
             if (dev.peanuts.companion.Installer.gameRunning(app)) { waitForGame(() -> install(f, name, version, newest, older, known)); return; }
-            open("companion", "Installing the companion", name + ", companion " + version, "The companion you have now stays until this one is complete.", false, "Checking every part", "Putting it beside the game");
+            open("companion", a.getString(R.string.build_step_6), a.getString(R.string.kit_file_companion_version_line, name, version), a.getString(R.string.kit_file_current_companion_stays), false, a.getString(R.string.kit_file_checking_every_part), a.getString(R.string.kit_file_putting_beside_game));
             work(() -> {
                 CompanionImport.Done d;
                 if (known != null) {   // the catalog's own release: installed as the catalog does, so it counts as checked and gets its updates
@@ -436,10 +436,10 @@ final class KitFile {
                     ui(() -> {
                         if (CompanionFile.Refused.OLDER.equals(e.code)) {
                             closeSteps();
-                            ask("companion", "This companion is older", name).say(e.getMessage()).note("The one you have stays on this device, and you can go back to it under its versions.")
-                                    .show("Install " + version, () -> install(f, name, version, newest, true, known), null, null, a.getString(R.string.common_cancel), null);
-                        } else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(name + ", companion " + version, e.getMessage());
-                        else no("This companion cannot be used", name + ", companion " + version, e.getMessage());
+                            ask("companion", a.getString(R.string.kit_file_companion_older), name).say(e.getMessage()).note(a.getString(R.string.kit_file_current_stays_versions))
+                                    .show(a.getString(R.string.kit_install_version, version), () -> install(f, name, version, newest, true, known), null, null, a.getString(R.string.common_cancel), null);
+                        } else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(a.getString(R.string.kit_file_companion_version_line, name, version), e.getMessage());
+                        else no(a.getString(R.string.kit_file_companion_cannot_use), a.getString(R.string.kit_file_companion_version_line, name, version), e.getMessage());
                     });
                     return;
                 }
@@ -453,9 +453,9 @@ final class KitFile {
             drop();
             Feel.accepted(a);
             changed(false);
-            ask("check", !changed ? "You have this companion already" : t.inLibrary && t.built ? "The companion is installed" : "The companion waits for its game", name + ", companion " + version)
-                    .say(!changed ? "Nothing was changed." : !t.inLibrary ? "That game is not in your library yet. The companion shows once you add and build it."
-                            : !t.built ? name + " is not built yet. The companion shows once you have built the game." : "It shows on the second screen the next time the game starts.")
+            ask("check", !changed ? a.getString(R.string.kit_file_have_companion_already) : t.inLibrary && t.built ? a.getString(R.string.kit_file_companion_installed) : a.getString(R.string.kit_file_companion_waits_game), a.getString(R.string.kit_file_companion_version_line, name, version))
+                    .say(!changed ? a.getString(R.string.kit_file_nothing_changed) : !t.inLibrary ? a.getString(R.string.kit_file_companion_game_not_library)
+                            : !t.built ? a.getString(R.string.kit_file_companion_game_not_built, name) : a.getString(R.string.kit_file_companion_shows_next_start))
                     .show(a.getString(R.string.common_ok), null, null, null, null, null);
         }
     }

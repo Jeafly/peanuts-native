@@ -632,6 +632,9 @@ final class AboutPage {
 
     /** A row that opens a page: optional leading tile, the title over its line, an optional license pill, the "opens outside" mark */
     private static View linkRow(Activity a, String title, String line, String pill, String url, View lead) {
+        title = AboutTextUi.get(a, title);
+        line = AboutTextUi.get(a, line);
+        pill = AboutTextUi.get(a, pill);
         LinearLayout r = PUi.row(a);
         r.setMinimumHeight(PUi.dp(a, 48));
         r.setPadding(PUi.dp(a, 10), PUi.dp(a, 6), PUi.dp(a, 10), PUi.dp(a, 6));

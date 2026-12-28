@@ -431,13 +431,7 @@ public final class ModsTab {
             default: fg = QUIET; bg = CHIP;
         }
         Context c = b.chip.getContext();
-        switch (look) {
-            case NOT_POSSIBLE: b.chip.setText(c.getString(R.string.cheats_not_possible_here)); break;
-            case NEXT_START: b.chip.setText(c.getString(R.string.settings_mods_chip_next_start)); break;
-            case HOLD: b.chip.setText(CheatsPage.holdText(c, b.cheat)); break;
-            case RUNNING: b.chip.setText(c.getString(R.string.mods_running)); break;
-            default: b.chip.setText(CheatsPage.kindText(c, b.cheat)); break;
-        }
+        b.chip.setText(CheatTextUi.chip(c, look, b.cheat));
         b.chip.setTextColor(fg);
         GradientDrawable d = (GradientDrawable) b.chip.getBackground();
         d.setColor(bg);
@@ -451,12 +445,12 @@ public final class ModsTab {
     /** Refused or never run by the host, or given no key by the merge: no switch */
     private static boolean bad(Bind b) { return b.key == null || CheatStatus.bad(b.state); }
 
-    /** What a row says while it has the focus (CheatStatus.line), a Value cheat with the number set now */
+    /** What a row says while it has the focus (CheatTextUi.line), a Value cheat with the number set now */
     static String line(Bind b) {
-        if (b.field == null) return CheatStatus.line(b.cheat, bad(b), b.inHost, b.reason);
-        String l = CheatStatus.line(b.cheat, bad(b), b.inHost, b.reason, b.number);
-        if (bad(b)) return l;
         Context c = b.desc != null ? b.desc.getContext() : b.row.getContext();
+        if (b.field == null) return CheatTextUi.line(c, b.cheat, bad(b), b.inHost, b.reason);
+        String l = CheatTextUi.line(c, b.cheat, bad(b), b.inHost, b.reason, b.number);
+        if (bad(b)) return l;
         if (changed(b)) l = c.getString(R.string.mods_tab_line_file_number, l, b.cheat.value());
         return b.later ? c.getString(R.string.mods_tab_line_new_number_next_start, l) : l;
     }

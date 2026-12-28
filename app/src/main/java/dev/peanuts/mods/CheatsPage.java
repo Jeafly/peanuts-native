@@ -299,18 +299,9 @@ public final class CheatsPage {
         return c.getString(id, n);
     }
 
-    static String kindText(Context c, CheatFile.Cheat cheat) {
-        switch (cheat.kind) {
-            case CODE: return c.getString(R.string.local_code_short);
-            case DATA: return c.getString(R.string.cheats_kind_data);
-            case VALUE: return c.getString(R.string.cheats_kind_value);
-            default: return c.getString(R.string.cheats_kind_not_supported);
-        }
-    }
+    static String kindText(Context c, CheatFile.Cheat cheat) { return CheatTextUi.kind(c, cheat); }
 
-    static String holdText(Context c, CheatFile.Cheat cheat) {
-        return cheat.hold.isEmpty() ? null : c.getString(R.string.cheats_hold, String.join(" / ", cheat.hold));
-    }
+    static String holdText(Context c, CheatFile.Cheat cheat) { return CheatTextUi.hold(c, cheat); }
 
     private static CharSequence summary(Activity a, Game g) {
         try {
@@ -720,7 +711,7 @@ public final class CheatsPage {
         LinearLayout chips = PUi.row(a);
         chips(a, chips, b, c);
         box.group(chips);
-        box.text(CheatFile.describe(c));
+        box.text(CheatTextUi.describe(a, c));
         box.note(c.group.isEmpty() ? a.getString(R.string.cheats_details_from, source, from) : a.getString(R.string.kit_download_stop_lead, a.getString(R.string.cheats_details_from, source, from), a.getString(R.string.mods_in_group, c.group)));
         boolean moved = b != null && b.movedFrom != null, own = MncfWords.OWN_ONLY.equals(c.reason);
         String made = moved ? m.versionOf(a, b.movedFrom) : null;
@@ -928,7 +919,7 @@ public final class CheatsPage {
         String hold = holdText(c, ch); if (hold != null) chips.addView(chip(c, hold, true), chipLp(c));
         if (ch.switchable()) chips.addView(chip(c, on ? c.getString(R.string.settings_state_on) : c.getString(R.string.cheats_works_at_once), false), chipLp(c));
         PUi.add(box, chips, 12);
-        TextView d = PUi.text(c, CheatFile.describe(ch), 16, R.color.pn_text, 400);
+        TextView d = PUi.text(c, CheatTextUi.describe(c, ch), 16, R.color.pn_text, 400);
         d.setLineSpacing(0, 1.2f);
         PUi.add(box, d, 12);
         PUi.add(box, PUi.text(c, fromLine, 14, R.color.pn_text_2, 400), 10);
