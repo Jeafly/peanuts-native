@@ -3,6 +3,7 @@ package dev.peanuts.folders;
 import android.app.Activity;
 import android.content.Context;
 
+import dev.peanuts.app.R;
 import dev.peanuts.PeanutsPrefs;
 import dev.peanuts.launch.FrontendFolder;
 import dev.peanuts.ui.PUi;
@@ -26,7 +27,7 @@ public final class FolderKinds {
                 if (why != null) {
                     FolderKind k = of(key);
                     if (k != null) k.save(a, FolderList.remove(k.list(a), path));
-                    PUi.explain(a, "Overlaps with saves folder", why, path).setPositiveButton("OK", null).setOnDismissListener(x -> done.run()).show();
+                    PUi.explain(a, a.getString(R.string.folder_kinds_overlaps_saves), why, path).setPositiveButton(a.getString(R.string.common_ok), null).setOnDismissListener(x -> done.run()).show();
                     return;
                 }
                 done.run();
@@ -92,7 +93,7 @@ public final class FolderKinds {
                     String why = dev.peanuts.app.DefaultSaves.refuse(a, path);
                     if (why != null) {
                         PeanutsPrefs.saveDir(a, before);
-                        PUi.explain(a, "Not a saves folder", why, path).setPositiveButton("OK", null).setOnDismissListener(x -> done.run()).show();
+                        PUi.explain(a, a.getString(R.string.folder_kinds_not_saves_folder), why, path).setPositiveButton(a.getString(R.string.common_ok), null).setOnDismissListener(x -> done.run()).show();
                         return;
                     }
                     // LibraryFolders.picked stored the new folder before this hook: the old one is put back until the last answer, so a game started meanwhile
@@ -109,16 +110,16 @@ public final class FolderKinds {
                         boolean folder = dev.peanuts.app.DefaultSaves.unreachable(a, path) != null;
                         android.app.AlertDialog.Builder b = PUi.explain(a, folder ? "Saves folder out of reach" : "A game's save folder is gone",
                                 gone + (folder ? "" : " Its card on Home has \"Fix the saves folder\", which puts its save back first.") + " " + dev.peanuts.app.DefaultSaves.NOT_CHANGED, path)
-                                .setPositiveButton("OK", null);
-                        if (folder) b.setNeutralButton("Turn off anyway", (d, w) -> PUi.confirmDanger(a, "Turn off without copying?",
+                                .setPositiveButton(a.getString(R.string.common_ok), null);
+                        if (folder) b.setNeutralButton(a.getString(R.string.folder_kinds_turn_off_anyway), (d, w) -> PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_without_copying),
                                         "The saves in " + path + " cannot be read now, so none is copied back. Each game then plays its copy in the app's storage, which may be "
                                         + "older, or a new empty save. Nothing is deleted: once the folder is back, set it again, and each game with two different saves is asked about.",
-                                        "Turn off anyway", () -> { dev.peanuts.app.DefaultSaves.forget(a, path); remove.run(); }));
+                                        a.getString(R.string.folder_kinds_turn_off_anyway), () -> { dev.peanuts.app.DefaultSaves.forget(a, path); remove.run(); }));
                         b.show();
                         return;
                     }
-                    PUi.confirmDanger(a, "Turn off the saves folder?", "Each game's save is copied back into the app's storage and plays from there. A game with a different "
-                            + "save in each place asks which one to keep. The saves in " + path + " stay as they are: nothing is deleted.", "Turn off",
+                    PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_saves_question), "Each game's save is copied back into the app's storage and plays from there. A game with a different "
+                            + "save in each place asks which one to keep. The saves in " + path + " stay as they are: nothing is deleted.", a.getString(R.string.game_common_turn_off),
                             () -> dev.peanuts.app.DefaultSaves.changed(a, path, null, ok -> { if (ok) remove.run(); }));
                 }
                 @Override public CharSequence state(Context c, String path) {
@@ -168,8 +169,8 @@ public final class FolderKinds {
             },
             new FolderKind.Hooks() {
                 @Override public void removing(Activity a, String path, Runnable remove) {
-                    PUi.confirmDanger(a, "Turn off the frontend folder?", "The app removes the files it wrote in " + path + ", so frontends no longer list these games after their next rescan. Your games, builds and saves stay.",
-                            "Turn off", remove);
+                    PUi.confirmDanger(a, a.getString(R.string.folder_kinds_turn_off_frontend_question), "The app removes the files it wrote in " + path + ", so frontends no longer list these games after their next rescan. Your games, builds and saves stay.",
+                            a.getString(R.string.game_common_turn_off), remove);
                 }
                 @Override public CharSequence state(Context c, String path) { return FrontendFolder.state(c); }
                 @Override public String removeLabel() { return "Turn off"; }

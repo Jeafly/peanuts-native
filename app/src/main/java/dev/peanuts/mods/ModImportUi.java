@@ -16,6 +16,8 @@ import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.util.Map;
 
+import dev.peanuts.app.R;
+
 /**
  * "Install mod…" (DESIGN-MODS.md, this task's step 1; dev.peanuts.settings.ModsSection): the system pickers (folder or zip), resolved to a real path exactly as
  * {@code dev.peanuts.ui.LibrarySettings}' own pickers do (a cloud-provider document with no real path is refused with the same wording), then handed
@@ -38,11 +40,10 @@ public final class ModImportUi {
     public static void pick(Activity a, String titleId, Runnable onFolder, Runnable onZip) {
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         android.app.AlertDialog[] d = new android.app.AlertDialog[1];
-        box.text("Pick the mod's folder (with romfs/exefs inside, or an Atmosphère-layout folder), or its zip. "
-                + "No mod is downloaded or checked against a catalog, only files already on this device are added.");
-        box.row(row(a, "📁", "Folder", v -> { d[0].dismiss(); onFolder.run(); }));
-        box.row(row(a, "🗜️", "Zip file", v -> { d[0].dismiss(); onZip.run(); }));
-        d[0] = sheet(a, "Install mod", box);
+        box.text(a.getString(R.string.mod_import_ui_pick_text));
+        box.row(row(a, "📁", a.getString(R.string.settings_folder), v -> { d[0].dismiss(); onFolder.run(); }));
+        box.row(row(a, "🗜️", a.getString(R.string.settings_zip_file), v -> { d[0].dismiss(); onZip.run(); }));
+        d[0] = sheet(a, a.getString(R.string.settings_mods_install_title), box);
         d[0].show();
     }
 
@@ -307,6 +308,6 @@ public final class ModImportUi {
     }
 
     private static android.app.AlertDialog sheet(Activity a, String title, android.view.View content) {
-        return new dev.peanuts.ui.Sheet(a).setTitle(title).setView(content).setNegativeButton("Cancel", null).create();
+        return new dev.peanuts.ui.Sheet(a).setTitle(title).setView(content).setNegativeButton(a.getString(R.string.common_cancel), null).create();
     }
 }

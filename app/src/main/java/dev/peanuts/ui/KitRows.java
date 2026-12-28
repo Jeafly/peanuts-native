@@ -9,6 +9,7 @@ import android.widget.TextView;
 import java.util.List;
 import java.util.Map;
 
+import dev.peanuts.app.R;
 import dev.peanuts.settings.CompanionSection;
 
 /**
@@ -33,7 +34,7 @@ public final class KitRows {
         companion = new KitRow(a, waiting(true), true, this::load);
         if (kit != null) list.addView(kit, PUi.fill());
         list.addView(companion, PUi.fill());
-        show = new PUi.Setting(a, "", "Show the companion", null).value("On the second screen, a TV or beside the game")
+        show = new PUi.Setting(a, "", "Show the companion", null).value(a.getString(R.string.kit_rows_show_line))
                 .toggle(a, !CompanionSection.secondScreen(a, titleId).equals(CompanionSection.OFF), (b, on) -> {
                     Feel.toggled(b, on);
                     CompanionSection.secondScreen(a, titleId, on ? CompanionSection.PHYSICAL : CompanionSection.OFF);

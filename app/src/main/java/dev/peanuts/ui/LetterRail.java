@@ -40,7 +40,7 @@ final class LetterRail extends View {
         ink.setTextAlign(Paint.Align.CENTER);
         ink.setTypeface(PUi.face(700));
         ink.setTextSize(PUi.dp(c, 11));
-        setContentDescription("Jump to a letter");
+        setContentDescription(c.getString(R.string.letter_rail_jump_to_letter));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // TalkBack moves by the covers themselves
     }
 

@@ -71,8 +71,8 @@ final class UserPicker {
             if (r.offered[i] == 0) continue;
             idx.add(i); labels.add(r.names[i] + (i == r.def ? "  ·  current" : ""));
         }
-        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle("Select a user").setItems(labels.toArray(new String[0]), (x, w) -> finish(r, idx.get(w)))
-                .setNegativeButton("Cancel", (x, w) -> finish(r, -1)).setCancelable(true).create();
+        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.user_picker_select_user)).setItems(labels.toArray(new String[0]), (x, w) -> finish(r, idx.get(w)))
+                .setNegativeButton(a.getString(R.string.common_cancel), (x, w) -> finish(r, -1)).setCancelable(true).create();
         d.setCanceledOnTouchOutside(false);
         d.setOnCancelListener(x -> finish(r, -1));   // Back
         r.dialog = d;

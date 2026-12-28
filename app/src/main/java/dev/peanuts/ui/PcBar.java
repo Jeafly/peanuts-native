@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.content.Context;
 import android.text.format.DateUtils;
@@ -83,7 +85,7 @@ final class PcBar {
         v.setVisibility(on ? View.VISIBLE : View.GONE);
         if (!on) return;
         ((TextView) v.findViewWithTag("text")).setText(pc.barText);
-        ((TextView) v.findViewWithTag("from")).setText(pc.hold ? PUi.joined(pc.name, "Do not unplug") : pc.name);
+        ((TextView) v.findViewWithTag("from")).setText(pc.hold ? PUi.joined(pc.name, v.getContext().getString(R.string.pc_bar_do_not_unplug)) : pc.name);
         ProgressBar bar = v.findViewWithTag("progress");
         bar.setVisibility(pc.progress == null ? View.GONE : View.VISIBLE);
         if (pc.progress != null) bar.setProgress((int) Math.round(pc.progress * 1000));
@@ -100,7 +102,7 @@ final class PcBar {
         strip.setHorizontalScrollBarEnabled(false);
         strip.setClipToPadding(false);
         strip.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView title = PUi.section(a, "On your PC");
+        TextView title = PUi.section(a, a.getString(R.string.pc_bar_on_pc));
         box.addView(title);
         PUi.add(box, strip, 8);
         String[] shown = {null};
@@ -160,14 +162,14 @@ final class PcBar {
         TextView name = PUi.body(a, o.name);
         name.setMaxLines(2);
         PUi.add(card, name, 10);
-        PUi.add(card, PUi.small(a, o.bytes > 0 ? Formatter.formatShortFileSize(a, o.bytes) : o.version != null ? "Version " + o.version : ""), 2);
+        PUi.add(card, PUi.small(a, o.bytes > 0 ? Formatter.formatShortFileSize(a, o.bytes) : o.version != null ? a.getString(R.string.kit_row_version, o.version) : ""), 2);
         if (waits(o, COPY)) {
-            PUi.add(card, PUi.small(a, "The PC is getting it ready"), 10);
+            PUi.add(card, PUi.small(a, a.getString(R.string.pc_bar_getting_ready)), 10);
             PUi.add(card, progressLine(a, o.titleId), 8);
             card.setFocusable(true);   // no button now: the controller's focus can still rest on the card
-            card.setContentDescription(o.name + ". The PC is getting it ready");
+            card.setContentDescription(o.name + ". " + a.getString(R.string.pc_bar_getting_ready));
         } else {
-            Button get = PUi.button(a, "Get it", PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> PcWatch.request(a, o.titleId, COPY)));
+            Button get = PUi.button(a, a.getString(R.string.kit_get), PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> PcWatch.request(a, o.titleId, COPY)));
             get.setContentDescription("Get " + o.name + " from the PC");
             PUi.add(card, get, 10);
         }
@@ -178,7 +180,7 @@ final class PcBar {
     static View updateButton(Activity a, String titleId) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        Button b = PUi.button(a, "Get the update from the PC", PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> PcWatch.request(a, titleId, UPDATE)));
+        Button b = PUi.button(a, a.getString(R.string.pc_bar_get_update), PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> PcWatch.request(a, titleId, UPDATE)));
         b.setSingleLine(false);   // the game's panel on a wide page is narrow: two lines, not a cut-off label
         b.setMaxLines(2);
         box.addView(b, PUi.fill());
@@ -194,7 +196,7 @@ final class PcBar {
             boolean asked = waits(o, UPDATE);
             b.setEnabled(!asked);
             String what = (o.version != null ? "Version " + o.version : "An update") + (o.bytes > 0 ? ", " + Formatter.formatShortFileSize(a, o.bytes) : "");
-            line.setText(asked ? "The PC is getting it ready" : what + " on " + pc.name);
+            line.setText(asked ? a.getString(R.string.pc_bar_getting_ready) : what + " on " + pc.name);
             progress(bar, o.progress);
         });
         return box;

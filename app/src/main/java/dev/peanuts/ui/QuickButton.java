@@ -8,6 +8,7 @@ import android.view.KeyEvent;
 import android.widget.Toast;
 
 import dev.peanuts.PeanutsPrefs;
+import dev.peanuts.app.R;
 
 /**
  * The player's own button for the in-game quick menu (Settings › Controls › Controller › Quick menu button). On a device whose Home belongs to Android
@@ -99,21 +100,21 @@ public final class QuickButton {
         int k = key(a);
         if (k == 0) { setUp(a, done); return; }
         new Sheet(a)
-                .setTitle("Quick menu button: " + name(k))
-                .setItems(new CharSequence[] {"Change the button", "Remove it"}, (d, w) -> {
+                .setTitle(a.getString(R.string.home_status_description, a.getString(R.string.settings_quick_menu_button), name(k)))
+                .setItems(new CharSequence[] {a.getString(R.string.game_common_change), a.getString(R.string.library_remove)}, (d, w) -> {
                     if (w == 0) setUp(a, done);
                     else { PeanutsPrefs.quickKey(a, 0); if (done != null) done.run(); }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(a.getString(R.string.common_cancel), null)
                 .show();
     }
 
     /** Waits for the button: the controller's next press is it (Back cancels); a button games use asks first */
     public static void setUp(Activity a, Runnable done) {
         AlertDialog d = new Sheet(a)
-                .setTitle("Press a button")
-                .setMessage("Press the button on your controller that should open the quick menu in a game. Back cancels.")
-                .setNegativeButton("Cancel", null)
+                .setTitle(a.getString(R.string.controller_press_button_want))
+                .setMessage(a.getString(R.string.quick_button_press_message))
+                .setNegativeButton(a.getString(R.string.common_cancel), null)
                 .create();
         d.setOnKeyListener((dlg, k, e) -> {
             if (k == KeyEvent.KEYCODE_BACK || !fromController(e)) return false;   // Back cancels; a keyboard's keys and the screen's work the dialog
@@ -131,10 +132,9 @@ public final class QuickButton {
     private static void warn(Activity a, int k, Runnable done) {
         new Sheet(a)
                 .setTitle(name(k) + " is a button games use")
-                .setMessage("While it opens the quick menu, the game no longer gets this button: whatever the game does with it stops working. "
-                        + "A button games leave free, such as an extra button on the back of the controller, is better.")
-                .setPositiveButton("Use it anyway", (x, w) -> take(a, k, done))
-                .setNegativeButton("Pick another", (x, w) -> setUp(a, done))
+                .setMessage(a.getString(R.string.quick_button_games_use_warning))
+                .setPositiveButton(a.getString(R.string.quick_button_use_anyway), (x, w) -> take(a, k, done))
+                .setNegativeButton(a.getString(R.string.library_folders_pick_another), (x, w) -> setUp(a, done))
                 .show();
     }
 

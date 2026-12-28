@@ -172,7 +172,7 @@ final class Lsfg {
      *  null for Settings'. Returns the status line (null without frame generation in this build) */
     private static TextView rows(Context c, LinearLayout box, String status, String titleId, Runnable apply, boolean withChoice) {
         TextView head = new TextView(c);
-        head.setText("Frame generation");
+        head.setText(c.getString(R.string.home_frame_generation));
         head.setPadding(0, 24, 0, 0);
         box.addView(head);
         if (!BuildConfig.NX_LSFG) { TextView t = new TextView(c); t.setText(dev.peanuts.smooth.DevView.panel(c, "Not in this build (built with -PnxLsfg=false)."));   /* Developer view off: player words */ box.addView(t); return null; }
@@ -192,18 +192,18 @@ final class Lsfg {
             for (int i = 0; i < o.length; i++) { RadioButton b = new RadioButton(c); b.setText(FrameGenChoice.label(o[i])); b.setId(3400 + i); g.addView(b); if (o[i] == choice(c, titleId)) b.setChecked(true); }
             g.setOnCheckedChangeListener((gr, id) -> { choice(c, titleId, o[id - 3400]); vis.run(); apply.run(); });
             box.addView(g);
-            if (titleId != null) { TextView own = new TextView(c); own.setText("The generator is kept for this game. The other choices count for every game."); own.setTextSize(12); box.addView(own); }
+            if (titleId != null) { TextView own = new TextView(c); own.setText(c.getString(R.string.lsfg_generator_note)); own.setTextSize(12); box.addView(own); }
         }
         TextView st = new TextView(c);
         st.setText(status);
         st.setTextSize(12);
         box.addView(st);
-        TextView l2 = new TextView(c); l2.setText("Target frame rate"); opts.addView(l2);
+        TextView l2 = new TextView(c); l2.setText(c.getString(R.string.lsfg_target_frame_rate)); opts.addView(l2);
         opts.addView(radios(c, TARGETS, target(c), new String[]{"Fixed", "60", "90", "120"}, v -> { target(c, v); vis.run(); apply.run(); }));
-        TextView l1 = new TextView(c); l1.setText("Frames per game frame"); fixed.addView(l1);
+        TextView l1 = new TextView(c); l1.setText(c.getString(R.string.lsfg_frames_per_frame)); fixed.addView(l1);
         fixed.addView(radios(c, MULTS, multiplier(c), new String[]{"2x", "3x", "4x"}, v -> { multiplier(c, v); apply.run(); }));
         opts.addView(fixed);
-        TextView l3 = new TextView(c); l3.setText("Motion estimation resolution (lower is faster)"); lsfgOnly.addView(l3);
+        TextView l3 = new TextView(c); l3.setText(c.getString(R.string.lsfg_motion_resolution)); lsfgOnly.addView(l3);
         lsfgOnly.addView(radios(c, FLOWS, flow(c), new String[]{"25%", "50%", "75%", "100%"}, v -> { flow(c, v); apply.run(); }));
         TextView mode = new TextView(c);   // Eden ports only the performance shader set (lossless_dll.h PerformanceShader); the quality set would need its own chain
         mode.setText(dev.peanuts.smooth.DevView.panel(c, "Mode: performance (the only shader set Eden's LSFG uses)"));   // Developer view off: player words

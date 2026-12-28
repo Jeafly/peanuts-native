@@ -146,18 +146,18 @@ public final class SiteSend {
         box.note("To peanuts-native.dev, as " + SiteLink.rowText(a, d.uid).replaceFirst("^Linked as ", "") + ". About " + (d.game == null ? d.titleId : d.game) + ".");
         int[] rating = {Math.max(1, Math.min(3, d.rating))};
         CheckBox attach = new CheckBox(a);
-        attach.setText("Attach the log");
+        attach.setText(a.getString(R.string.site_send_attach_log));
         Runnable lock = () -> {
             boolean need = rating[0] == 1 || rating[0] == 2;   // the site needs the log for these
             if (need) attach.setChecked(true);
             attach.setEnabled(!need && (d.log != null || d.head != null));
         };
-        box.group(dev.peanuts.ui.Sheet.heading(a, "How does it run?"));
+        box.group(dev.peanuts.ui.Sheet.heading(a, a.getString(R.string.site_send_how_runs)));
         box.under(dev.peanuts.ui.Sheet.tabs(a, o[4], rating[0] - 1, i -> { rating[0] = i + 1; lock.run(); }));
         Spinner kind = choice(a, box, "What is wrong", kinds, d.kind), when = choice(a, box, "When", whens, d.when),
                 often = choice(a, box, "How often", oftens, null), regression = choice(a, box, "Did it work before?", regressions, null);
         EditText notes = new EditText(a);
-        notes.setHint("Notes: what you did, what you saw");
+        notes.setHint(a.getString(R.string.site_send_notes_hint));
         notes.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         notes.setMinLines(2);
         if (d.notes != null) notes.setText(d.notes);
@@ -165,8 +165,8 @@ public final class SiteSend {
         attach.setChecked(d.log != null || d.head != null);
         box.group(attach);
         lock.run();
-        box.under(Ui.button(a, "What is sent", Ui.Kind.QUIET, v -> preview(a, d, attach.isChecked())));
-        android.app.AlertDialog dlg = Ui.sheet(a, "Send report", box).setPositiveButton("Send", null).setNegativeButton("Cancel", null).show();
+        box.under(Ui.button(a, a.getString(R.string.site_send_what_sent), Ui.Kind.QUIET, v -> preview(a, d, attach.isChecked())));
+        android.app.AlertDialog dlg = Ui.sheet(a, a.getString(R.string.site_send_title), box).setPositiveButton(a.getString(R.string.site_send_send), null).setNegativeButton(a.getString(R.string.common_cancel), null).show();
         dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (rating[0] < 3 && d.log == null && d.head == null) { dev.peanuts.ui.Toasts.makeText(a, "Playable and Won't start reports need a log, and this game has none yet.", Toast.LENGTH_LONG).show(); return; }
             String note = notes.getText().toString();
@@ -297,7 +297,7 @@ public final class SiteSend {
                         .append(size > PREVIEW ? " (" + dev.peanuts.build.BuildLogBundle.size(Math.min(size, SiteRules.LOG_UNPACKED_MAX)) + " at most; its end is shown here):\n\n" : ":\n\n")
                         .append(text.isEmpty() ? "(empty)" : text);
             }
-            a.runOnUiThread(() -> { if (!a.isFinishing()) new dev.peanuts.ui.Sheet(a).setTitle("What is sent").setMessage(t.toString()).setPositiveButton("OK", null).show(); });
+            a.runOnUiThread(() -> { if (!a.isFinishing()) new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.site_send_what_sent)).setMessage(t.toString()).setPositiveButton(a.getString(R.string.common_ok), null).show(); });
         }, "site-preview").start();
     }
 }

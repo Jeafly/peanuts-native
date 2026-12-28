@@ -122,7 +122,7 @@ public final class CheatImportUi {
         String version = build == null ? null : CheatsBridge.version(g.titleId, build);
         String yours = version != null ? version : a.getString(R.string.mods_your_version);
         if (!CheatSources.FROM_FILE.equals(from) && f.noCheatsButFiles()) f.mod = true;   // the mod import says what it can take ("No cheats in it" did not, #3373)
-        String kind = folder ? a.getString(R.string.settings_folder) : CheatSources.FROM_ZIP.equals(from) ? "zip" : a.getString(R.string.cheats_import_kind_file);
+        String kind = folder ? a.getString(R.string.settings_folder) : CheatSources.FROM_ZIP.equals(from) ? a.getString(R.string.cheat_import_ui_kind_zip) : a.getString(R.string.cheats_import_kind_file);
         if (f.mod) {   // romfs or exefs: the mod import, which takes a mod's cheats along
             if (!CheatsPage.showMods() || !dev.peanuts.settings.ModsSection.installPicked(a, u, display, folder)) dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_import_open_again_install_mod), Toast.LENGTH_LONG).show();
             return;

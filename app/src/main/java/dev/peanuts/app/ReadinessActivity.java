@@ -67,7 +67,7 @@ public final class ReadinessActivity extends Activity {
         frame.setBackgroundColor(Ui.col(this, R.color.pn_bg));
         setContentView(frame);
         LinearLayout content = Ui.page(this, frame, 640);   // the same gutter, width and header as the launcher's pages
-        content.addView(Ui.header(this, Ui.back(this, v -> leave()), "Readiness check", null));
+        content.addView(Ui.header(this, Ui.back(this, v -> leave()), getString(R.string.home_readiness_check), null));
         // The verdict: a mark, one line, the counts; then Run again and the report. Each check below shows its details on a tap (failures and warnings open)
         LinearLayout top = Ui.add(content, Ui.card(this), 16);
         LinearLayout vr = Ui.row(this);
@@ -78,17 +78,17 @@ public final class ReadinessActivity extends Activity {
         LinearLayout vc = new LinearLayout(this);
         vc.setOrientation(LinearLayout.VERTICAL);
         vc.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        verdict = Ui.heading(this, "Checking…");
+        verdict = Ui.heading(this, getString(R.string.home_checking));
         vc.addView(verdict);
         summary = Ui.small(this, "");
         vc.addView(summary);
         vr.addView(vc, Ui.weight());
         top.addView(vr);
         setMark(-1);
-        Button share = Ui.button(this, "Share", Ui.Kind.TONAL, v -> share());
+        Button share = Ui.button(this, getString(R.string.build_log_share_button), Ui.Kind.TONAL, v -> share());
         share.setOnLongClickListener(v -> { copy(this, report); return true; });
-        Ui.add(top, Ui.pair(this, Ui.button(this, "Run again", Ui.Kind.TONAL, v -> run()), share), 16);
-        Ui.add(top, Ui.button(this, "Copy report", Ui.Kind.QUIET, v -> copy(this, report)), 6, Ui.wrap());
+        Ui.add(top, Ui.pair(this, Ui.button(this, getString(R.string.readiness_activity_run_again), Ui.Kind.TONAL, v -> run()), share), 16);
+        Ui.add(top, Ui.button(this, getString(R.string.game_activity_copy_report), Ui.Kind.QUIET, v -> copy(this, report)), 6, Ui.wrap());
         list = Ui.add(content, new LinearLayout(this), 0);
         list.setOrientation(LinearLayout.VERTICAL);
         try {
@@ -109,7 +109,7 @@ public final class ReadinessActivity extends Activity {
     private void run() {
         if (running) return;
         running = true;
-        verdict.setText("Checking…");
+        verdict.setText(getString(R.string.home_checking));
         summary.setText("");
         setMark(-1);
         Context app = getApplicationContext();

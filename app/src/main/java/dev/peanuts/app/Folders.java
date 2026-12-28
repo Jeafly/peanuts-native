@@ -100,7 +100,7 @@ final class Folders {
     static void savesFolderDialog(MainActivity a, Game g, String why) {
         String root = dev.peanuts.PeanutsPrefs.saveDir(a);
         if (DefaultSaves.unreachable(a, root) != null) {
-            Ui.explain(a, "Saves folder out of reach", why, root).setPositiveButton("Try again", (x, w) -> a.refresh()).setNegativeButton("Cancel", null).show();
+            Ui.explain(a, a.getString(R.string.home_saves_folder_out_of_reach), why, root).setPositiveButton(a.getString(R.string.library_try_again), (x, w) -> a.refresh()).setNegativeButton(a.getString(R.string.common_cancel), null).show();
             return;
         }
         File app = AppStorage.appSave(a, saveId(g));
@@ -108,18 +108,18 @@ final class Folders {
         String more = has ? "Or play the app's own copy, saved " + DefaultSaves.when(SaveCompare.newest(app)) + ", from before the saves folder was set or last "
                 + "turned off: it is copied into the saves folder, and the game plays it from there. The copy in the app stays as it is."
                 : "Or start a new save there: the game starts with no save.";
-        Ui.explain(a, "Game's save folder gone", why + "\n\n" + more, root)
-                .setPositiveButton("Try again", (x, w) -> a.refresh())
+        Ui.explain(a, a.getString(R.string.home_game_save_folder_gone), why + "\n\n" + more, root)
+                .setPositiveButton(a.getString(R.string.library_try_again), (x, w) -> a.refresh())
                 .setNeutralButton(has ? "Use the app's copy" : "Start a new save", (x, w) -> DefaultSaves.refill(a, saveId(g), a::refresh))
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     /** The picked save folder that is gone: the app's own save from now on (the picked one is forgotten), or the folder picker */
     static void saveGoneDialog(MainActivity a, Game g, File gone) {
-        Ui.explain(a, "Save folder gone", GameFile.saveGoneText(gone.getName()), gone.getPath())
-                .setPositiveButton("Use the app's save", (x, w) -> { Prefs.folder(a, "save_" + g.titleId, null); a.refresh(); })
-                .setNeutralButton("Pick the folder", (x, w) -> { current = g; a.pickFolder(PICK_SAVE, "Pick the folder for " + g.name + "'s save"); })
-                .setNegativeButton("Cancel", null).show();
+        Ui.explain(a, a.getString(R.string.home_save_folder_gone), GameFile.saveGoneText(gone.getName()), gone.getPath())
+                .setPositiveButton(a.getString(R.string.folders_use_app_save), (x, w) -> { Prefs.folder(a, "save_" + g.titleId, null); a.refresh(); })
+                .setNeutralButton(a.getString(R.string.folders_pick_the_folder), (x, w) -> { current = g; a.pickFolder(PICK_SAVE, "Pick the folder for " + g.name + "'s save"); })
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     /** The default pack folder (the Folders "Default" button): packFor without the picked folder */
@@ -224,7 +224,7 @@ final class Folders {
         if (list.size() == 1) { dialog(a, list.get(0)); return; }
         String[] names = new String[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i).name + "  (" + list.get(i).titleId + ")";
-        new dev.peanuts.ui.Sheet(a).setTitle("Folders of which game?").setItems(names, (d, w) -> dialog(a, list.get(w))).setNegativeButton("Cancel", null).show();
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.folders_which_game)).setItems(names, (d, w) -> dialog(a, list.get(w))).setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     static void dialog(MainActivity a, Game g) {
@@ -238,11 +238,11 @@ final class Folders {
         File save = save(a, g);
         String saveKey = "save_" + g.titleId;
 
-        row(a, box, Nup.isNup(new File(g.gameDir)) ? "Game (.nup file)" : "Game folder", g.gameDir, "Pick…", v -> { d[0].dismiss(); a.addGame(); }, null, null);
+        row(a, box, Nup.isNup(new File(g.gameDir)) ? "Game (.nup file)" : a.getString(R.string.settings_game_folder), g.gameDir, "Pick…", v -> { d[0].dismiss(); a.addGame(); }, null, null);
         boolean inApp = SaveStore.inside(new File(g.packDir), AppStorage.packs(a));
         row(a, box, "Pack and shader folder (pack.tsv, shaders/)", g.packDir + (pack != null ? " (picked)" : inApp ? " (default: in the app's storage)" : " (default: beside the game)") + packState,
-                "Pick…", v -> { d[0].dismiss(); a.pickFolder(PICK_PACK, "Pick the pack folder (the one with pack.tsv and shaders/)"); },
-                pack == null ? null : "Default", v -> {
+                "Pick…", v -> { d[0].dismiss(); a.pickFolder(PICK_PACK, a.getString(R.string.home_pick_pack_for_game)); },
+                pack == null ? null : a.getString(R.string.home_cap_default), v -> {
                     d[0].dismiss();
                     pickedPack(a, g.titleId, null);
                     if (pack.equals(Prefs.folder(a, "pack"))) Prefs.folder(a, "pack", null);   // the older single-game key, when it was this game's
@@ -254,9 +254,9 @@ final class Folders {
         String overlap = saveOverlap(a, g);
         row(a, box, "Save folder", save.getPath() + (savePicked ? " (picked)" : saveState(a, g, save)) + (overlap != null ? "\n" + overlap : ""),
                 "Pick…", v -> { d[0].dismiss(); a.pickFolder(PICK_SAVE, "Pick the folder for " + g.name + "'s save"); },
-                savePicked ? "Default" : null, v -> { d[0].dismiss(); Prefs.folder(a, saveKey, null); dialog(a, g); });
-        box.note("These are kept when the app is updated. Picking a folder never moves, copies or deletes anything without asking.");
-        d[0] = Ui.sheet(a, "Folders · " + g.name, box).setPositiveButton("Done", null).show();
+                savePicked ? a.getString(R.string.home_cap_default) : null, v -> { d[0].dismiss(); Prefs.folder(a, saveKey, null); dialog(a, g); });
+        box.note(a.getString(R.string.folders_kept_note));
+        d[0] = Ui.sheet(a, a.getString(R.string.game_settings_sheet_title, a.getString(R.string.home_folders), g.name), box).setPositiveButton(a.getString(R.string.home_done), null).show();
     }
 
     /** One folder: a soft card with its name, its path (selectable) and its buttons */
@@ -291,7 +291,7 @@ final class Folders {
     /** Pick a pack folder for whichever game it holds (Prepare's "Pick another pack folder"), not for the game the dialog showed last */
     static void pickPack(MainActivity a) {
         current = null;
-        a.pickFolder(PICK_PACK, "Pick the pack folder (the one with pack.tsv and shaders/)");
+        a.pickFolder(PICK_PACK, a.getString(R.string.home_pick_pack_for_game));
     }
 
     static boolean activityResult(MainActivity a, int request, File dir) {
@@ -316,9 +316,9 @@ final class Folders {
         setPack(a, p.titleId, dir);
         String lp = Pack.libraryProblem(dir, p.titleId);
         // plain words first (build-text-style.md); the folder and the technical sentence behind Details
-        Ui.explain(a, "Build folder set", lp == null ? "It has this app version's shaders. The game is ready to play." : Pack.libraryText(dir, p.titleId),
+        Ui.explain(a, a.getString(R.string.folders_build_folder_set), lp == null ? "It has this app version's shaders. The game is ready to play." : Pack.libraryText(dir, p.titleId),
                 "Build folder: " + dir + (lp == null ? "\nShaders: v-" + BuildConfig.NX_DMSH_VK_CHAIN : "\n" + lp))
-                .setPositiveButton("OK", (x, w) -> { if (g != null) dialog(a, g); }).show();
+                .setPositiveButton(a.getString(R.string.common_ok), (x, w) -> { if (g != null) dialog(a, g); }).show();
     }
 
     private static void savePicked(MainActivity a, File dir) {
@@ -331,7 +331,7 @@ final class Folders {
         if (why == null && SavesFolder.holdsGameFiles(dir))
             why = "This folder holds game files. Pick a separate folder for " + g.name + "'s save so game files are not copied when the save is mounted.";
         if (why != null) {
-            Ui.explain(a, "Not a save folder", why, dir.getPath()).setPositiveButton("OK", (x, w) -> dialog(a, g)).show();
+            Ui.explain(a, a.getString(R.string.folders_not_save_folder), why, dir.getPath()).setPositiveButton(a.getString(R.string.common_ok), (x, w) -> dialog(a, g)).show();
             return;
         }
         String key = "save_" + g.titleId;
@@ -341,9 +341,9 @@ final class Folders {
                 && SavesFolder.gameOverlap(old, gameFile) == null
                 && SavesFolder.gameOverlap(old, packFile) == null;
         if (isEmpty(dir) && oldSafe && !isEmpty(old)) {
-            new dev.peanuts.ui.Sheet(a).setTitle("Copy the save?")
+            new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.folders_copy_save_question))
                     .setMessage("The folder you picked is empty. Your current save is in " + old + ".\n\nCopy it into " + dir + "? The current folder stays as it is: nothing is deleted.")
-                    .setPositiveButton("Copy and use", (x, w) -> new Thread(() -> {
+                    .setPositiveButton(a.getString(R.string.folders_copy_and_use), (x, w) -> new Thread(() -> {
                         String err = null;
                         try {
                             copyTree(old, dir);
@@ -357,8 +357,8 @@ final class Folders {
                             dialog(a, g);
                         });
                     }, "nx-save-copy").start())
-                    .setNeutralButton("Use it empty", (x, w) -> { Prefs.folder(a, key, dir.getPath()); dialog(a, g); })
-                    .setNegativeButton("Cancel", null).show();
+                    .setNeutralButton(a.getString(R.string.folders_use_it_empty), (x, w) -> { Prefs.folder(a, key, dir.getPath()); dialog(a, g); })
+                    .setNegativeButton(a.getString(R.string.common_cancel), null).show();
             return;
         }
         Prefs.folder(a, key, dir.getPath());

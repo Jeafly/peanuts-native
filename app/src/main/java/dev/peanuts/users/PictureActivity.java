@@ -90,8 +90,8 @@ public final class PictureActivity extends Activity {
         frame.removeAllViews();
         cells.clear();
         LinearLayout content = PUi.page(this, frame, wide ? 4000 : 760);   // beside the panel the page keeps its gutter only: the width limit counts the whole screen
-        View seg = UiPort.segmented(this, new String[] {"Miis", "Firmware"}, tab, k -> { tab = k; build(); });
-        LinearLayout head = PUi.header(this, PUi.back(this, v -> finish()), "Picture", null);
+        View seg = UiPort.segmented(this, new String[] {getString(R.string.settings_miis), getString(R.string.settings_firmware)}, tab, k -> { tab = k; build(); });
+        LinearLayout head = PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.picture_activity_picture), null);
         head.addView(seg, new LinearLayout.LayoutParams(PUi.dp(this, wide ? 290 : 220), ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(head);
         PUi.add(content, PUi.small(this, name), 0);
@@ -109,7 +109,7 @@ public final class PictureActivity extends Activity {
         } else {
             List<String> pics = FirmwarePictures.names(this);
             if (pics.isEmpty()) {
-                TextView t = PUi.body(this, "The console's own pictures come from your firmware. The app reads them from it at its next start, or when you choose the firmware again under Console in Settings.");
+                TextView t = PUi.body(this, getString(R.string.picture_activity_firmware_pictures_note));
                 PUi.add(content, PUi.card(this), 12).addView(t);
             }
             for (String n : pics) {
@@ -171,7 +171,7 @@ public final class PictureActivity extends Activity {
         ImageView plus = new ImageView(this);
         plus.setImageDrawable(PUi.icon(this, R.drawable.ic_add, R.color.pn_text_2));
         c.addView(plus, new LinearLayout.LayoutParams(PUi.dp(this, 26), PUi.dp(this, 26)));
-        TextView t = PUi.text(this, "New Mii", 13, R.color.pn_text_2, 600);
+        TextView t = PUi.text(this, getString(R.string.mii_new), 13, R.color.pn_text_2, 600);
         t.setPadding(0, PUi.dp(this, 6), 0, 0);
         c.addView(t, PUi.wrap());
         c.setOnClickListener(Feel.button(v -> MiiEditor.edit(this, EDIT, null)));
@@ -226,8 +226,8 @@ public final class PictureActivity extends Activity {
             swatches.add(s);
         }
         PUi.add(card, row, 8);
-        edit = PUi.button(this, "Edit this Mii", PUi.Kind.TONAL, Feel.button(v -> { if (pick.mii() != null) MiiEditor.edit(this, EDIT, pick.mii()); }));
-        use = PUi.button(this, "Use this picture", PUi.Kind.PRIMARY, Feel.heavy(v -> use()));
+        edit = PUi.button(this, getString(R.string.picture_activity_edit_this_mii), PUi.Kind.TONAL, Feel.button(v -> { if (pick.mii() != null) MiiEditor.edit(this, EDIT, pick.mii()); }));
+        use = PUi.button(this, getString(R.string.picture_activity_use_this_picture), PUi.Kind.PRIMARY, Feel.heavy(v -> use()));
         if (wide) {   // a column at the panel's foot: Use this picture last
             PUi.add(card, edit, 12);
             PUi.add(card, use, 8);

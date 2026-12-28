@@ -212,7 +212,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
     static void picker(MainActivity a, LinearLayout content, Game g) {
         tab = null;
         if (!several(a, g)) return;
-        TextView label = Ui.add(content, Ui.section(a, "Whose save"), 16);
+        TextView label = Ui.add(content, Ui.section(a, a.getString(R.string.user_saves_whose_save)), 16);
         HorizontalScrollView scroll = new HorizontalScrollView(a);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
@@ -235,7 +235,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
     /** MainActivity.gameTab: Copy to another user, above Delete save data, with two or more users or a removed user's save */
     static void copyRow(MainActivity a, LinearLayout saves, Game g) {
         if (!several(a, g)) return;
-        Ui.Setting s = new Ui.Setting(a, "", "Copy to another user", v -> copy(a, g)).chevron(a);
+        Ui.Setting s = new Ui.Setting(a, "", a.getString(R.string.user_saves_copy_to_another_user), v -> copy(a, g)).chevron(a);
         dev.peanuts.users.UserFace.rowIcon(a, s.view, "user");
         saves.addView(s.view);
         Tab tb = tab();
@@ -308,7 +308,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
             t.row.addView(c, lp);
             if (w.uid.equals(had)) c.post(c::requestFocus);   // a controller's focus stays on the card it picked
         }
-        if (t.where != null) { File s = save(a, t.g); t.where.setText("The save: " + (s != null ? s.getPath() : "not set")); }
+        if (t.where != null) { File s = save(a, t.g); t.where.setText(a.getString(R.string.home_the_save, s != null ? s.getPath() : a.getString(R.string.home_not_set))); }
         if (t.copy != null) copyLine(a, t.g, t.copy);
         if (base == null) return;
         new Thread(() -> {
@@ -353,7 +353,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
             labels[i] = to.get(i).name + "\n" + (SaveStore.hasFiles(Users.saveDir(base, to.get(i).uid)) ? "Has a save of this game: it is backed up, then replaced" : "No save of this game yet");
         new dev.peanuts.ui.Sheet(a).setTitle("Copy " + saveOf(a, g, "save") + " to")
                 .setItems(labels, (d, w) -> confirmCopy(a, g, src, from, to.get(w)))
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     private static void confirmCopy(MainActivity a, Game g, Who src, File from, Users.User dst) {
@@ -369,12 +369,12 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
                 : dst.name + " gets a copy of " + src.said + "'s save of " + g.name + ". ")
                 + (src.removed ? "That save" : src.name + "'s save") + " stays as it is." + (dev ? "\n\nThe game's device save, which every user shares, stays as it is." : "") + Folders.sharedNote(a, g)
                 + "\n\nFrom: " + from + "\nTo: " + target + (has ? "\nBackup of it: " + new File(bk, st + SaveStore.BEFORE_RESTORE) : "");
-        Ui.confirmDanger(a, "Copy to " + dst.name + "?", body, "Copy", () -> {
+        Ui.confirmDanger(a, "Copy to " + dst.name + "?", body, a.getString(R.string.kit_report_copy), () -> {
             if (!SaveUi.ready(a, g, "copy the save")) return;
             SaveUi.run(a, g, "Copying " + src.said + "'s save to " + dst.name + "…", () -> locked(a, g, target, () -> SaveStore.restore(from, target, bk, st)), (r, err) -> {
                 if (err != null) {
-                    Ui.explain(a, "Not copied", dst.name + "'s save is as it was" + (SaveStore.pending(target) ? ", but for a copy that finishes at the next backup, restore or game start" : "")
-                            + ". " + (src.removed ? "The save copied" : src.name + "'s save") + " was only read.", err + "\nFrom: " + from + "\nTo: " + target).setPositiveButton("OK", null).show();
+                    Ui.explain(a, a.getString(R.string.user_saves_not_copied), dst.name + "'s save is as it was" + (SaveStore.pending(target) ? ", but for a copy that finishes at the next backup, restore or game start" : "")
+                            + ". " + (src.removed ? "The save copied" : src.name + "'s save") + " was only read.", err + "\nFrom: " + from + "\nTo: " + target).setPositiveButton(a.getString(R.string.common_ok), null).show();
                     return;
                 }
                 SaveStore.Restored x = (SaveStore.Restored) r;

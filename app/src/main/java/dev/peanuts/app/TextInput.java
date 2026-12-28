@@ -125,7 +125,7 @@ final class TextInput {
         if (!r.guide.isEmpty()) msg.append(msg.length() > 0 ? "\n" : "").append(r.guide);
         if (min > 0) msg.append(msg.length() > 0 ? "\n" : "").append("At least ").append(min).append(min == 1 ? " character." : " characters.");
         AlertDialog.Builder b = new dev.peanuts.ui.Sheet(a).setTitle(r.title.isEmpty() ? "Enter text" : r.title).setView(box)
-                .setPositiveButton("OK", null).setNegativeButton("Cancel", (x, w) -> finish(r, null)).setCancelable(true);
+                .setPositiveButton(a.getString(R.string.common_ok), null).setNegativeButton(a.getString(R.string.common_cancel), (x, w) -> finish(r, null)).setCancelable(true);
         if (msg.length() > 0) b.setMessage(msg);
         AlertDialog d = b.create();
         d.setCanceledOnTouchOutside(false);

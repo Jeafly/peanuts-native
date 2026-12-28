@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -90,7 +92,7 @@ final class PackImportUi {
             return;
         }
         FirstImport.Game g = game(a, t, chosenUpdate);
-        if (new File(g.target, "pack.tsv").isFile()) PUi.confirmDanger(a, "Replace the pack?", FirstImport.replaces(g), "Pick the new pack", () -> choose(a, g, g.target));
+        if (new File(g.target, "pack.tsv").isFile()) PUi.confirmDanger(a, a.getString(R.string.pack_import_ui_replace_question), FirstImport.replaces(g), a.getString(R.string.pack_import_ui_pick_new), () -> choose(a, g, g.target));
         else choose(a, g, null);
     }
 
@@ -98,13 +100,13 @@ final class PackImportUi {
      *  the player agreed to replace, null when none was there */
     private static void choose(Activity a, FirstImport.Game g, File replaces) {
         new Sheet(a).setTitle("Import " + g.name + "'s pack from…")
-                .setItems(new String[] {"A .zip file (made by Export pack…)", "A pack folder (with pack.tsv and shaders/)"}, (d, w) -> {
+                .setItems(new String[] {a.getString(R.string.pack_ui_zip_item), a.getString(R.string.pack_ui_folder_item)}, (d, w) -> {
                     pending = new FirstImport.Pick(g.titleId, replaces);
                     PeanutsPrefs.packImportPick(a, pending.text());
                     if (w == 1) LibrarySettings.pickFolder(a, REQ_DIR, "Pick the pack folder (the one with pack.tsv and shaders/)");
                     else LibrarySettings.pickFile(a, REQ_ZIP, "Pick the pack's .zip file", "application/zip");
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     /** LibrarySettings.result: the picker's answer; true when the request was one of these (handled, whatever the answer) */
@@ -153,7 +155,7 @@ final class PackImportUi {
         }
         FirstImport.Game g = game(a, t, GameSheet.storedUpdate(a, t));   // the sheet's Update row is the stored choice (GameSheet.picked keeps it there)
         if (!p.asked(g.target) && new File(g.target, "pack.tsv").isFile())
-            PUi.confirmDanger(a, "Replace the pack?", FirstImport.replaces(g), "Replace it", () -> start(a, g, source, null));
+            PUi.confirmDanger(a, a.getString(R.string.pack_import_ui_replace_question), FirstImport.replaces(g), a.getString(R.string.pack_import_ui_replace_it), () -> start(a, g, source, null));
         else start(a, g, source, null);
     }
 
@@ -176,12 +178,12 @@ final class PackImportUi {
             return;
         }
         Sheet.Body box = new Sheet.Body(a);
-        box.text("Importing " + g.name + "'s pack…");
-        box.note("It is checked before it replaces anything.");
+        box.text(a.getString(R.string.pack_import_ui_importing_pack, g.name));
+        box.note(a.getString(R.string.pack_import_ui_checked_first));
         ProgressBar bar = PUi.progress(a);
         bar.setIndeterminate(true);
         box.group(bar);
-        AlertDialog wait = PUi.sheet(a, "Import pack", box).setCancelable(false).create();
+        AlertDialog wait = PUi.sheet(a, a.getString(R.string.pack_import_ui_title), box).setCancelable(false).create();
         wait.show();
         PackImport.Titles titles = titles();
         if (!PackImport.take(g.titleId)) {   // refusal asked PackImport.busy on this thread just now, and only this thread takes: kept so two imports never run
@@ -207,7 +209,7 @@ final class PackImportUi {
                 Library.rescan(now);
                 if (!now.isFinishing() && !now.isDestroyed()) {
                     Haptics.play(now.getWindow().getDecorView(), Haptics.Word.DONE);
-                    PUi.explain(now, "Pack imported", fd.text, fd.detail).setPositiveButton("OK", null).show();
+                    PUi.explain(now, now.getString(R.string.pack_ui_imported), fd.text, fd.detail).setPositiveButton(now.getString(R.string.common_ok), null).show();
                 }
                 if (answer != null) answer.answer(new String[] {null, fd.text});
             });
@@ -230,7 +232,7 @@ final class PackImportUi {
     private static void refused(Activity a, String why, String detail) {
         if (a.isFinishing() || a.isDestroyed()) return;
         Haptics.play(a.getWindow().getDecorView(), Haptics.Word.REJECT);
-        PUi.explain(a, "Pack not imported", why, detail).setPositiveButton("OK", null).show();
+        PUi.explain(a, a.getString(R.string.pack_ui_not_imported), why, detail).setPositiveButton(a.getString(R.string.common_ok), null).show();
     }
 
     /** The other titles a pack may name, as the library and the APK's profiles know them now (read on the main thread, asked on the import's) */

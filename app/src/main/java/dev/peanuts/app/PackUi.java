@@ -54,7 +54,7 @@ final class PackUi {
     static void importPick(MainActivity a, Game g) {
         if (!ready(a, g)) return;
         new dev.peanuts.ui.Sheet(a).setTitle("Import " + g.name + "'s pack from…")
-                .setItems(new String[] {"A .zip file (made by Export pack…)", "A pack folder (with pack.tsv and shaders/)"}, (d, w) -> {
+                .setItems(new String[] {a.getString(R.string.pack_ui_zip_item), a.getString(R.string.pack_ui_folder_item)}, (d, w) -> {
                     pending = g;
                     if (w == 1) { a.pickFolder(PICK_IMPORT_DIR, "Pick the pack folder (the one with pack.tsv and shaders/)"); return; }
                     dev.peanuts.ui.Toasts.makeText(a, "Pick the pack's .zip file", Toast.LENGTH_LONG).show();
@@ -62,7 +62,7 @@ final class PackUi {
                     i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse("content://com.android.externalstorage.documents/document/primary%3A"));
                     a.startActivityForResult(i, PICK_IMPORT_ZIP);
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     /**
@@ -124,8 +124,8 @@ final class PackUi {
         }, (r, err) -> {
             if (err != null) { a.error("No pack was exported: " + err + "\n\nThe pack in " + pack + " was only read."); return; }
             File z = (File) r;
-            new dev.peanuts.ui.Sheet(a).setTitle("Pack exported").setMessage(z + "\n\n" + SaveStore.size(z.length()) + ", checked against the pack file by file. Import pack… on another "
-                    + "phone (or after a new install) puts it back.").setPositiveButton("OK", null).show();
+            new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.pack_ui_exported)).setMessage(z + "\n\n" + SaveStore.size(z.length()) + ", checked against the pack file by file. Import pack… on another "
+                    + "phone (or after a new install) puts it back.").setPositiveButton(a.getString(R.string.common_ok), null).show();
         });
     }
 
@@ -155,8 +155,8 @@ final class PackUi {
         }, (r, err) -> {
             if (err != null) {
                 int cut = err.indexOf("\n\n");   // a build check's sentence, then the build IDs
-                Ui.explain(a, "Pack not imported", PrepareText.capital(cut > 0 ? err.substring(0, cut) : err) + (err.endsWith(".") ? "" : ".") + " Nothing was changed.",
-                        (cut > 0 ? err.substring(cut + 2) + "\n" : "") + "Pack folder: " + target).setPositiveButton("OK", null).show();
+                Ui.explain(a, a.getString(R.string.pack_ui_not_imported), PrepareText.capital(cut > 0 ? err.substring(0, cut) : err) + (err.endsWith(".") ? "" : ".") + " Nothing was changed.",
+                        (cut > 0 ? err.substring(cut + 2) + "\n" : "") + "Pack folder: " + target).setPositiveButton(a.getString(R.string.common_ok), null).show();
                 return;
             }
             String old = Folders.pickedPack(a, g.titleId);
@@ -167,8 +167,8 @@ final class PackUi {
             String shaders = lp == null ? "It has this app's shader library (" + BuildConfig.NX_DMSH_VK_CHAIN + "): ready to play."
                     : Pack.playableLibrary(target, g.titleId) != null || Pack.legacyLibrary(target, g.titleId) != null
                     ? "Its shaders are of an older version: the game plays with them while the app updates them, as after an app update." : lp + " The game's card offers what fixes it.";
-            Ui.explain(a, "Pack imported", shaders, "Pack folder: " + target + (old != null ? "\nThe pack folder picked before (" + old + ") is kept as it was; the game now uses this one." : ""))
-                    .setPositiveButton("OK", null).show();
+            Ui.explain(a, a.getString(R.string.pack_ui_imported), shaders, "Pack folder: " + target + (old != null ? "\nThe pack folder picked before (" + old + ") is kept as it was; the game now uses this one." : ""))
+                    .setPositiveButton(a.getString(R.string.common_ok), null).show();
         });
     }
 

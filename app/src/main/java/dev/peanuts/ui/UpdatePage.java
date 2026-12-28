@@ -152,8 +152,8 @@ public final class UpdatePage extends Activity {
         root.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         View back = PUi.back(this, v -> finish());
         if (notesOnly) back.setFocusedByDefault(true);   // else a controller starts on the first text and the page has scrolled to it
-        LinearLayout header = PUi.header(this, back, notesOnly ? "Changelog" : "Update", notesOnly ? "Peanuts Native " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) : null, null);
-        TextView whats = PUi.section(this, "What's new");
+        LinearLayout header = PUi.header(this, back, notesOnly ? getString(R.string.settings_changelog) : getString(R.string.game_sheet_update), notesOnly ? "Peanuts Native " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) : null, null);
+        TextView whats = PUi.section(this, getString(R.string.update_page_whats_new));
         notes = PUi.card(this);
         int p = PUi.dp(this, 10);
         notes.setPadding(p, p, p, p);
@@ -242,20 +242,19 @@ public final class UpdatePage extends Activity {
     private View beta() {
         LinearLayout c = PUi.inner(this, R.color.pn_warn_tint);
         c.setPadding(PUi.dp(this, 14), PUi.dp(this, 12), PUi.dp(this, 14), PUi.dp(this, 12));
-        c.addView(PUi.text(this, "Beta", 15, R.color.pn_text, 700));
-        PUi.add(c, PUi.small(this, "A pre-release: it becomes a full release after about a day without problems, and until then it may still have a fault. "
-                + "You get it because Beta updates is on in Settings, App."), 4);
+        c.addView(PUi.text(this, getString(R.string.update_page_beta), 15, R.color.pn_text, 700));
+        PUi.add(c, PUi.small(this, getString(R.string.update_page_beta_text)), 4);
         c.setFocusable(false);
         return c;
     }
 
     /** An offered version as the screens say it: the release, and "Patch" beside it when it differs from this app only in the hotfix number */
-    static String offered(String v) {
+    private String offered(String v) {
         String s = dev.peanuts.update.Shown.version(v);
-        return dev.peanuts.update.Shown.patch(v, BuildConfig.VERSION_NAME) ? PUi.joined(s, "Patch").toString() : s;
+        return dev.peanuts.update.Shown.patch(v, BuildConfig.VERSION_NAME) ? PUi.joined(s, getString(R.string.update_page_patch)).toString() : s;
     }
 
-    private static String version(Offer o) { return offered(o.version) + (o.beta ? " (beta)" : ""); }
+    private String version(Offer o) { return offered(o.version) + (o.beta ? " (beta)" : ""); }
 
     private static String have() { return "You have " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME) + (Updates.runningBeta() ? ", a beta." : "."); }
 
@@ -312,7 +311,7 @@ public final class UpdatePage extends Activity {
             case RUNNING:
                 words("Downloading " + offered(o.version), null);
                 progress();
-                PUi.add(state, PUi.small(this, "You can leave this page. The download goes on while the app is open."), 10);
+                PUi.add(state, PUi.small(this, getString(R.string.update_page_leave)), 10);
                 buttons(other("Pause", Updates::pause));
                 primaryWord = "Pause";
                 break;
@@ -497,7 +496,7 @@ public final class UpdatePage extends Activity {
                 catch (RuntimeException e) {   // the notes are extra: whatever is in them, the page and its buttons stay
                     Log.e(TAG, "the notes did not show", e);
                     into.removeAllViews();
-                    into.addView(PUi.small(this, "The notes could not be shown. They are on the release page."));
+                    into.addView(PUi.small(this, getString(R.string.update_page_notes_failed)));
                 }
             });
         }, "release-notes").start();

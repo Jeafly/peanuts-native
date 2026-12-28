@@ -74,7 +74,7 @@ public final class ProfileButton {
         });
         UserFace.rowIcon(a, profile, "user");
         card.addView(profile);
-        View change = PUi.button(a, "Switch profile", PUi.Kind.TONAL, Feel.button(v -> { pop.dismiss(); switchDialog(a, anchor, openSettings); }));
+        View change = PUi.button(a, a.getString(R.string.profile_button_switch), PUi.Kind.TONAL, Feel.button(v -> { pop.dismiss(); switchDialog(a, anchor, openSettings); }));
         LinearLayout.LayoutParams lp = PUi.fill();
         lp.setMargins(PUi.dp(a, 8), PUi.dp(a, 6), PUi.dp(a, 8), PUi.dp(a, 8));
         card.addView(change, lp);
@@ -95,10 +95,10 @@ public final class ProfileButton {
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         int p = PUi.dp(a, 20);
         card.setPadding(p, p, p, p);
-        TextView title = PUi.text(a, "Switch profile", 22, R.color.pn_text, 800);
+        TextView title = PUi.text(a, a.getString(R.string.profile_button_switch), 22, R.color.pn_text, 800);
         title.setAccessibilityHeading(true);
         card.addView(title, PUi.wrap());
-        PUi.add(card, PUi.small(a, "Games you start here play as the user you pick."), 4, PUi.wrap());
+        PUi.add(card, PUi.small(a, a.getString(R.string.profile_button_switch_line)), 4, PUi.wrap());
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(a);

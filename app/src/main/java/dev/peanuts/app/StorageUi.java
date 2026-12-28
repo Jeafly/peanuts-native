@@ -67,7 +67,7 @@ final class StorageUi {
         List<Game> games = Game.load(a);
         String why = busy(a, games);
         if (why != null) { a.error(why); return; }
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage("Looking at the app's storage…").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage(a.getString(R.string.storage_ui_looking)).setCancelable(false).show();
         Context app = a.getApplicationContext();
         new Thread(() -> {
             StorageScan.Roots r = roots(app, games);
@@ -91,7 +91,7 @@ final class StorageUi {
             for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isChecked()) n += order.get(i).bytes;
             total.setText("Found " + StorageScan.bytes(StorageScan.total(items)) + " that can go; " + StorageScan.bytes(n) + " ticked. Saves are never listed or removed.");
         };
-        if (items.isEmpty()) box.note("Nothing to clean up.");
+        if (items.isEmpty()) box.note(a.getString(R.string.storage_ui_nothing_clean));
         for (Map.Entry<StorageScan.Kind, List<StorageScan.Item>> e : StorageScan.byKind(items).entrySet()) {
             StorageScan.Kind k = e.getKey();
             box.group(Ui.section(a, k.title + " \u00b7 " + StorageScan.bytes(StorageScan.total(e.getValue()))));
@@ -108,13 +108,13 @@ final class StorageUi {
         }
         sum.run();
         if (!games.isEmpty()) {
-            box.group(Ui.section(a, "A game's data"));
-            box.note("A game's pack and shaders are kept while it is in your list. Remove game data… shows what it takes first.");
+            box.group(Ui.section(a, a.getString(R.string.storage_ui_game_data)));
+            box.note(a.getString(R.string.storage_ui_game_data_desc));
         }
         AlertDialog[] d = {null};
         for (Game g : games) box.under(Ui.button(a, "Remove " + g.name + " data…", Ui.Kind.TONAL, v -> { d[0].dismiss(); gameData(a, r, games, g); }));
-        AlertDialog.Builder b = Ui.sheet(a, "Storage", box).setNegativeButton("Close", null);
-        if (!items.isEmpty()) b.setPositiveButton("Remove ticked", (x, w) -> {
+        AlertDialog.Builder b = Ui.sheet(a, a.getString(R.string.home_storage), box).setNegativeButton(a.getString(R.string.game_sheet_close), null);
+        if (!items.isEmpty()) b.setPositiveButton(a.getString(R.string.storage_ui_remove_ticked), (x, w) -> {
             List<StorageScan.Item> pick = new ArrayList<>();
             for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isChecked()) pick.add(order.get(i));
             if (pick.isEmpty()) return;
@@ -137,10 +137,10 @@ final class StorageUi {
         m.append("\n").append(StorageScan.bytes(StorageScan.total(l))).append(" in all. This cannot be undone.");
         if (note != null) m.append(" ").append(note);
         else m.append(" Saves are never removed.");
-        Ui.confirmDanger(a, title, m, "Remove", () -> {
+        Ui.confirmDanger(a, title, m, a.getString(R.string.library_remove), () -> {
             String why = busy(a, Game.load(a));   // something may have started while the list showed
             if (why != null) { a.error(why); return; }
-            AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage("Removing…").setCancelable(false).show();
+            AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage(a.getString(R.string.storage_ui_removing)).setCancelable(false).show();
             new Thread(() -> {
                 StorageScan.Result res = StorageScan.delete(r, l);
                 a.runOnUiThread(() -> {
@@ -148,8 +148,8 @@ final class StorageUi {
                     if (gone(a)) return;
                     a.refresh();
                     String done = StorageScan.bytes(res.freed) + " freed.";
-                    if (res.problems.isEmpty()) new dev.peanuts.ui.Sheet(a).setMessage(done).setPositiveButton("OK", null).show();
-                    else Ui.explain(a, "Not everything was removed", done, String.join("\n", res.problems)).setPositiveButton("OK", null).show();
+                    if (res.problems.isEmpty()) new dev.peanuts.ui.Sheet(a).setMessage(done).setPositiveButton(a.getString(R.string.common_ok), null).show();
+                    else Ui.explain(a, a.getString(R.string.storage_ui_not_everything), done, String.join("\n", res.problems)).setPositiveButton(a.getString(R.string.common_ok), null).show();
                 });
             }, "nxstorage-remove").start();
         });

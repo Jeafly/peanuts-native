@@ -243,18 +243,18 @@ final class GpuDriver {
             labels.add(inst.get(k).label() + (recommended(inst.get(k)) ? " (recommended)" : "") + (bad != null ? "\n" + bad : ""));   // bad
             if (sel != null && inst.get(k).dir.equals(sel.dir)) checked = k + 1;
         }
-        new dev.peanuts.ui.Sheet(a).setTitle("GPU driver (takes effect at the next game start)")
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.gpu_driver_title))
                 .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, w) -> { select(a, w == 0 ? null : inst.get(w - 1)); d.dismiss(); })
-                .setPositiveButton("Install…", (d, w) -> installDialog(a, request))
+                .setPositiveButton(a.getString(R.string.gpu_driver_install), (d, w) -> installDialog(a, request))
                 .setNeutralButton(sel != null ? "Remove picked…" : "Close", (d, w) -> {
                     if (sel == null) return;
                     Ui.confirmDanger(a, "Remove " + sel.label() + "?", "Deleted: this driver's copy inside the app (" + sel.dir + ").\n\nKept: the zip you installed it from, "
-                            + "your games, packs and saves. The game uses the phone's own driver until you pick another.", "Remove driver", () -> {
+                            + "your games, packs and saves. The game uses the phone's own driver until you pick another.", a.getString(R.string.gpu_driver_remove), () -> {
                         DriverZip.deleteTree(sel.dir); select(a, null);
                         dev.peanuts.ui.Toasts.makeText(a, "Removed " + sel.label() + "; the system driver is used", Toast.LENGTH_LONG).show();
                     });
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     private static void installDialog(Activity a, int request) {
@@ -263,7 +263,7 @@ final class GpuDriver {
         for (File f : zips) labels.add(f.getName() + "  (the app's gpu_drivers folder)");
         labels.add("Pick a zip…");
         labels.add("Download…");   // DriverFetch: GitHub releases, only on a tap
-        new dev.peanuts.ui.Sheet(a).setTitle("Install a driver zip (with meta.json)")
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.gpu_driver_install_zip))
                 .setItems(labels.toArray(new String[0]), (d, w) -> {
                     if (w == zips.size() + 1) { DriverFetch.dialog(a, request); return; }
                     if (w == zips.size()) {
@@ -273,7 +273,7 @@ final class GpuDriver {
                     }
                     File z = zips.get(w);
                     installInBackground(a, z.getName(), () -> install(a, z), null);
-                }).setNegativeButton("Cancel", null).show();
+                }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     /** The picker's result (MainActivity.onActivityResult) */

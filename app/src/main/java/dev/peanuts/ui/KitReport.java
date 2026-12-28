@@ -10,6 +10,7 @@ import android.widget.Toast;
 
 import dev.peanuts.app.BuildConfig;
 import dev.peanuts.app.GpuHere;
+import dev.peanuts.app.R;
 import dev.peanuts.build.KitRun;
 import dev.peanuts.build.KitTestReport;
 import dev.peanuts.build.PnkStore;
@@ -26,13 +27,13 @@ public final class KitReport {
     public static void open(Activity a, String titleId, String name) {
         String[] words = new String[KitTestReport.ANSWERS.length];
         for (int i = 0; i < words.length; i++) words[i] = KitTestReport.ANSWERS[i][0];
-        new Sheet(a).setTitle("How does it run?").setItems(words, (d, k) -> {
+        new Sheet(a).setTitle(a.getString(R.string.site_send_how_runs)).setItems(words, (d, k) -> {
             Context c = a.getApplicationContext();
             new Thread(() -> {
                 String text = text(c, titleId, name, KitTestReport.ANSWERS[k][1]);
                 a.runOnUiThread(() -> { if (!a.isFinishing() && !a.isDestroyed()) show(a, name, text); });
             }, "kit-report").start();
-        }).setNegativeButton("Cancel", null).show();
+        }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     private static String text(Context c, String titleId, String name, String status) {
@@ -45,16 +46,16 @@ public final class KitReport {
     }
 
     private static void show(Activity a, String name, String text) {
-        new Sheet(a).icon("share").setTitle("Your test report").setMessage("It is about your last run. If you changed the driver since then, correct it. The form asks for the log too: Share log… saves it."
+        new Sheet(a).icon("share").setTitle(a.getString(R.string.kit_report_your_test_report)).setMessage("It is about your last run. If you changed the driver since then, correct it. The form asks for the log too: Share log… saves it."
                         + (text.contains("status = \"playable\"") ? "" : " Please write under notes what goes wrong.") + "\n\n" + text)
-                .setPositiveButton("Open the form", (d, w) -> {
+                .setPositiveButton(a.getString(R.string.kit_report_open_form), (d, w) -> {
                     copy(a, text);
                     Uri u = Uri.parse(FORM).buildUpon().appendQueryParameter("title", "Test report: " + name).appendQueryParameter("report", text).build();
                     try { a.startActivity(new Intent(Intent.ACTION_VIEW, u)); }
                     catch (android.content.ActivityNotFoundException e) { Toasts.makeText(a, "No browser here. The report is copied.", Toast.LENGTH_LONG).show(); }
                 })
-                .setNeutralButton("Copy", (d, w) -> { copy(a, text); Toasts.makeText(a, "Copied", Toast.LENGTH_SHORT).show(); })
-                .setNegativeButton("Close", null).show();
+                .setNeutralButton(a.getString(R.string.kit_report_copy), (d, w) -> { copy(a, text); Toasts.makeText(a, "Copied", Toast.LENGTH_SHORT).show(); })
+                .setNegativeButton(a.getString(R.string.settings_close), null).show();
     }
 
     private static void copy(Context c, String text) { c.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Test report", text)); }

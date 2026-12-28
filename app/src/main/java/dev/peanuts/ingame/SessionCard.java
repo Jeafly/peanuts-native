@@ -1,5 +1,7 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -139,7 +141,7 @@ final class SessionCard {
         who.setPadding(Look.dp(a, 10), 0, Look.dp(a, 12), 0);
         Bars.Toggle on = new Bars.Toggle(a, true);
         who.addView(on);
-        TextView says = Pop.text(a, "Show my device", 14, Look.TEXT);
+        TextView says = Pop.text(a, a.getString(R.string.session_card_show_device), 14, Look.TEXT);
         says.setPadding(Look.dp(a, 11), 0, 0, 0);
         who.addView(says);
         who.setFocusable(true);
@@ -149,7 +151,7 @@ final class SessionCard {
                 n.setClassName("android.widget.Switch");
                 n.setCheckable(true);
                 n.setChecked(device[0]);
-                n.setContentDescription("Show my device");
+                n.setContentDescription(a.getString(R.string.session_card_show_device));
             }
         });
         who.setOnClickListener(x -> { MenuFeel.select(x); device[0] = !device[0]; on.set(device[0]); draw.run(); });
@@ -173,7 +175,7 @@ final class SessionCard {
         all.addView(foot, fl);
         save.setOnClickListener(x -> {
             MenuFeel.select(x);
-            save.setText("Saving");
+            save.setText(a.getString(R.string.peanuts_tab_saving));
             host.savePicture(card[0], "Peanuts session " + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new java.util.Date()), ok -> save.setText(ok ? "Saved" : "Not saved"));
         });
         share.setOnClickListener(x -> {
@@ -184,7 +186,7 @@ final class SessionCard {
                 boolean ok;
                 try (FileOutputStream o = new FileOutputStream(to)) { ok = b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (IOException e) { ok = false; }
                 boolean done = ok;
-                x.post(() -> { if (done) PeanutsTab.send(a, to, "image/png", "Share the session card"); else share.setText("Not shared"); });
+                x.post(() -> { if (done) PeanutsTab.send(a, to, "image/png", "Share the session card"); else share.setText(a.getString(R.string.session_card_not_shared)); });
             }, "peanuts-session-card").start();
         });
         android.app.Dialog d = Pop.bare(a, all, share);

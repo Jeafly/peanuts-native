@@ -48,31 +48,36 @@ final class ResScale {
         if (q != ONE) env.add("DM_RES_SCALE=" + VALUE[index(q)]);
     }
 
+    private static String name(android.content.Context c, int i) { return i == 2 ? c.getString(R.string.res_scale_name_own) : NAMES[i]; }
+
+    private static String[] names(android.content.Context c) { String[] out = NAMES.clone(); out[2] = name(c, 2); return out; }
+
     /** The game's row in Picture */
     static Ui.Setting row(MainActivity a, Game g, Runnable done) {
         String id = g.titleId;
-        Ui.Setting s = new Ui.Setting(a, "🔍", "Resolution scale", v -> {
+        Ui.Setting s = new Ui.Setting(a, "🔍", a.getString(R.string.settings_resolution_scale), v -> {
             String[] labels = new String[NAMES.length + 1];
-            labels[0] = "Default (Settings: " + SHORT[index(global(a))] + ")";
+            labels[0] = a.getString(R.string.game_settings_default_settings_paren, SHORT[index(global(a))]);
             System.arraycopy(NAMES, 0, labels, 1, NAMES.length);
-            new dev.peanuts.ui.Sheet(a).setTitle("Resolution scale \u00b7 " + g.name).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
+            labels[3] = a.getString(R.string.res_scale_name_own);
+            new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.res_scale_title_game, g.name)).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
                 set(a, id, w == 0 ? null : QUARTERS[w - 1]);
                 x.dismiss();
                 done.run();
-            }).setNegativeButton("Cancel", null).show();
+            }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
         }).value(SHORT[index(quarters(a, id))] + (own(a, id) ? "" : " (default)")).chevron(a);
-        return s.note(NOTE);
+        return s.note(a.getString(R.string.res_scale_note));
     }
 
     /** Settings › Performance and picture */
     static Ui.Setting defaultRow(MainActivity a) {
         Ui.Setting[] s = new Ui.Setting[1];
-        s[0] = new Ui.Setting(a, "🔍", "Resolution scale", v -> new dev.peanuts.ui.Sheet(a).setTitle("Resolution scale")
-                .setSingleChoiceItems(NAMES, index(global(a)), (d, w) -> {
+        s[0] = new Ui.Setting(a, "🔍", a.getString(R.string.settings_resolution_scale), v -> new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_resolution_scale))
+                .setSingleChoiceItems(names(a), index(global(a)), (d, w) -> {
                     global(a, QUARTERS[w]);
-                    s[0].value(NAMES[index(global(a))]);
+                    s[0].value(name(a, index(global(a))));
                     d.dismiss();
-                }).setNegativeButton("Cancel", null).show()).chevron(a);
-        return s[0].value(NAMES[index(global(a))]).note(NOTE);
+                }).setNegativeButton(a.getString(R.string.common_cancel), null).show()).chevron(a);
+        return s[0].value(name(a, index(global(a)))).note(a.getString(R.string.res_scale_note));
     }
 }

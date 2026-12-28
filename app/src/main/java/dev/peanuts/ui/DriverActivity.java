@@ -168,13 +168,13 @@ public final class DriverActivity extends Activity {
     // ---- The main page ----
 
     private void main() {
-        content.addView(PUi.header(this, PUi.back(this, v -> finish()), "GPU driver", gameName, null));
+        content.addView(PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.home_gpu_driver), gameName, null));
         PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
                 + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);
 
         List<DriverPort.Driver> drivers = new ArrayList<>();
         String chosen = null;
-        String defaultTitle = "Default (System)";
+        String defaultTitle = getString(R.string.driver_activity_default_system);
         try {
             drivers = DriverPort.installed(this);
             File appDriver = DriverPort.selected(this);
@@ -191,16 +191,16 @@ public final class DriverActivity extends Activity {
         catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "gpu drivers: " + e); }
         String gpu = DriverPort.gpu();
 
-        PUi.add(content, PUi.section(this, "On this phone"), PUi.SECTION_GAP);
+        PUi.add(content, PUi.section(this, getString(R.string.driver_activity_on_this_phone)), PUi.SECTION_GAP);
         LinearLayout list = PUi.add(content, PUi.listCard(this), 8);
         boolean useDefault = gameTitleId != null && chosen == null;
         if (gameTitleId != null)
-            list.addView(choice(defaultTitle, "Follow the recommendation for this game or the app default.", useDefault, null, true));
+            list.addView(choice(defaultTitle, getString(R.string.driver_activity_follow_recommendation), useDefault, null, true));
         boolean useSystem = !useDefault && pickedDriver(drivers, chosen) == null;
-        list.addView(choice("System", gpu != null ? "The phone's own driver for its " + gpu + "." : "The phone's own driver.", useSystem, null, false));
+        list.addView(choice(getString(R.string.home_section_system), gpu != null ? "The phone's own driver for its " + gpu + "." : "The phone's own driver.", useSystem, null, false));
         for (DriverPort.Driver d : drivers) list.addView(choice(d.name, withProblem(about(d), problem(d)), d.dir.getName().equals(chosen), d, false));
 
-        PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);
+        PUi.add(content, PUi.section(this, getString(R.string.driver_activity_add_driver)), PUi.SECTION_GAP);
         String family = DriverMatch.family(gpu);
         if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
                 + (family == null ? "Check each release's supported GPUs."
@@ -218,13 +218,13 @@ public final class DriverActivity extends Activity {
             if (s[0].equals(focusSource)) focus = r;
         }
 
-        PUi.add(content, PUi.section(this, "From a file"), PUi.SECTION_GAP);
+        PUi.add(content, PUi.section(this, getString(R.string.driver_activity_from_file)), PUi.SECTION_GAP);
         LinearLayout files = PUi.add(content, PUi.listCard(this), 8);
         List<File> zips = new ArrayList<>();
         try { zips = DriverPort.zips(this); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver zips: " + e); }
         for (File z : zips) {
             LinearLayout r = row(z.getName(), "In the app's driver folder.", null);
-            Button b = PUi.button(this, "Install", PUi.Kind.TONAL, v -> installFile(z.getName(), () -> DriverPort.install(this, z)));
+            Button b = PUi.button(this, getString(R.string.kit_file_install), PUi.Kind.TONAL, v -> installFile(z.getName(), () -> DriverPort.install(this, z)));
             b.setEnabled(!installing);
             r.addView(b);
             files.addView(r);
@@ -287,8 +287,8 @@ public final class DriverActivity extends Activity {
         radio.setFocusable(false);
         radio.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         r.addView(radio, 0);
-        r.setContentDescription(title + (on ? ", in use" : ""));
-        if (d != null) r.addView(PUi.button(this, "Remove", PUi.Kind.QUIET, v -> remove(d)));
+        r.setContentDescription(on ? getString(R.string.driver_activity_title_in_use, title) : title);
+        if (d != null) r.addView(PUi.button(this, getString(R.string.cheats_remove), PUi.Kind.QUIET, v -> remove(d)));
         return r;
     }
 
@@ -310,8 +310,7 @@ public final class DriverActivity extends Activity {
 
     private void remove(DriverPort.Driver d) {
         if (installing) return;
-        PUi.confirmDanger(this, "Remove " + d.name + "?", "Deleted: the app's copy of this driver.\n\nKept: the zip you installed it from, your games, packs and saves. "
-                + "This removes the driver for every game in the app. Games that picked it will use System.", "Remove driver", () -> {
+        PUi.confirmDanger(this, getString(R.string.amiibo_remove_ask, d.name), getString(R.string.driver_activity_remove_message), getString(R.string.gpu_driver_remove), () -> {
             if (installing) return;
             try { DriverPort.remove(this, d); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "remove driver: " + e); }
             render();
@@ -371,17 +370,17 @@ public final class DriverActivity extends Activity {
         if (r.error != null) {
             PUi.add(content, PUi.body(this, "The releases did not load: " + r.error + ". Check the connection and try again."), 16);
             LinearLayout row = PUi.row(this);
-            row.addView(PUi.button(this, "Try again", PUi.Kind.TONAL, v -> { READ.remove(repo); render(); }), PUi.wrap());
+            row.addView(PUi.button(this, getString(R.string.home_try_again_row), PUi.Kind.TONAL, v -> { READ.remove(repo); render(); }), PUi.wrap());
             PUi.add(content, row, 10);
             return;
         }
-        if (r.releases.isEmpty()) { PUi.add(content, PUi.body(this, "This source has no driver zips in its releases."), 16); return; }
+        if (r.releases.isEmpty()) { PUi.add(content, PUi.body(this, getString(R.string.driver_activity_no_driver_zips)), 16); return; }
         String phone = DriverMatch.family(DriverPort.gpu());
         Map<String, String> from = installedFrom();
         for (int i = 0; i < r.releases.size() && i < shown; i++) PUi.add(content, release(r.releases.get(i), phone, from), i == 0 ? 16 : 12);
         if (r.releases.size() > shown) {
             LinearLayout row = PUi.row(this);
-            row.addView(PUi.button(this, "Show older releases", PUi.Kind.TONAL, v -> { shown += SHOWN; render(); }), PUi.wrap());
+            row.addView(PUi.button(this, getString(R.string.driver_activity_show_older_releases), PUi.Kind.TONAL, v -> { shown += SHOWN; render(); }), PUi.wrap());
             PUi.add(content, row, 12);
         }
     }
@@ -439,12 +438,11 @@ public final class DriverActivity extends Activity {
         boolean installed = from.containsKey(a.url);
         boolean mine = job != null && job.url.equals(a.url);
         if (other) PUi.add(col, PUi.status(this, "Not made for this phone's " + DriverPort.gpu(), R.color.pn_danger), 2);
-        else if (installed && !(mine && job.finished)) PUi.add(col, PUi.status(this, "Installed from this file", R.color.pn_leaf), 2);   // else the install's own line says it
+        else if (installed && !(mine && job.finished)) PUi.add(col, PUi.status(this, getString(R.string.driver_activity_installed_from_file), R.color.pn_leaf), 2);   // else the install's own line says it
         top.addView(col, PUi.weight());
-        Button b = PUi.button(this, installed ? "Install again" : "Install", other || installed ? PUi.Kind.TONAL : PUi.Kind.PRIMARY, v -> {
+        Button b = PUi.button(this, installed ? getString(R.string.driver_activity_install_again) : getString(R.string.kit_file_install), other || installed ? PUi.Kind.TONAL : PUi.Kind.PRIMARY, v -> {
             if (!other) { download(a); return; }
-            new Sheet(this).setTitle("Install " + a.name + "?").setMessage("It is made for " + gpus + ". This phone's GPU is " + DriverPort.gpu()
-                    + ", so games may not start with it. You can pick System again at any time.").setPositiveButton("Install", (d, w) -> download(a)).setNegativeButton("Cancel", null).show();
+            new Sheet(this).setTitle(getString(R.string.driver_activity_install_name, a.name)).setMessage(getString(R.string.driver_activity_install_message, gpus, DriverPort.gpu())).setPositiveButton(getString(R.string.kit_file_install), (d, w) -> download(a)).setNegativeButton(getString(R.string.common_cancel), null).show();
         });
         b.setEnabled(!installing);
         if (beside != null) top.addView(beside);

@@ -1,4 +1,6 @@
 package dev.peanuts.app;
+
+import dev.peanuts.app.R;
 // new file. Settings › Library › Saves folder (dev.peanuts.folders.FolderKinds.SAVES, PeanutsPrefs.saveDir): one folder that holds every game's save,
 // <folder>/<title ID> (issue #1270), so a sync app such as Syncthing can reach them. It lives in this package because SaveStore is package-private.
 
@@ -134,7 +136,7 @@ public final class DefaultSaves {
      * has one (copied and checked as every copy is), so the game plays from the saves folder again. The app's copy stays as it is
      */
     static void refill(Activity a, String id, Runnable done) {
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("Copying the save").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_saves_folder)).setMessage(a.getString(R.string.default_saves_copying_saves)).setCancelable(false).show();
         new Thread(() -> {
             String err = null;
             try {
@@ -157,7 +159,7 @@ public final class DefaultSaves {
                 a.runOnUiThread(() -> {
                     try { wait.dismiss(); } catch (RuntimeException x) { /* the activity went */ }
                     if (e != null && !a.isFinishing() && !a.isDestroyed())
-                        new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("The save was not copied: " + e).setPositiveButton("OK", null).show();
+                        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_saves_folder)).setMessage(a.getString(R.string.default_saves_save_not_copied, String.valueOf(e))).setPositiveButton(a.getString(R.string.common_ok), null).show();
                     done.run();
                 });
             }
@@ -216,7 +218,7 @@ public final class DefaultSaves {
     /** A game's name for the summary: its name, else its title ID */
     private static String label(Map.Entry<String, String> e) { return e.getValue() != null && !e.getValue().isEmpty() ? e.getValue() : e.getKey(); }
 
-    private static String where(String root) { return root != null ? root : "the app's storage"; }
+    private static String where(Activity a, String root) { return root != null ? root : a.getString(R.string.default_saves_app_storage); }
 
     /**
      * The saves folder goes from {@code from} to {@code to} (either null: the app's storage): every game's save copied across (see the class comment), then a
@@ -229,7 +231,7 @@ public final class DefaultSaves {
      * is gone stops it (outOfReach); the saves still only in the app's storage are copied in
      */
     public static void changed(Activity a, String from, String to, java.util.function.Consumer<Boolean> after) {
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("Copying the saves").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_saves_folder)).setMessage(a.getString(R.string.default_saves_copying_saves)).setCancelable(false).show();
         new Thread(() -> {
             Result r = copyAll(a, from, to);
             a.runOnUiThread(() -> {
@@ -237,7 +239,7 @@ public final class DefaultSaves {
                 java.util.function.Consumer<Boolean> fin = ok -> { if (ok) commit(a, from, to, r.ids); after.accept(ok); };
                 boolean ok = r.stop == null;
                 if (gone(a)) { fin.accept(false); return; }
-                summary(a, from, to, r).setPositiveButton("OK", null)
+                summary(a, from, to, r).setPositiveButton(a.getString(R.string.common_ok), null)
                         .setOnDismissListener(x -> { if (ok && !r.differ.isEmpty()) ask(a, from, to, new ArrayList<>(r.differ), new ArrayList<>(), fin); else fin.accept(ok); }).show();
             });
         }, "nx-save-folder").start();
@@ -265,29 +267,24 @@ public final class DefaultSaves {
         Differ d = left.remove(0);
         boolean tie = d.from == d.there, fromNewer = d.from > d.there;
         // the two times and what is safe in the message, the long part behind Details: on a 1080p landscape screen all of it ran below the buttons
-        StringBuilder s = new StringBuilder(d.label).append(" has a different save in each place.\n\n")
-                .append("Played until now, in ").append(where(from)).append(": saved ").append(when(d.from)).append(fromNewer ? " (newer)" : "").append('\n')
-                .append("In ").append(where(to)).append(": saved ").append(when(d.there)).append(!tie && !fromNewer ? " (newer)" : "")
-                .append("\n\nThe one you keep plays. Nothing is deleted: a save copied over is backed up first.");
-        StringBuilder more = new StringBuilder("The times come from the save's files, and a folder that another app or a sync app writes can keep old times, so check them.")
-                .append("\n\nKeep the one played until now: it is copied into ").append(where(to))
-                .append(", and the one there is backed up first (the game's Saves tab › Restore saves lists it).")
-                .append("\nKeep the one in ").append(where(to)).append(": nothing is copied.")
-                .append("\n\nEither way, the save in ").append(where(from)).append(" stays as it is.");
+        StringBuilder s = new StringBuilder(a.getString(R.string.default_saves_ask_main, d.label, where(a, from), when(a, d.from),
+                fromNewer ? a.getString(R.string.default_saves_newer_mark) : "", where(a, to), when(a, d.there),
+                !tie && !fromNewer ? a.getString(R.string.default_saves_newer_mark) : ""));
+        StringBuilder more = new StringBuilder(a.getString(R.string.default_saves_ask_more, where(a, to), where(a, from)));
         Runnable keepFrom = () -> { copy.add(d); ask(a, from, to, left, copy, after); }, keepThere = () -> ask(a, from, to, left, copy, after);
-        dev.peanuts.ui.Sheet b = Ui.explain(a, "Two different saves", s, more);
+        dev.peanuts.ui.Sheet b = Ui.explain(a, a.getString(R.string.default_saves_two_different), s, more);
         b.setCancelable(false);
         if (tie) {
-            b.setPositiveButton("Keep the one played until now", (x, w) -> keepFrom.run()).setNegativeButton("Keep the one there", (x, w) -> keepThere.run());
+            b.setPositiveButton(a.getString(R.string.default_saves_keep_played), (x, w) -> keepFrom.run()).setNegativeButton(a.getString(R.string.default_saves_keep_there), (x, w) -> keepThere.run());
         } else {
-            b.setPositiveButton("Keep the newer one", (x, w) -> (fromNewer ? keepFrom : keepThere).run())
-                    .setNegativeButton("Keep the older one", (x, w) -> (fromNewer ? keepThere : keepFrom).run());
+            b.setPositiveButton(a.getString(R.string.default_saves_keep_newer), (x, w) -> (fromNewer ? keepFrom : keepThere).run())
+                    .setNegativeButton(a.getString(R.string.default_saves_keep_older), (x, w) -> (fromNewer ? keepThere : keepFrom).run());
         }
         b.show();
     }
 
     private static void copyChosen(Activity a, List<Differ> copy, java.util.function.Consumer<Boolean> after) {
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("Copying the saves you chose").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_saves_folder)).setMessage(a.getString(R.string.default_saves_copying_chosen)).setCancelable(false).show();
         new Thread(() -> {
             List<String> done = new ArrayList<>(), failed = new ArrayList<>();
             for (Differ o : copy) {
@@ -308,10 +305,9 @@ public final class DefaultSaves {
                 boolean ok = failed.isEmpty();   // a failed copy leaves the setting as it was (SaveStore.restore refuses, on purpose, a save without its device save over one with it)
                 if (gone(a)) { after.accept(false); return; }
                 StringBuilder s = new StringBuilder();
-                if (!done.isEmpty()) s.append("Copied: ").append(String.join(", ", done)).append(". The save that was there is backed up: the game's Saves tab › Restore saves lists it.");
-                if (!failed.isEmpty()) s.append(s.length() > 0 ? "\n\n" : "").append("Not copied: ").append(String.join("; ", failed))
-                        .append(". ").append(NOT_CHANGED).append(" The one played until now is still where it was, and plays.");
-                new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage(s).setPositiveButton("OK", null).setOnDismissListener(x -> after.accept(ok)).show();
+                if (!done.isEmpty()) s.append(a.getString(R.string.default_saves_copied_line, String.join(", ", done)));
+                if (!failed.isEmpty()) s.append(s.length() > 0 ? "\n\n" : "").append(a.getString(R.string.default_saves_not_copied_line, String.join("; ", failed), a.getString(R.string.default_saves_not_changed)));
+                new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.settings_saves_folder)).setMessage(s).setPositiveButton(a.getString(R.string.common_ok), null).setOnDismissListener(x -> after.accept(ok)).show();
             });
         }, "nx-save-folder-chosen").start();
     }
@@ -323,8 +319,10 @@ public final class DefaultSaves {
     }
 
     static String when(long t) {
-        return t <= 0 ? "never" : new java.text.SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(new java.util.Date(t));
+        return t <= 0 ? "—" : new java.text.SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(new java.util.Date(t));
     }
+
+    static String when(Activity a, long t) { return when(t); }
 
     /** Title ID folders in a saves folder (its Settings row's line), without looking inside them */
     public static int count(String root) {
@@ -441,19 +439,18 @@ public final class DefaultSaves {
         if (r.stop != null) s.append(r.stop);
         else {
             boolean asks = !r.differ.isEmpty();   // the change waits for the last answer (changed): not "now" yet
-            s.append(asks ? "Each game's save goes into " : "Each game's save is now in ").append(where(to)).append(to != null ? ", in a folder named after its title ID" : "")
-                    .append(asks ? ", once you have chosen which save plays for the games below." : ".");
-            if (!r.copied.isEmpty()) s.append("\n\nCopied: ").append(String.join(", ", r.copied)).append(". The old copies stay where they were: nothing was deleted.");
-            if (!r.same.isEmpty()) s.append("\n\nAlready there, the same save: ").append(String.join(", ", r.same)).append('.');
-            if (!r.overlapped.isEmpty()) s.append("\n\nNot copied (folder also holds game files): ").append(String.join(", ", r.overlapped))
-                    .append(". Their saves stayed in ").append(where(from)).append(" so game files were not copied; copy them manually or pick a separate save folder for each game.");
+            s.append(a.getString(asks ? R.string.default_saves_summary_asks : R.string.default_saves_summary_now, where(a, to),
+                    to != null ? a.getString(R.string.default_saves_summary_folder_phrase) : ""));
+            if (!r.copied.isEmpty()) s.append(a.getString(R.string.default_saves_summary_copied, String.join(", ", r.copied)));
+            if (!r.same.isEmpty()) s.append(a.getString(R.string.default_saves_summary_same, String.join(", ", r.same)));
+            if (!r.overlapped.isEmpty()) s.append(a.getString(R.string.default_saves_summary_overlapped, String.join(", ", r.overlapped), where(a, from)));
             if (!r.differ.isEmpty()) {
                 List<String> n = new ArrayList<>();
                 for (Differ d : r.differ) n.add(d.label);
-                s.append("\n\nA different save in each place: ").append(String.join(", ", n)).append(". You choose next which one plays.");
+                s.append(a.getString(R.string.default_saves_summary_differ, String.join(", ", n)));
             }
-            s.append("\n\nA game with its own save folder (its Folders) keeps that one.");
+            s.append(a.getString(R.string.default_saves_summary_own));
         }
-        return new dev.peanuts.ui.Sheet(a).setTitle(r.stop != null ? "Saves folder not changed" : to != null ? "Saves folder set" : "Saves folder turned off").setMessage(s);
+        return new dev.peanuts.ui.Sheet(a).setTitle(a.getString(r.stop != null ? R.string.default_saves_not_changed : to != null ? R.string.default_saves_title_set : R.string.default_saves_title_off)).setMessage(s);
     }
 }

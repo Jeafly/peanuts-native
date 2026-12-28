@@ -26,29 +26,29 @@ final class UpdateHint {
 
     /** Home's button in its bar (HomeBar): the download's icon with its word beside it (not on a phone upright); hidden while there is nothing newer or the player skipped it */
     static View button(Activity a) {
-        HomeBar.Item b = HomeBar.item(a, R.drawable.ic_build, "Update", "Update", null, Haptics.on(Haptics.Word.CLICK, v -> UpdatePage.open(a)));
+        HomeBar.Item b = HomeBar.item(a, R.drawable.ic_build, a.getString(R.string.game_sheet_update), a.getString(R.string.game_sheet_update), null, Haptics.on(Haptics.Word.CLICK, v -> UpdatePage.open(a)));
         Drawable d = Icons.get(a, "download", Icons.Ink.NORMAL);
         if (d != null) ((ImageView) b.getChildAt(0)).setImageDrawable(d);
         android.content.res.Configuration cf = a.getResources().getConfiguration();   // the page is built anew when the screen turns
         b.word.setVisibility(HomeViews.dock(cf.screenWidthDp, cf.screenHeightDp, cf.smallestScreenWidthDp) ? View.GONE : View.VISIBLE);   // a phone upright: the icon alone, Home's name keeps its room
-        b.word.setText("Update");
+        b.word.setText(a.getString(R.string.game_sheet_update));
         follow(b, () -> {
             b.setVisibility(Updates.hint(a) ? View.VISIBLE : View.GONE);
             Offer o = Updates.offer();
             if (o != null) {
-                b.word.setText(word());
+                b.word.setText(word(a));
                 b.setContentDescription("Update " + UpdatePage.offered(o.version) + ". " + line());
             }
         });
         return b;
     }
 
-    private static String word() {
+    private static String word(Context c) {
         switch (Updates.phase()) {
             case RUNNING: return Updates.done() * 100 / Math.max(1, Updates.total()) + "%";
-            case PAUSED: return "Paused";
-            case READY: case INSTALLING: return "Install";
-            default: return "Update";
+            case PAUSED: return c.getString(R.string.build_steps_paused_word);
+            case READY: case INSTALLING: return c.getString(R.string.kit_file_install);
+            default: return c.getString(R.string.game_sheet_update);
         }
     }
 

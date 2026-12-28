@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.List;
+import dev.peanuts.app.R;
 
 /**
  * The one menu's Game: the game menu's rows inside the one menu (at the right or on the bottom screen), under its
@@ -159,16 +160,16 @@ public final class GameRows extends LinearLayout {
         ask.setOrientation(VERTICAL);
         ask.setPadding(Look.dp(c, 8), Look.dp(c, 2), Look.dp(c, 8), 0);
         TextView q = text(c, 15, Look.TEXT, true);
-        q.setText("Stop the game?");
+        q.setText(c.getString(R.string.game_rows_stop_question));
         ask.addView(q);
         TextView w = text(c, 13, Look.QUIET, false);
-        w.setText("Unsaved progress is lost. The log stays for Share log.");
+        w.setText(c.getString(R.string.game_rows_unsaved));
         w.setPadding(0, Look.dp(c, 4), 0, Look.dp(c, 8));
         ask.addView(w);
         LinearLayout b = new LinearLayout(c);
         b.setOrientation(HORIZONTAL);
-        TextView keep = button(c, "Keep playing", v -> { bottom.removeAllViews(); bottom.addView(stopRow); stopRow.requestFocus(); });
-        TextView now = button(c, "Stop", v -> stop.run());
+        TextView keep = button(c, c.getString(R.string.mods_tab_keep_playing), v -> { bottom.removeAllViews(); bottom.addView(stopRow); stopRow.requestFocus(); });
+        TextView now = button(c, c.getString(R.string.common_stop), v -> stop.run());
         now.setTextColor(Look.BAD);
         LayoutParams sl = new LayoutParams(0, rowPx, 1);
         sl.leftMargin = Look.dp(c, 8);

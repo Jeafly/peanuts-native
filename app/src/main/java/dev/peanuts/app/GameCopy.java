@@ -1,5 +1,7 @@
 package dev.peanuts.app;
 
+import dev.peanuts.app.R;
+
 import android.app.AlertDialog;
 import android.content.ContentResolver;
 import android.content.Intent;
@@ -62,10 +64,10 @@ final class GameCopy {
         if (running) { a.error("A copy is already running."); return; }
         ContentResolver cr = a.getContentResolver();
         File games = CopyPlan.games(AppStorage.root(a));
-        TextView t = Ui.small(a, "Reading the list of files…");
+        TextView t = Ui.small(a, a.getString(R.string.game_copy_reading_files));
         t.setTextSize(15);
         boolean[] cancel = {false};
-        AlertDialog d = Ui.sheet(a, "Copy into the app", t).setNegativeButton("Stop", (x, w) -> cancel[0] = true).setCancelable(false).show();
+        AlertDialog d = Ui.sheet(a, a.getString(R.string.home_copy_into_app), t).setNegativeButton(a.getString(R.string.build_page_stop), (x, w) -> cancel[0] = true).setCancelable(false).show();
         a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         running = true;
         new Thread(() -> {

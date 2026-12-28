@@ -14,6 +14,8 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
+import dev.peanuts.app.R;
+
 /** How the game runs now, over Performance's rows: the frame rate, the last frames' times as a line, the power and the heat. Reads only while it is in sight */
 public final class LiveCard extends LinearLayout {
     private static final long EVERY_MS = 250;
@@ -36,7 +38,7 @@ public final class LiveCard extends LinearLayout {
         fps.setFontFeatureSettings("tnum");
         fps.setMinWidth(Look.dp(c, 62));
         left.addView(fps);
-        left.addView(Pop.text(c, "fps now", 12, Look.QUIET));
+        left.addView(Pop.text(c, c.getString(R.string.live_card_fps_now), 12, Look.QUIET));
         addView(left);
         line = new Line(c);
         LayoutParams ll = new LayoutParams(0, Look.dp(c, 40), 1);

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 
 import dev.peanuts.PeanutsPrefs;
+import dev.peanuts.app.R;
 import dev.peanuts.build.GameEnv;
 
 /**
@@ -40,17 +41,17 @@ final class FontGate {
     static String refusal(Activity a, String titleId, String name) {
         GameEnv.ensureDefaults(a, titleId);
         if (PeanutsPrefs.hasFonts(a)) return null;
-        return needs(titleId) ? name + " stops at startup with Android's fonts. Add your firmware first (Settings › Console › Firmware), then play." : null;
+        return needs(titleId) ? a.getString(R.string.font_gate_refusal, name) : null;
     }
 
     /** Runs {@code go} at once when the game can start; else a dialog with "Choose firmware…" and "Play anyway" (which runs it) */
     static void check(Activity a, String titleId, String name, Runnable go) {
         String why = refusal(a, titleId, name);
         if (why == null) { go.run(); return; }
-        new Sheet(a).setTitle("Firmware needed")
+        new Sheet(a).setTitle(a.getString(R.string.font_gate_firmware_needed))
                 .setMessage(why)
-                .setPositiveButton("Choose firmware…", (d, w) -> LibrarySettings.pickFirmwareSource(a))
-                .setNeutralButton("Play anyway", (d, w) -> go.run())
-                .setNegativeButton("Cancel", null).show();
+                .setPositiveButton(a.getString(R.string.font_gate_choose_firmware), (d, w) -> LibrarySettings.pickFirmwareSource(a))
+                .setNeutralButton(a.getString(R.string.home_play_anyway), (d, w) -> go.run())
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 }

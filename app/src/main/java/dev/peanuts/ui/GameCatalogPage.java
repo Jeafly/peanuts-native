@@ -229,7 +229,7 @@ public final class GameCatalogPage extends Activity {
     /** In your library, and its state in Home's words; null when it is not in the library */
     private View state() {
         String s = state;
-        if (s == null) return PUi.small(this, "Not in your library");
+        if (s == null) return PUi.small(this, getString(R.string.game_catalog_page_not_library));
         boolean ready = s.equals("Ready");
         TextView t = PUi.status(this, "In your library, " + s.toLowerCase(Locale.ROOT), ready ? R.color.pn_leaf : s.equals("Build needed") ? R.color.pn_text_2 : R.color.pn_danger);
         t.setMaxLines(2);
@@ -295,7 +295,7 @@ public final class GameCatalogPage extends Activity {
         }
         if ("Wrong version".equals(state)) {   // the files are a version this app does not build
             LinearLayout w = PUi.inner(this, R.color.pn_warn_tint);
-            w.addView(PUi.text(this, "Your files have an update this app does not build", 15, R.color.pn_text, 700));
+            w.addView(PUi.text(this, getString(R.string.game_catalog_page_update_not_built), 15, R.color.pn_text, 700));
             PUi.add(w, PUi.body(this, "Dump update " + GameCatalog.or(game.updates()) + " (title ID " + game.updateId() + ") and add it, then build again."), 4);
             LinearLayout.LayoutParams lp = PUi.fill();
             if (wide) lp.bottomMargin = PUi.dp(this, 10); else lp.topMargin = PUi.dp(this, 14);
@@ -304,7 +304,7 @@ public final class GameCatalogPage extends Activity {
         known(column);
         if (!history.isEmpty()) changelog(column, history);
         if (!game.contributors.isEmpty()) {
-            PUi.add(column, PUi.section(this, "Brought by"), PUi.SECTION_GAP);
+            PUi.add(column, PUi.section(this, getString(R.string.game_catalog_page_brought_by)), PUi.SECTION_GAP);
             AboutPage.Flow names = new AboutPage.Flow(this, PUi.dp(this, 8));
             for (String c : game.contributors) names.addView(AboutPage.person(this, c));
             PUi.add(column, names, 8);
@@ -407,11 +407,11 @@ public final class GameCatalogPage extends Activity {
         PUi.add(column, PUi.section(this, s.label), PUi.SECTION_GAP);
         s.card = card(s);
         PUi.add(column, s.card, 8);
-        Button reports = PUi.button(this, "Reports on GitHub", PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> AboutPage.open(this, AboutData.REPO + "/issues?q=" + game.titleId)));
+        Button reports = PUi.button(this, getString(R.string.game_catalog_page_reports_github), PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> AboutPage.open(this, AboutData.REPO + "/issues?q=" + game.titleId)));
         reports.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, Icons.get(this, "external", Icons.Ink.NORMAL), null);
         reports.setCompoundDrawablePadding(PUi.dp(this, 6));
-        reports.setContentDescription("Reports on GitHub, opens the browser");
-        reports.setOnFocusChangeListener((v, has) -> { if (has) explain(s, "Reports on GitHub"); });
+        reports.setContentDescription(getString(R.string.game_catalog_page_reports_github));
+        reports.setOnFocusChangeListener((v, has) -> { if (has) explain(s, getString(R.string.game_catalog_page_reports_github)); });
         PUi.add(column, reports, 4, PUi.wrap());
         sections.add(s);
     }

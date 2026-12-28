@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import dev.peanuts.app.R;
 
 /**
  * Game options › Pictures: a game's cover and its banner, chosen from the device. The game itself only brings a square cover (control data, one per
@@ -87,15 +88,15 @@ public final class GamePictures {
 
     /** The group at the top of Game options (GamePage): Cover and Banner, each opening its choice */
     static void rows(Activity a, LinearLayout body, String id, Runnable again) {
-        PUi.add(body, PUi.section(a, "Pictures"), body.getChildCount() == 0 ? 6 : 18);
+        PUi.add(body, PUi.section(a, a.getString(R.string.game_pictures_pictures)), body.getChildCount() == 0 ? 6 : 18);
         LinearLayout card = PUi.add(body, PUi.listCard(a), 6);
         String cf = frontendOf(mark(from(a, id, "cover"))), bf = frontendOf(mark(from(a, id, "banner")));
-        PUi.Setting cover = new PUi.Setting(a, "", "Cover", Haptics.on(Haptics.Word.TICK, v -> coverChoice(a, id, again)))
+        PUi.Setting cover = new PUi.Setting(a, "", a.getString(R.string.peanuts_tab_cover), Haptics.on(Haptics.Word.TICK, v -> coverChoice(a, id, again)))
                 .value(cf != null ? "From " + cf : ownCover(a, id) ? "Your picture" : "From the game").chevron(a);
         look(cover.view, "picture");
         card.addView(cover.view);
         String where = ", behind both screens in Game art";
-        PUi.Setting banner = new PUi.Setting(a, "", "Banner", Haptics.on(Haptics.Word.TICK, v -> bannerChoice(a, id, again)))
+        PUi.Setting banner = new PUi.Setting(a, "", a.getString(R.string.game_pictures_banner), Haptics.on(Haptics.Word.TICK, v -> bannerChoice(a, id, again)))
                 .value(!banner(a, id).isFile() ? "None" : (bf != null ? "From " + bf : "Your picture") + where).chevron(a);
         look(banner.view, "screen_landscape");
         card.addView(banner.view);
@@ -127,7 +128,7 @@ public final class GamePictures {
         List<String> items = new ArrayList<>(Collections.singletonList("Choose a picture…"));
         if (!PeanutsPrefs.mediaDirs(a).isEmpty()) items.add(FETCH);
         if (ownCover(a, id)) items.add("From the game");
-        new Sheet(a).setTitle("Cover").setItems(items.toArray(new String[0]), (d, which) -> {
+        new Sheet(a).setTitle(a.getString(R.string.peanuts_tab_cover)).setItems(items.toArray(new String[0]), (d, which) -> {
             String w = items.get(which);
             if (which == 0) pick(a, id, REQ_COVER);
             else if (w.equals(FETCH)) fetch(a, id, true, again);
@@ -139,7 +140,7 @@ public final class GamePictures {
         List<String> items = new ArrayList<>(Collections.singletonList("Choose a picture…"));
         if (!PeanutsPrefs.mediaDirs(a).isEmpty()) items.add(FETCH);
         if (banner(a, id).isFile()) items.add("Remove");
-        new Sheet(a).setTitle("Banner").setItems(items.toArray(new String[0]), (d, which) -> {
+        new Sheet(a).setTitle(a.getString(R.string.game_pictures_banner)).setItems(items.toArray(new String[0]), (d, which) -> {
             String w = items.get(which);
             if (which == 0) pick(a, id, REQ_BANNER);
             else if (w.equals(FETCH)) fetch(a, id, false, again);

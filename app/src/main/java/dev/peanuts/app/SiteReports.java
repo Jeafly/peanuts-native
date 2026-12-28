@@ -217,8 +217,8 @@ public final class SiteReports extends JobService {
         }
         if (after != null) after.run();
         if (fixed) { dev.peanuts.ui.Toasts.makeText(a, "Thanks. peanuts-native.dev gets your answer when the phone is online.", Toast.LENGTH_LONG).show(); return; }
-        new dev.peanuts.ui.Sheet(a).setTitle("Still broken").setMessage("Thanks. Your answer goes to peanuts-native.dev. A new report with this game's newest log helps the most.")
-                .setPositiveButton("Send a report", (d, w) -> {
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.site_reports_still_broken)).setMessage(a.getString(R.string.site_reports_thanks_message))
+                .setPositiveButton(a.getString(R.string.site_reports_send_report), (d, w) -> {
                     SiteSend.Draft sd = new SiteSend.Draft();
                     sd.uid = uid;
                     sd.titleId = rt.get("title_id");
@@ -227,16 +227,16 @@ public final class SiteReports extends JobService {
                     sd.log = SiteSend.newestLog(a, sd.titleId);
                     sd.logName = sd.log == null ? null : sd.log.getName();
                     SiteSend.open(a, sd);
-                }).setNegativeButton("Not now", null).show();
+                }).setNegativeButton(a.getString(R.string.game_sheet_not_now), null).show();
     }
 
     /** The question as a sheet (the game page's Try again row) */
     static void ask(Activity a, String uid, Map<String, String> rt, Runnable after) {
         new dev.peanuts.ui.Sheet(a).setTitle("Try again in " + rt.get("game_name"))
                 .setMessage("Your report about this game is marked fixed in " + BuildConfig.VERSION_NAME + ", the version you have. Play it, then say whether it works now.")
-                .setPositiveButton("Fixed", (d, w) -> answer(a, uid, rt, true, after))
-                .setNegativeButton("Still broken", (d, w) -> answer(a, uid, rt, false, after))
-                .setNeutralButton("Later", null).show();
+                .setPositiveButton(a.getString(R.string.site_reports_fixed), (d, w) -> answer(a, uid, rt, true, after))
+                .setNegativeButton(a.getString(R.string.site_reports_still_broken), (d, w) -> answer(a, uid, rt, false, after))
+                .setNeutralButton(a.getString(R.string.settings_later), null).show();
     }
 
     // ---- The screen ----
@@ -257,13 +257,13 @@ public final class SiteReports extends JobService {
 
     /** My reports: what the app kept at once, then the site's lists again (pull down, or Refresh) */
     static void show(Activity a, String uid) {
-        if (!SiteLink.linked(a, uid)) { new dev.peanuts.ui.Sheet(a).setMessage("Link this user to peanuts-native.dev first: Settings, App, Account.").setPositiveButton("OK", null).show(); return; }
+        if (!SiteLink.linked(a, uid)) { new dev.peanuts.ui.Sheet(a).setMessage(a.getString(R.string.site_reports_link_first)).setPositiveButton(a.getString(R.string.common_ok), null).show(); return; }
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         boolean[] busy = {false};
         Runnable[] refresh = new Runnable[1];
         Pull sv = new Pull(a, () -> refresh[0].run());
         sv.addView(box, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        AlertDialog d = Ui.sheet(a, "My reports", sv).setPositiveButton("Close", null).setNeutralButton("Refresh", null).show();
+        AlertDialog d = Ui.sheet(a, a.getString(R.string.home_my_reports), sv).setPositiveButton(a.getString(R.string.settings_close), null).setNeutralButton(a.getString(R.string.site_reports_refresh), null).show();
         refresh[0] = () -> {
             if (busy[0]) return;
             busy[0] = true;
@@ -284,8 +284,8 @@ public final class SiteReports extends JobService {
         for (Map<String, String> rt : due(a, uid)) {
             box.group(dev.peanuts.ui.Sheet.heading(a, "Try again in " + rt.get("game_name")));
             box.note("Your report is marked fixed in " + BuildConfig.VERSION_NAME + ", the version you have. Play it, then say whether it works now.");
-            box.row(new Ui.Setting(a, "✅", "Fixed", v -> answer(a, uid, rt, true, () -> fill(a, uid, box, state, again))).chevron(a).view);
-            box.row(new Ui.Setting(a, "🐞", "Still broken", v -> answer(a, uid, rt, false, () -> fill(a, uid, box, state, again))).value("You can send a new report with the log").chevron(a).view);
+            box.row(new Ui.Setting(a, "✅", a.getString(R.string.site_reports_fixed), v -> answer(a, uid, rt, true, () -> fill(a, uid, box, state, again))).chevron(a).view);
+            box.row(new Ui.Setting(a, "🐞", a.getString(R.string.site_reports_still_broken), v -> answer(a, uid, rt, false, () -> fill(a, uid, box, state, again))).value(a.getString(R.string.site_reports_send_new_log)).chevron(a).view);
         }
         Object answer = cached(a, uid, "reports");
         Object list = answer instanceof Map ? ((Map<?, ?>) answer).get("reports") : null;

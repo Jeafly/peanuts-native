@@ -14,6 +14,7 @@ import dev.peanuts.PeanutsPrefs;
 import dev.peanuts.build.BuildLogBundle;
 import dev.peanuts.build.Kits;
 import dev.peanuts.build.KitsAhead;
+import dev.peanuts.app.R;
 
 /**
  * The first start after an update from an app that carried every game's tables to one that downloads them (peanuts-docs/development/BUILD-KITS.md, From a bundled app): games
@@ -62,17 +63,16 @@ final class SmallerApp {
     private static void ask(Activity a, int built, long bytes) {
         Sheet.Body box = new Sheet.Body(a);
         box.text((built == 1 ? "Your built game plays" : "Your " + built + " built games play") + " as before, also without internet.");
-        box.text("The app is smaller now: it no longer carries the shader lists of all games. A new build needs the game's build kit, a small file from Peanuts Native's "
-                + "releases on GitHub.");
-        box.note("Downloads run on Wi-Fi only. You can change it in Settings › App › Build kits.");
-        AlertDialog.Builder b = PUi.sheet(a, "Your games stay as they are", box)
+        box.text(a.getString(R.string.smaller_app_desc));
+        box.note(a.getString(R.string.smaller_app_wifi_note));
+        AlertDialog.Builder b = PUi.sheet(a, a.getString(R.string.smaller_app_games_stay), box)
                 .setPositiveButton("Download for my games, " + BuildLogBundle.size(bytes), (d, w) -> {
                     prefs(a).edit().putBoolean("answered", true).apply();
                     PeanutsPrefs.kitsAhead(a, "mine");
                     KitsAhead.allow(a, true);
                     KitsUi.download(a, null);   // the download in its dialog, not unseen (KitsUi.progress)
                 })
-                .setNegativeButton("Ask me when I build", (d, w) -> prefs(a).edit().putBoolean("answered", true).apply());
+                .setNegativeButton(a.getString(R.string.smaller_app_ask_build), (d, w) -> prefs(a).edit().putBoolean("answered", true).apply());
         b.show();
     }
 }

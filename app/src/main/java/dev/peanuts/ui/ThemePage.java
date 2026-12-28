@@ -62,12 +62,12 @@ public final class ThemePage extends Activity {
         String now = Themes.current(this);
         customPage = MODE_CUSTOM.equals(getIntent().getStringExtra(MODE));
         if (customPage) {   // Custom's page: its settings alone, nothing pushed under the cards
-            content.addView(PUi.header(this, PUi.back(this, v -> finish()), "Custom", "Your own background, colours and parts.", files(true)));
+            content.addView(PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.hud_level_custom), getString(R.string.theme_page_custom_line), files(true)));
             customSettings(content);
             watchFocus();
             return;
         }
-        content.addView(PUi.header(this, PUi.back(this, v -> finish()), "Theme", "The background, the colours and the look of every part. Games never change.", files(false)));
+        content.addView(PUi.header(this, PUi.back(this, v -> finish()), getString(R.string.settings_theme), getString(R.string.theme_page_theme_line), files(false)));
         View glassCard = glassRow(now);
         PUi.add(content, glassCard, 12);
         boolean wide = getResources().getConfiguration().screenWidthDp >= 600;
@@ -84,7 +84,7 @@ public final class ThemePage extends Activity {
             if (k.equals(now)) first = card;
         }
         PUi.add(content, grid, 12);
-        TextView hint = PUi.small(this, "A tap uses the theme at once; Custom opens its own page. Classic is the app's own look.");
+        TextView hint = PUi.small(this, getString(R.string.theme_page_tap_hint));
         PUi.add(content, hint, 12);
         View glassRowView = glassCard instanceof ViewGroup && ((ViewGroup) glassCard).getChildCount() > 0 ? ((ViewGroup) glassCard).getChildAt(0) : glassCard;
         if (getIntent().getBooleanExtra("focus_glass", false)) {
@@ -284,7 +284,7 @@ public final class ThemePage extends Activity {
         card.setPadding(PUi.dp(c, 14), PUi.dp(c, 12), PUi.dp(c, 14), PUi.dp(c, 14));
         card.addView(label(c, "Background"));
         PUi.Segmented[] kind = new PUi.Segmented[1];
-        kind[0] = PUi.add(card, new PUi.Segmented(c, new String[] {"Picture", "Colour"}, picture ? 0 : 1, i -> {
+        kind[0] = PUi.add(card, new PUi.Segmented(c, new String[] {c.getString(R.string.picture_activity_picture), c.getString(R.string.mii_view_colour)}, picture ? 0 : 1, i -> {
             if (i == 0 && CustomTheme.picture(c) == null) {   // a picture taken makes it the background (CustomTheme.setPicture); until then Colour stays chosen
                 kind[0].select(1);
                 choosePicture();
@@ -336,12 +336,12 @@ public final class ThemePage extends Activity {
         card.addView(label(c, "Accent"), topGap(c, 16));
         List<String> fromPicture = CustomTheme.suggested(c);
         if (!fromPicture.isEmpty()) {
-            PUi.add(card, PUi.small(c, "From your picture"), 6);
+            PUi.add(card, PUi.small(c, c.getString(R.string.theme_page_from_picture)), 6);
             int[] cols = new int[fromPicture.size()];
             String[] names = new String[cols.length];
             for (int i = 0; i < cols.length; i++) { cols[i] = accentColour(fromPicture.get(i)); names[i] = CustomTheme.style(fromPicture.get(i)) + " accent, from your picture"; }
             PUi.add(card, swatches(c, cols, names, accentColour(CustomTheme.accent(c)), i -> pickAccent(fromPicture.get(i))), 6);
-            PUi.add(card, PUi.small(c, "All"), 10);
+            PUi.add(card, PUi.small(c, c.getString(R.string.about_filter_all)), 10);
         }
         String[] accentNames = new String[CustomTheme.ACCENTS.length];
         for (int i = 0; i < accentNames.length; i++) accentNames[i] = CustomTheme.style(CustomTheme.ACCENTS[i]) + " accent";
@@ -354,9 +354,9 @@ public final class ThemePage extends Activity {
 
         // its parts (ThemeParts): what the panels are made of, their corners, and how the controller's place shows
         card.addView(label(c, "Panels"), topGap(c, 16));
-        PUi.add(card, PUi.small(c, "Frosted and glass panels also round the buttons and move with a soft spring. Glass shows your background through them; the Theme page's Glass switch gives it to Custom too."), 4);
+        PUi.add(card, PUi.small(c, c.getString(R.string.theme_page_panels_note)), 4);
         String effectivePanels = PeanutsPrefs.glassPanels(c) ? "glass" : CustomTheme.panels(c);
-        PUi.add(card, new PUi.Segmented(c, new String[] {"Solid", "Frosted", "Glass"}, java.util.Arrays.asList(CustomTheme.PANELS).indexOf(effectivePanels),
+        PUi.add(card, new PUi.Segmented(c, new String[] {c.getString(R.string.theme_page_solid), c.getString(R.string.theme_page_frosted), c.getString(R.string.theme_page_glass)}, java.util.Arrays.asList(CustomTheme.PANELS).indexOf(effectivePanels),
                 i -> {
                     String panel = CustomTheme.PANELS[i];
                     CustomTheme.panels(c, panel);
@@ -364,10 +364,10 @@ public final class ThemePage extends Activity {
                     again(Themes.CUSTOM);
                 }), 8);
         card.addView(label(c, "Corners"), topGap(c, 16));
-        PUi.add(card, new PUi.Segmented(c, new String[] {"Standard", "Round", "Square"}, java.util.Arrays.asList(CustomTheme.CORNERS).indexOf(CustomTheme.corners(c)),
+        PUi.add(card, new PUi.Segmented(c, new String[] {c.getString(R.string.theme_page_standard), c.getString(R.string.theme_page_round_corners), c.getString(R.string.theme_page_square)}, java.util.Arrays.asList(CustomTheme.CORNERS).indexOf(CustomTheme.corners(c)),
                 i -> { CustomTheme.corners(c, CustomTheme.CORNERS[i]); again(Themes.CUSTOM); }), 8);
         card.addView(label(c, "Controller focus"), topGap(c, 16));
-        PUi.add(card, new PUi.Segmented(c, new String[] {"Frame", "Gliding ring"}, java.util.Arrays.asList(CustomTheme.FOCUSES).indexOf(CustomTheme.focus(c)),
+        PUi.add(card, new PUi.Segmented(c, new String[] {c.getString(R.string.theme_page_frame), c.getString(R.string.theme_page_gliding_ring)}, java.util.Arrays.asList(CustomTheme.FOCUSES).indexOf(CustomTheme.focus(c)),
                 i -> { CustomTheme.focus(c, CustomTheme.FOCUSES[i]); again(Themes.CUSTOM); }), 8);
     }
 

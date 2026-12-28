@@ -48,7 +48,7 @@ final class CheatsUi {
     static void rows(MainActivity a, Game g, java.util.function.Consumer<Ui.Setting> add, Runnable again) {
         String id = g.titleId;
         Ui.Setting sw = new Ui.Setting(a, "🧪", a.getString(R.string.cheats_title), null).toggle(a, Prefs.cheats(a, id), (b, on) -> Prefs.cheats(a, id, on));
-        sw.badge("Experimental").says(a.getString(R.string.cheats_on), a.getString(R.string.cheats_off));
+        sw.badge(a.getString(R.string.game_settings_experimental)).says(a.getString(R.string.cheats_on), a.getString(R.string.cheats_off));
         add.accept(sw);
         add.accept(CheatsBridge.filesRow(a, g, again));   // the game's cheat sources (.txt, .zip, a folder) in place of imported/: was the row with sheet(a, g, again), "The game's own and N imported" and R.string.cheats_files_note
     }
@@ -71,9 +71,9 @@ final class CheatsUi {
             if (w <= imported.size()) {
                 File f = imported.get(w - 1);
                 new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.cheats_remove) + " " + f.getName() + "?")
-                        .setMessage("Its cheats leave the in-game panel from the next start. The game's own file stays.")
+                        .setMessage(a.getString(R.string.cheats_ui_remove_message))
                         .setPositiveButton(a.getString(R.string.cheats_remove), (x, y) -> { Cheats.remove(folder, f.getName()); again.run(); })
-                        .setNegativeButton("Cancel", null).show();
+                        .setNegativeButton(a.getString(R.string.common_cancel), null).show();
                 return;
             }
             int k = w - imported.size();
@@ -82,7 +82,7 @@ final class CheatsUi {
             else if (k == 2) a.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
                     .putExtra(Intent.EXTRA_TITLE, Cheats.zipName(g.titleId, new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()))), CREATE_ZIP);
             else a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_ZIP);
-        }).setNegativeButton("Close", null).show();
+        }).setNegativeButton(a.getString(R.string.game_sheet_close), null).show();
     }
 
     /** MainActivity.onActivityResult: the documents of Import cheat file…, Export cheats… and Import cheats… */

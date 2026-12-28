@@ -17,6 +17,8 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+
+import dev.peanuts.app.R;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +73,7 @@ public final class ScreensOff {
         root.setBackgroundColor(Color.BLACK);
         if (hint) {   // said once, then gone: nothing stays lit
             TextView t = new TextView(d.getContext());
-            t.setText("The build goes on. Tap a screen to bring it back.");
+            t.setText(d.getContext().getString(R.string.screens_off_hint));
             t.setTextColor(0xFF8A8A8A);
             t.setTextSize(16);
             t.setGravity(Gravity.CENTER);

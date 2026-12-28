@@ -256,8 +256,8 @@ final class SiteLink {
         if (!user(uid)) return;
         if (!linked(a, uid)) { link(a, uid, null, done); return; }
         new dev.peanuts.ui.Sheet(a).setTitle("peanuts-native.dev").setMessage(rowText(a, uid) + "." + badgeLine(a, uid) + "\n\nReports you send while this user plays go to that account.")
-                .setPositiveButton("Close", null)
-                .setNegativeButton("Unlink", (d, w) -> new Thread(() -> {
+                .setPositiveButton(a.getString(R.string.game_sheet_close), null)
+                .setNegativeButton(a.getString(R.string.site_link_unlink), (d, w) -> new Thread(() -> {
                     JSONObject rec = record(a, uid);
                     boolean revoked;
                     try { SiteApi.Reply r = api(a).call("DELETE", "/api/v1/me/token", rec.optString("token"), signer(uid), null, null, null); revoked = r.code == 200 || r.act() == SiteRules.Act.RELINK; }
@@ -266,8 +266,7 @@ final class SiteLink {
                     boolean gone = revoked;
                     UI.post(() -> {
                         done.run();
-                        if (!gone && !a.isFinishing()) new dev.peanuts.ui.Sheet(a).setTitle("Unlinked on this phone").setMessage("peanuts-native.dev could not be reached, so the link "
-                                + "still exists there. To end it, sign in at peanuts-native.dev and revoke this phone's token on your account page.").setPositiveButton("OK", null).show();
+                        if (!gone && !a.isFinishing()) new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.site_link_unlinked_title)).setMessage(a.getString(R.string.site_link_unlinked_text)).setPositiveButton(a.getString(R.string.common_ok), null).show();
                     });
                 }, "site-unlink").start()).show();
         new Thread(() -> { refresh(a, uid); UI.post(done); }, "site-me").start();
@@ -305,7 +304,7 @@ final class SiteLink {
                 err = SiteRules.linkFailed(e);
             }
             String msg = err;
-            UI.post(() -> { wait.dismiss(); new dev.peanuts.ui.Sheet(a).setTitle("Link").setMessage(msg).setPositiveButton("OK", null).show(); });
+            UI.post(() -> { wait.dismiss(); new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.site_link_link)).setMessage(msg).setPositiveButton(a.getString(R.string.common_ok), null).show(); });
         }, "site-link").start();
     }
 
@@ -349,11 +348,11 @@ final class SiteLink {
         TextView big = box.group(Ui.text(a, s.str("user_code"), 34, R.color.pn_text, 800));
         big.setGravity(Gravity.CENTER);
         big.setTextIsSelectable(true);
-        TextView state = box.note("Waiting for the code to be approved…");
+        TextView state = box.note(a.getString(R.string.site_link_waiting));
         boolean[] stop = {false};
-        AlertDialog d = Ui.sheet(a, "Link to peanuts-native.dev", box)
-                .setPositiveButton("Open in browser", null)
-                .setNegativeButton("Cancel", (x, w) -> stop[0] = true).setCancelable(false).show();
+        AlertDialog d = Ui.sheet(a, a.getString(R.string.site_link_to), box)
+                .setPositiveButton(a.getString(R.string.site_link_open_browser), null)
+                .setNegativeButton(a.getString(R.string.common_cancel), (x, w) -> stop[0] = true).setCancelable(false).show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(s.str("verification_uri_complete")))); }
             catch (android.content.ActivityNotFoundException e) { state.setText("No browser could open it: go to " + s.str("verification_uri") + " and enter the code."); }
@@ -385,7 +384,7 @@ final class SiteLink {
             forget(a, uid);   // the key of a code that was not approved goes
             if (stop[0]) return;
             String msg = err;
-            UI.post(() -> { state.setText(msg); d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false); d.getButton(AlertDialog.BUTTON_NEGATIVE).setText("Close"); });
+            UI.post(() -> { state.setText(msg); d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false); d.getButton(AlertDialog.BUTTON_NEGATIVE).setText(a.getString(R.string.game_sheet_close)); });
         }, "site-link-poll").start();
     }
 

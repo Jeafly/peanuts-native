@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import dev.peanuts.app.R;
 
 /**
  * Pop-ups: short messages over the game, and in the launcher in Peanuts' own look ({@link PopupPills}: pills that join into one shape, always at the
@@ -140,12 +141,12 @@ public final class Popups {
 
     /** The rows of Settings › App › Pop-ups, added to the card Settings builds its rows in (SettingsSections puts them in their group) */
     public static void rows(Activity a, LinearLayout card) {
-        toggle(a, card, "Pop-ups", "popups_on", "Short messages over the game and in the app, like when the second screen hides or comes back.");
-        choice(a, card, "Place in games", "popups_place", PLACES, 0);
-        choice(a, card, "Pop-up time", "popups_time", TIMES, 1);
-        choice(a, card, "Pop-up size", "popups_size", SIZES, 1);
-        choice(a, card, "Pop-ups at once", "popups_at_once", AT_ONCE, 0);
-        toggle(a, card, "Pop-up sound", "popups_sound", "The menus' soft open sound when a pop-up comes, while Sounds is on.");
+        toggle(a, card, a.getString(R.string.settings_group_popups), "popups_on", a.getString(R.string.popups_desc));
+        choice(a, card, a.getString(R.string.settings_place_in_games), "popups_place", PLACES, 0);
+        choice(a, card, a.getString(R.string.settings_popup_time), "popups_time", TIMES, 1);
+        choice(a, card, a.getString(R.string.settings_popup_size), "popups_size", SIZES, 1);
+        choice(a, card, a.getString(R.string.settings_popups_at_once), "popups_at_once", AT_ONCE, 0);
+        toggle(a, card, a.getString(R.string.settings_popup_sound), "popups_sound", a.getString(R.string.popups_sound_desc));
     }
 
     private static void toggle(Activity a, LinearLayout card, String title, String key, String line) {
@@ -164,7 +165,7 @@ public final class Popups {
                     d.dismiss();
                     sample(a);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(a.getString(R.string.common_cancel), null)
                 .show()));
         card.addView(r.view);
     }
@@ -419,7 +420,7 @@ public final class Popups {
                 layer.addView(m, lp);
                 layer.bringToFront();
                 m.animate().translationY(0).setDuration(PopupQueue.MOVE_MS).setInterpolator(OUT);
-                m.post(() -> m.setContentDescription("Weak connection"));
+                m.post(() -> m.setContentDescription(a.getString(R.string.popups_weak_connection)));
             } else {
                 Mark m = mark;
                 mark = null;

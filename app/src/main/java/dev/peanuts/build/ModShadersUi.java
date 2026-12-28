@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import dev.peanuts.app.R;
 import dev.peanuts.mods.ModShaders;
 import dev.peanuts.mods.ModStore;
 import dev.peanuts.ui.PUi;
@@ -71,7 +72,7 @@ public final class ModShadersUi {
         bar.setIndeterminate(true);
         bar.setMax(1000);
         box.group(bar);
-        AlertDialog wait = PUi.sheet(a, "Translating mod shaders", box).setCancelable(false)
+        AlertDialog wait = PUi.sheet(a, a.getString(R.string.mod_shaders_ui_translating), box).setCancelable(false)
                 .setNegativeButton(play ? "Play without them" : "Not now", (d, w) -> {
                     try { if (service[0] != null) service[0].send(Message.obtain(null, 8)); } catch (RemoteException e) { /* the packer is gone: its answer ends the wait */ }   // PackService.MSG_MOD_SHADERS_STOP
                 }).create();

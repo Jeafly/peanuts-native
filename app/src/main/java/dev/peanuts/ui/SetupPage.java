@@ -425,7 +425,7 @@ final class SetupPage {
         PUi.add(page, row, 14, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (s == Step.DONE && wide) page.addView(new View(a), 0, new LinearLayout.LayoutParams(1, 0, 1));   // the end's words in the middle, as the welcome's
         if (s == Step.WELCOME) {
-            TextView foot = PUi.text(a, "Keys, firmware and folders stay on this device.", 12, R.color.pn_text_2, 400);
+            TextView foot = PUi.text(a, a.getString(R.string.setup_page_keys_stay), 12, R.color.pn_text_2, 400);
             if (!wide) foot.setGravity(Gravity.CENTER);
             PUi.add(page, foot, 12, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             if (wide) page.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
@@ -473,7 +473,7 @@ final class SetupPage {
             buttons.add(primary = next(a, Step.ACCESS));
             return;
         }
-        body.addView(PUi.text(a, "Android opens its page for this app: turn the switch on, then come back here.", 13, R.color.pn_text_2, 400));
+        body.addView(PUi.text(a, a.getString(R.string.setup_page_android_access), 13, R.color.pn_text_2, 400));
         buttons.add(primary = main(a, "Allow access", "lock", v -> LibrarySettings.openAccessSettings(a)));
     }
 
@@ -598,7 +598,7 @@ final class SetupPage {
         LinearLayout card = PUi.listCard(a);
         TextView say = PUi.small(a, "");
         Runnable words = () -> say.setText(lookForKits ? "Every kit is signed, and the app checks it before it uses it." : "Nothing is downloaded. You can turn it on later in Settings, under App.");
-        PUi.Setting look = new PUi.Setting(a, "", "Look for new kits", null).value("Once a day on Wi-Fi, from peanuts-kits on GitHub")
+        PUi.Setting look = new PUi.Setting(a, "", "Look for new kits", null).value(a.getString(R.string.setup_page_once_a_day))
                 .toggle(a, lookForKits, (b, on) -> { Feel.toggled(b, on); lookForKits = on; words.run(); });
         look.view.setOnClickListener(v -> look.toggle.toggle());
         look.view.setTag("kits");
@@ -644,7 +644,7 @@ final class SetupPage {
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
         mid.addView(new CrackingPeanut(a), new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
-        TextView t = PUi.text(a, "Setting up Peanuts Native", 20, R.color.pn_text, 700);
+        TextView t = PUi.text(a, a.getString(R.string.setup_page_setting_up), 20, R.color.pn_text, 700);
         t.setPadding(0, PUi.dp(a, 12), 0, 0);
         mid.addView(t, PUi.wrap());
         cover.addView(mid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -864,7 +864,7 @@ final class SetupPage {
     }
 
     private static View next(Activity a, Step s) {
-        Button b = PUi.button(a, "Continue", PUi.Kind.PRIMARY, Haptics.on(Haptics.Word.TICK, v -> {
+        Button b = PUi.button(a, a.getString(R.string.library_continue), PUi.Kind.PRIMARY, Haptics.on(Haptics.Word.TICK, v -> {
             if (!SetupSteps.canGoOn(s, state(a))) { Haptics.play(v, Haptics.Word.REJECT); return; }
             go(a, SetupSteps.next(s));
         }));

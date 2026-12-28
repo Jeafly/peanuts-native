@@ -132,9 +132,9 @@ final class DriverFetch {
     static void dialog(Activity a, int request) {
         String[] labels = new String[REPOS.length];
         for (int k = 0; k < REPOS.length; k++) labels[k] = REPOS[k][1] + "\n  github.com/" + REPOS[k][0];
-        new dev.peanuts.ui.Sheet(a).setTitle("Download a driver (GitHub releases)")
+        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.driver_fetch_download_title))
                 .setItems(labels, (d, w) -> releases(a, REPOS[w][0], request))
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     private static void releases(Activity a, String repo, int request) {
@@ -152,7 +152,7 @@ final class DriverFetch {
                 for (int k = 0; k < got.size(); k++) labels[k] = got.get(k).label();
                 new dev.peanuts.ui.Sheet(a).setTitle(repo)
                         .setItems(labels, (d, w) -> download(a, got.get(w), request))
-                        .setNegativeButton("Back", (d, w) -> dialog(a, request)).show();
+                        .setNegativeButton(a.getString(R.string.common_back), (d, w) -> dialog(a, request)).show();
             });
         }, "driver-list").start();
     }

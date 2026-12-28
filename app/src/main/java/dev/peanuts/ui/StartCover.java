@@ -207,7 +207,7 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
             tp.topMargin = PUi.dp(act, 18);
             col.addView(title, tp);
         } else title = null;
-        setContentDescription((name != null ? name + ": " : "") + "starting");
+        setContentDescription((name != null ? name + ": " : "") + act.getString(R.string.start_cover_starting));
         if (home) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);   // Home's layer is only the picture; the game's start screen says it
         addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
         if (!marks) { peanut.setAlpha(0f); if (title != null) title.setAlpha(0f); }
@@ -344,14 +344,14 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         if (card != null) return;
         card = PUi.card(a);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView t = PUi.text(a, afterFirstFrame ? "The game stopped" : "The game stopped while starting", 18, R.color.pn_text, 700);
+        TextView t = PUi.text(a, a.getString(afterFirstFrame ? R.string.start_cover_game_stopped : R.string.start_cover_game_stopped_starting), 18, R.color.pn_text, 700);
         t.setGravity(Gravity.CENTER);
         card.addView(t, PUi.wrap());
-        TextView l = PUi.small(a, "Share log sends what happened, so it can be looked into.");
+        TextView l = PUi.small(a, a.getString(R.string.start_cover_share_log_note));
         l.setGravity(Gravity.CENTER);
         PUi.add(card, l, 6, PUi.wrap());
-        View share = PUi.button(a, "Share log", PUi.Kind.PRIMARY, Feel.button(v -> share(a)));
-        View shut = PUi.button(a, "Close", PUi.Kind.TONAL, Feel.button(v -> { if (close != null) close.run(); }));
+        View share = PUi.button(a, a.getString(R.string.home_share_log), PUi.Kind.PRIMARY, Feel.button(v -> share(a)));
+        View shut = PUi.button(a, a.getString(R.string.game_sheet_close), PUi.Kind.TONAL, Feel.button(v -> { if (close != null) close.run(); }));
         focusLook(share);
         focusLook(shut);
         LinearLayout row = PUi.pair(a, share, shut);
@@ -383,13 +383,13 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
     /** This run's log (the game's newest, which is this run's while it runs) and the digest beside it when there is one, as Settings › Share log sends it */
     private static void share(Activity a) {
         File log = BuildLogUi.newestRunLog(a, a.getIntent().getStringExtra("title_id"));
-        if (log == null) { android.widget.Toast.makeText(a, "No log of this game yet.", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (log == null) { android.widget.Toast.makeText(a, a.getString(R.string.common_no_game_log), android.widget.Toast.LENGTH_SHORT).show(); return; }
         Uri uri = Uri.parse("content://" + a.getPackageName() + ".logs/" + Uri.encode(log.getName()));   // LogProvider's
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "nxnative log " + log.getName());
         send.setClipData(ClipData.newRawUri(log.getName(), uri));
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try { a.startActivity(Intent.createChooser(send, "Share " + log.getName())); }
-        catch (RuntimeException e) { android.widget.Toast.makeText(a, "The log could not be shared from here. Settings › Help › Share log sends it.", android.widget.Toast.LENGTH_LONG).show(); }
+        try { a.startActivity(Intent.createChooser(send, a.getString(R.string.common_share, log.getName()))); }
+        catch (RuntimeException e) { android.widget.Toast.makeText(a, a.getString(R.string.build_log_share_failed), android.widget.Toast.LENGTH_LONG).show(); }
     }
 
     private static Bitmap cover(Context c, String titleId) {

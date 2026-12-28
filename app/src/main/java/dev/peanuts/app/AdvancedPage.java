@@ -36,13 +36,13 @@ final class AdvancedPage {
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         Runnable[] fill = new Runnable[1];
-        TextView reset = pill(a, "Reset all", v -> Ui.confirmDanger(a, "Reset all", titleId == null ? "Every row you set under Advanced goes back to Auto, for every game." : "Every row you set for " + name + " goes back to Auto.",
-                "Reset all", () -> { AdvancedSettings.resetAll(a, titleId); fill[0].run(); }));
-        content.addView(Ui.header(a, Ui.back(a, v -> back.run()), "Advanced", name, reset));
+        TextView reset = pill(a, a.getString(R.string.advanced_page_reset_all), v -> Ui.confirmDanger(a, a.getString(R.string.advanced_page_reset_all), titleId == null ? "Every row you set under Advanced goes back to Auto, for every game." : "Every row you set for " + name + " goes back to Auto.",
+                a.getString(R.string.advanced_page_reset_all), () -> { AdvancedSettings.resetAll(a, titleId); fill[0].run(); }));
+        content.addView(Ui.header(a, Ui.back(a, v -> back.run()), a.getString(R.string.home_advanced), name, reset));
         Ui.add(content, Ui.small(a, titleId == null ? "Every switch starts at Auto: nothing is written and the app decides. A change applies at the next start; a line in env.txt or Extra environment wins."
                 : "For " + name + " only; these win over Settings > Advanced. Auto writes nothing. A change applies at the next start."), 6);
         EditText q = new EditText(a);
-        q.setHint("Search a name, a symptom or DM_...");
+        q.setHint(a.getString(R.string.advanced_page_search_hint));
         q.setTextSize(15);
         q.setSingleLine(true);
         q.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -50,8 +50,8 @@ final class AdvancedPage {
         LinearLayout sw = new LinearLayout(a);
         sw.setOrientation(LinearLayout.HORIZONTAL);
         Switch exp = new Switch(a), dv = new Switch(a);
-        exp.setText("Experimental  ");
-        dv.setText("Developer  ");
+        exp.setText(a.getString(R.string.game_settings_experimental) + "  ");
+        dv.setText(a.getString(R.string.settings_section_developer) + "  ");
         exp.setChecked(experimental);
         dv.setChecked(dev);
         sw.addView(exp, Ui.wrap());
@@ -120,17 +120,17 @@ final class AdvancedPage {
     }
 
     /** The chips of a row: label and value ("" for Auto), or null when the row is not a chip row */
-    private static List<String[]> chipsOf(AdvancedTable.Row r) {
+    private static List<String[]> chipsOf(Context a, AdvancedTable.Row r) {
         if (r.owned() || r.developer()) return null;
         List<String[]> out = new ArrayList<>();
-        out.add(new String[] {"Auto", ""});
+        out.add(new String[] {a.getString(R.string.settings_help_default_auto), ""});
         if (r.type.equals("number")) { for (String v : r.presets()) out.add(new String[] {r.unit().isEmpty() ? v : v + " " + r.unit(), v}); }
         else out.addAll(r.options());
         return out.size() > 1 && out.size() <= 6 ? out : null;
     }
 
     private static View row(MainActivity a, AdvancedTable.Row r, String titleId) {
-        List<String[]> chips = chipsOf(r);
+        List<String[]> chips = chipsOf(a, r);
         if (chips == null) return tapRow(a, r, titleId);
         String glob = titleId == null ? null : AdvancedSettings.own(a, r.name, null);
         LinearLayout box = new LinearLayout(a);
@@ -143,10 +143,10 @@ final class AdvancedPage {
         if (r.experimental()) {
             LinearLayout.LayoutParams bp = Ui.wrap();
             bp.setMarginStart(Ui.dp(a, 8));
-            t.addView(Ui.tag(a, "Experimental", true), bp);
+            t.addView(Ui.tag(a, a.getString(R.string.game_settings_experimental), true), bp);
         }
         box.addView(t, Ui.fill());
-        if (!r.tryIf.isEmpty()) box.addView(Ui.small(a, "Try this if " + r.tryIf + "."), Ui.fill());
+        if (!r.tryIf.isEmpty()) box.addView(Ui.small(a, a.getString(R.string.settings_try_this_if, r.tryIf)), Ui.fill());
         box.addView(Ui.small(a, "Auto: " + r.deflt + (glob != null ? ". Settings: " + r.optionLabel(glob) + "." : ".")), Ui.fill());
         if (r.experimental() && !r.warn.isEmpty()) {
             TextView w = Ui.small(a, r.warn);
@@ -218,19 +218,19 @@ final class AdvancedPage {
     private static View tapRow(MainActivity a, AdvancedTable.Row r, String titleId) {
         String own = AdvancedSettings.own(a, r.name, titleId), glob = titleId == null ? null : AdvancedSettings.own(a, r.name, null);
         Ui.Setting s = new Ui.Setting(a, r.developer() ? "🛠" : "⚙", r.developer() ? r.name : r.title(), null);
-        String shown = own != null ? r.optionLabel(own) : glob != null ? r.optionLabel(glob) + " (from Settings)" : "Auto" + (r.deflt.isEmpty() ? "" : ": " + r.deflt);
+        String shown = own != null ? r.optionLabel(own) : glob != null ? r.optionLabel(glob) + " (from Settings)" : r.deflt.isEmpty() ? a.getString(R.string.settings_help_default_auto) : a.getString(R.string.settings_fact_pair, a.getString(R.string.settings_help_default_auto), r.deflt);
         if (r.owned()) {
             s.value("Set in " + r.owner + ".");
-            s.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(r.title()).setMessage("This one has its own control: " + r.owner + ".").setPositiveButton("OK", null).show());
+            s.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(r.title()).setMessage("This one has its own control: " + r.owner + ".").setPositiveButton(a.getString(R.string.common_ok), null).show());
         } else {
             s.value(shown).chevron(a);
             s.view.setOnClickListener(v -> edit(a, r, titleId, s));
         }
-        s.note(r.developer() ? AdvancedSettings.meaning(a, r.name) : r.tryIf.isEmpty() || r.owned() ? null : "Try this if " + r.tryIf + ".");
+        s.note(r.developer() ? AdvancedSettings.meaning(a, r.name) : r.tryIf.isEmpty() || r.owned() ? null : a.getString(R.string.settings_try_this_if, r.tryIf));
         s.note.setMaxLines(8);
         s.value.setMaxLines(6);
-        if (r.experimental()) s.badge("Experimental");
-        if (own != null) s.tag(a, "Changed", false);
+        if (r.experimental()) s.badge(a.getString(R.string.game_settings_experimental));
+        if (own != null) s.tag(a, a.getString(R.string.kit_heading_changed), false);
         return s.view;
     }
 
@@ -248,16 +248,16 @@ final class AdvancedPage {
         box.group(t);
         Runnable after = () -> {
             String own = AdvancedSettings.own(a, r.name, titleId);
-            s.value(own != null ? r.optionLabel(own) : "Auto" + (r.deflt.isEmpty() ? "" : ": " + r.deflt));
-            s.tag(a, own != null ? "Changed" : null, false);
+            s.value(own != null ? r.optionLabel(own) : r.deflt.isEmpty() ? a.getString(R.string.settings_help_default_auto) : a.getString(R.string.settings_fact_pair, a.getString(R.string.settings_help_default_auto), r.deflt));
+            s.tag(a, own != null ? a.getString(R.string.kit_heading_changed) : null, false);
         };
-        Ui.sheet(a, r.developer() ? r.name : r.title(), box).setPositiveButton("Save", (x, w) -> {
+        Ui.sheet(a, r.developer() ? r.name : r.title(), box).setPositiveButton(a.getString(R.string.settings_mods_save), (x, w) -> {
             String v = t.getText().toString().trim();
             if (v.isEmpty()) AdvancedSettings.set(a, r.name, titleId, null);
             else if (r.accepts(v)) AdvancedSettings.set(a, r.name, titleId, v);
             else android.widget.Toast.makeText(a, "Not a value this row takes", android.widget.Toast.LENGTH_SHORT).show();
             after.run();
-        }).setNeutralButton("Auto", (x, w) -> { AdvancedSettings.set(a, r.name, titleId, null); after.run(); }).setNegativeButton("Cancel", null).show();
+        }).setNeutralButton(a.getString(R.string.settings_help_default_auto), (x, w) -> { AdvancedSettings.set(a, r.name, titleId, null); after.run(); }).setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     private static String trim(double d) { return d == Math.rint(d) ? Long.toString((long) d) : Double.toString(d); }

@@ -131,7 +131,7 @@ public final class ModCatalogUi {
         fact(a, facts, "download", "Comes from", "Its download page on " + host(src.link()) + ", in your browser. Add the zip with Add mod.", null);
         if (e.kit != null) fact(a, facts, "kit", "Mod kit", "Converts it for your version of " + g.name + " when you add it", null);
 
-        PUi.add(content, PUi.heading(a, "Tested in Peanuts Native"), 20);
+        PUi.add(content, PUi.heading(a, a.getString(R.string.mod_catalog_ui_tested)), 20);
         List<ModCatalog.Status> tests = new java.util.ArrayList<>(e.status);
         tests.sort((x, y) -> dev.peanuts.build.KitNotes.compare(y.mod, x.mod));
         LinearLayout box = PUi.add(content, PUi.card(a), 8);
@@ -150,7 +150,7 @@ public final class ModCatalogUi {
     /** Get; none when the game has the mod, which its Installed chip says */
     private static Button action(Activity a, Game g, ModCatalog.Entry e) {
         if (installed(g.modsDir, e)) return null;
-        return PUi.button(a, "Get", PUi.Kind.PRIMARY, Feel.button(v -> get(a, g, e)));
+        return PUi.button(a, a.getString(R.string.kit_get), PUi.Kind.PRIMARY, Feel.button(v -> get(a, g, e)));
     }
 
     /** How the mod plays on this game version (its newest test when none is for it), and Installed */
@@ -167,7 +167,7 @@ public final class ModCatalogUi {
         if (installed(g.modsDir, e)) {
             LinearLayout.LayoutParams lp = PUi.wrap();
             lp.leftMargin = PUi.dp(a, 6);
-            r.addView(PUi.chip(a, "Installed"), lp);
+            r.addView(PUi.chip(a, a.getString(R.string.mod_catalog_ui_installed)), lp);
         }
         return r;
     }
@@ -231,7 +231,7 @@ public final class ModCatalogUi {
         LinearLayout box = column(a);
         PUi.add(box, PUi.body(a, e.name + " comes from its makers' site, " + host(src.link()) + ". Download it there, then open the download with Add mod, or share it with Peanuts Native."), 0);
         if (e.kit != null) PUi.add(box, PUi.small(a, "It was made for another version of " + g.name + ". Its mod kit converts it for yours when you add it."), 6);
-        PUi.sheet(a, "Get " + e.name, box).setPositiveButton("Open the download page", (x, w) -> open(a, src.link())).setNegativeButton("Cancel", null).show();
+        PUi.sheet(a, a.getString(R.string.kit_get_version, e.name), box).setPositiveButton(a.getString(R.string.mod_catalog_ui_open_download), (x, w) -> open(a, src.link())).setNegativeButton(a.getString(R.string.common_cancel), null).show();
     }
 
     /**
@@ -251,7 +251,7 @@ public final class ModCatalogUi {
 
     private static void open(Activity a, String link) {
         try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link))); }
-        catch (RuntimeException x) { new Sheet(a).setTitle("No browser").setMessage("No app here opens web pages. Open " + link + " on another device.").setPositiveButton("OK", null).show(); }
+        catch (RuntimeException x) { new Sheet(a).setTitle(a.getString(R.string.mod_catalog_ui_no_browser)).setMessage(a.getString(R.string.mod_catalog_ui_no_browser_message, String.valueOf(link))).setPositiveButton(a.getString(R.string.common_ok), null).show(); }
     }
 
     private static TextView note(Activity a, CharSequence s) {

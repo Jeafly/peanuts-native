@@ -377,7 +377,7 @@ final class KitFile {
             try { info = CompanionFile.read(f, fileName); }
             catch (CompanionFile.Refused e) {
                 boolean damaged = CompanionFile.Refused.DAMAGED.equals(e.code);
-                ui(() -> { if (damaged) pickAnother(a.getString(R.string.kit_file_damaged), e.getMessage()); else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(fileName, e.getMessage()); else no(a.getString(R.string.kit_file_companion_cannot_use), fileName, e.getMessage()); });
+                ui(() -> { if (damaged) pickAnother(a.getString(R.string.kit_file_damaged), refusedText(e)); else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(fileName, refusedText(e)); else no(a.getString(R.string.kit_file_companion_cannot_use), fileName, refusedText(e)); });
                 return;
             }
             String id = info.titleId.toUpperCase(Locale.ROOT);
@@ -400,6 +400,28 @@ final class KitFile {
                 else ask("warning", a.getString(R.string.kit_file_companion_not_checked), sub).say(a.getString(R.string.kit_file_companion_not_catalog_trust)).trust()
                         .show(a.getString(R.string.kit_file_install), () -> install(f, name, info.version, newest, false, null), null, null, a.getString(R.string.common_cancel), null);
             });
+        }
+
+
+        /** CompanionFile.Refused's canonical English, shown localized by its code; the detail it carries (title ID, versions, runtime) is parsed out, not translated by replacement */
+        private String refusedText(CompanionFile.Refused e) {
+            String m = e.getMessage() == null ? "" : e.getMessage();
+            java.util.regex.Matcher mt;
+            if (CompanionFile.Refused.WRONG_TITLE.equals(e.code)
+                    && (mt = java.util.regex.Pattern.compile("title ID ([0-9A-Fa-f]+)\\), not (.+)\\.$").matcher(m)).find())
+                return a.getString(R.string.kit_file_companion_wrong_title, mt.group(1), mt.group(2));
+            if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)
+                    && (mt = java.util.regex.Pattern.compile("companion runtime ([0-9]+), this app has ([0-9]+)").matcher(m)).find())
+                return a.getString(R.string.kit_file_companion_needs_newer, mt.group(1), mt.group(2));
+            if (CompanionFile.Refused.OLDER.equals(e.code)
+                    && (mt = java.util.regex.Pattern.compile("^Version (.+) is older than the installed version (.+)\\.$").matcher(m)).find())
+                return a.getString(R.string.kit_file_companion_older_version, mt.group(1), mt.group(2));
+            if (CompanionFile.Refused.DAMAGED.equals(e.code)
+                    && (mt = java.util.regex.Pattern.compile("\\((.*)\\)\\. Download it again\\.$").matcher(m)).find())
+                return a.getString(R.string.kit_file_companion_damaged_detail, mt.group(1));
+            if (CompanionFile.Refused.NOT_COMPANION.equals(e.code))
+                return a.getString(m.contains("names no game") ? R.string.kit_file_companion_no_game : R.string.kit_file_companion_not_companion);
+            return a.getString(R.string.kit_file_companion_not_companion);
         }
 
         private void newerApp(String sub, String say) {
@@ -436,10 +458,10 @@ final class KitFile {
                     ui(() -> {
                         if (CompanionFile.Refused.OLDER.equals(e.code)) {
                             closeSteps();
-                            ask("companion", a.getString(R.string.kit_file_companion_older), name).say(e.getMessage()).note(a.getString(R.string.kit_file_current_stays_versions))
+                            ask("companion", a.getString(R.string.kit_file_companion_older), name).say(refusedText(e)).note(a.getString(R.string.kit_file_current_stays_versions))
                                     .show(a.getString(R.string.kit_install_version, version), () -> install(f, name, version, newest, true, known), null, null, a.getString(R.string.common_cancel), null);
-                        } else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(a.getString(R.string.kit_file_companion_version_line, name, version), e.getMessage());
-                        else no(a.getString(R.string.kit_file_companion_cannot_use), a.getString(R.string.kit_file_companion_version_line, name, version), e.getMessage());
+                        } else if (CompanionFile.Refused.NEEDS_NEWER_APP.equals(e.code)) newerApp(a.getString(R.string.kit_file_companion_version_line, name, version), refusedText(e));
+                        else no(a.getString(R.string.kit_file_companion_cannot_use), a.getString(R.string.kit_file_companion_version_line, name, version), refusedText(e));
                     });
                     return;
                 }

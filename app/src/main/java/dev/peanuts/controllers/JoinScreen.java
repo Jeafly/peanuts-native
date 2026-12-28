@@ -22,6 +22,7 @@ import java.util.List;
 
 import dev.peanuts.PeanutsPrefs;
 import dev.peanuts.ingame.Look;
+import dev.peanuts.app.R;
 
 /**
  * The Players window: what a game's controller applet shows (JoinState). A card per player the game asks for, in the in-game menus' look: a joined
@@ -98,8 +99,8 @@ public final class JoinScreen extends FrameLayout {
         foot.setGravity(Gravity.CENTER_VERTICAL);
         how = text(c, "", 12, Look.QUIET, false);
         foot.addView(how, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        foot.addView(pill(c, "B", "Cancel", false, v -> actions.cancel()));
-        cont = pill(c, "A", "Continue", true, v -> actions.ok());
+        foot.addView(pill(c, "B", c.getString(R.string.common_cancel), false, v -> actions.cancel()));
+        cont = pill(c, "A", c.getString(R.string.library_continue), true, v -> actions.ok());
         cont.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);   // TalkBack hears when enough have joined
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.leftMargin = Look.dp(c, 10);
@@ -113,7 +114,7 @@ public final class JoinScreen extends FrameLayout {
         if (againRow.getChildCount() > 1) againRow.removeViewAt(1);
         againRow.addView(pill(c, null, "Switch to Docked", true, v -> {
             docked.run();
-            againText.setText("Docked now.");
+            againText.setText(c.getString(R.string.join_screen_docked_now));
             againRow.removeView(v);
         }));
         againRow.setVisibility(VISIBLE);

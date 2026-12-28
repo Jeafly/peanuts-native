@@ -1,5 +1,7 @@
 package dev.peanuts.build;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ComponentName;
@@ -84,7 +86,7 @@ public final class ShaderUpgradeUi {
         bar.setIndeterminate(true);
         bar.setMax(1000);
         box.group(bar);
-        AlertDialog wait = PUi.sheet(a, "Updating shaders", box).setCancelable(false).create();
+        AlertDialog wait = PUi.sheet(a, a.getString(R.string.shader_upgrade_ui_updating), box).setCancelable(false).create();
 
         Runnable[] resume = {then};
         ServiceConnection[] conn = new ServiceConnection[1];
