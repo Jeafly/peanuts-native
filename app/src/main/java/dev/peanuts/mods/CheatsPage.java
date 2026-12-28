@@ -82,8 +82,8 @@ public final class CheatsPage {
         dev.peanuts.settings.SectionUi ui = new dev.peanuts.settings.SectionUi(a);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = PUi.dp(a, 12);
-        box.addView(ui.section("Mods & Cheats"), lp);
-        View row = ui.setting("", "Mods & Cheats", summary(a, g), Feel.row(v -> { gameScroll = scrollY(a); open(a, g, CHEATS, again); }));
+        box.addView(ui.section(a.getString(R.string.game_area_mods_label)), lp);
+        View row = ui.setting("", a.getString(R.string.game_area_mods_label), summary(a, g), Feel.row(v -> { gameScroll = scrollY(a); open(a, g, CHEATS, again); }));
         if (row instanceof LinearLayout && ((LinearLayout) row).getChildAt(0) instanceof TextView) Icons.tile((TextView) ((LinearLayout) row).getChildAt(0), "mods");
         box.addView(row);
         return box;
@@ -271,9 +271,9 @@ public final class CheatsPage {
         }
 
         /** A version's words: its name, else its build ("build 0123ABCD") */
-        String versionOf(String bid) {
+        String versionOf(Context c, String bid) {
             String v = CheatsBridge.version(g.titleId, bid);
-            return v != null ? v : "build " + shortBuild(bid);
+            return v != null ? v : c.getString(R.string.settings_fact_pair, c.getString(R.string.library_build), shortBuild(bid));
         }
 
         CheatSources.Block block(String id) { for (CheatSources.Block b : blocks()) if (b.id.equals(id)) return b; return null; }
@@ -283,24 +283,46 @@ public final class CheatsPage {
 
         int onCount() { int n = 0; if (merged != null) for (String k : merged.keys()) if (on.contains(k)) n++; return n; }
 
-        String versionWords() { return version != null ? version : "your version"; }
+        String versionWords(Context c) { return version != null ? version : c.getString(R.string.mods_your_version); }
     }
 
     static String shortBuild(String b) { return b == null ? "" : b.substring(0, Math.min(8, b.length())); }
 
-    static String count(int n, String one) { return n + " " + one + (n == 1 ? "" : "s"); }
+    static String count(Context c, int n, String one) {
+        int id;
+        switch (one) {
+            case "mod": id = n == 1 ? R.string.mods_count_mod_one : R.string.mods_count_mod_many; break;
+            case "file": id = n == 1 ? R.string.mods_count_file_one : R.string.mods_count_file_many; break;
+            case "group": id = n == 1 ? R.string.mods_count_group_one : R.string.mods_count_group_many; break;
+            default: id = n == 1 ? R.string.mods_count_cheat_one : R.string.mods_count_cheat_many; break;
+        }
+        return c.getString(id, n);
+    }
+
+    static String kindText(Context c, CheatFile.Cheat cheat) {
+        switch (cheat.kind) {
+            case CODE: return c.getString(R.string.local_code_short);
+            case DATA: return c.getString(R.string.cheats_kind_data);
+            case VALUE: return c.getString(R.string.cheats_kind_value);
+            default: return c.getString(R.string.cheats_kind_not_supported);
+        }
+    }
+
+    static String holdText(Context c, CheatFile.Cheat cheat) {
+        return cheat.hold.isEmpty() ? null : c.getString(R.string.cheats_hold, String.join(" / ", cheat.hold));
+    }
 
     private static CharSequence summary(Activity a, Game g) {
         try {
             Model m = new Model(a, g);
             int mods = modsCount(a, g);
-            if (m.build == null) return "Build the game first: cheats are made for one build of it";
+            if (m.build == null) return a.getString(R.string.cheats_summary_build_first);
             int n = m.cheats(), on = m.onCount();
-            if (n == 0 && mods == 0) return "Add cheats or mods from this device";
-            return PUi.joined(n == 0 ? null : on > 0 ? on + " of " + count(n, "cheat") + " on" : count(n, "cheat"), mods == 0 ? null : count(mods, "mod"));
+            if (n == 0 && mods == 0) return a.getString(R.string.cheats_summary_add);
+            return PUi.joined(n == 0 ? null : on > 0 ? a.getString(R.string.cheats_summary_on, on, n) : count(a, n, "cheat"), mods == 0 ? null : count(a, mods, "mod"));
         } catch (RuntimeException e) {
             android.util.Log.w("peanuts", "cheats: the row: " + e);
-            return "Cheats and mods from this device";
+            return a.getString(R.string.cheats_summary_fallback);
         }
     }
 
@@ -325,13 +347,13 @@ public final class CheatsPage {
         Model m = new Model(a, g);
         boolean wide = a.getResources().getConfiguration().screenWidthDp >= 600;
         int mods = modsCount(a, g);
-        PUi.Segmented seg = new PUi.Segmented(a, new String[] {"Cheats " + m.cheats(), "Mods " + mods}, tab.equals(CHEATS) ? 0 : 1, k -> {
+        PUi.Segmented seg = new PUi.Segmented(a, new String[] {a.getString(R.string.settings_fact_pair, a.getString(R.string.cheats_title), m.cheats()), a.getString(R.string.settings_fact_pair, a.getString(R.string.ingame_tab_mods), mods)}, tab.equals(CHEATS) ? 0 : 1, k -> {
             tab = k == 0 ? CHEATS : MODS;
             toTop = true;
             Feel.picked(content);
             rebuild();
         });
-        android.widget.Button add = PUi.button(a, "Add", PUi.Kind.PRIMARY, Feel.button(v -> CheatImportUi.add(a, g.titleId)));
+        android.widget.Button add = PUi.button(a, a.getString(R.string.mods_add), PUi.Kind.PRIMARY, Feel.button(v -> CheatImportUi.add(a, g.titleId)));
         android.graphics.drawable.Drawable plus = Icons.get(a, "add", Icons.Ink.ON_BANANA);
         if (plus != null) { plus.setBounds(0, 0, PUi.dp(a, 20), PUi.dp(a, 20)); add.setCompoundDrawables(plus, null, null, null); add.setCompoundDrawablePadding(PUi.dp(a, 6)); add.setPadding(PUi.dp(a, 12), 0, PUi.dp(a, 16), 0); }
 
@@ -341,7 +363,7 @@ public final class CheatsPage {
         LinearLayout titles = new LinearLayout(a);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 8), 0);
-        TextView t = PUi.text(a, "Mods & Cheats", 22, R.color.pn_text, 800);
+        TextView t = PUi.text(a, a.getString(R.string.game_area_mods_label), 22, R.color.pn_text, 800);
         t.setAccessibilityHeading(true);
         titles.addView(t);
         TextView sub = PUi.text(a, PUi.joined(g.name, m.version), 13, R.color.pn_text_2, 400);
@@ -408,10 +430,10 @@ public final class CheatsPage {
         LinearLayout titles = new LinearLayout(a);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(own ? PUi.dp(a, 14) : 0, 0, PUi.dp(a, 8), 0);
-        TextView t = PUi.text(a, entry == null ? "Get mods" : entry, own ? 22 : 18, R.color.pn_text, 800);
+        TextView t = PUi.text(a, entry == null ? a.getString(R.string.settings_mods_get_mods) : entry, own ? 22 : 18, R.color.pn_text, 800);
         t.setAccessibilityHeading(true);
         titles.addView(t);
-        TextView sub = PUi.text(a, PUi.joined(entry == null ? null : "Get mods", g.name, version), 13, R.color.pn_text_2, 400);
+        TextView sub = PUi.text(a, PUi.joined(entry == null ? null : a.getString(R.string.settings_mods_get_mods), g.name, version), 13, R.color.pn_text_2, 400);
         sub.setSingleLine(true);
         sub.setEllipsize(TextUtils.TruncateAt.END);
         titles.addView(sub);
@@ -535,32 +557,32 @@ public final class CheatsPage {
     private static void cheats(Activity a, LinearLayout content, Model m) {
         Game g = m.g;
         LinearLayout first = PUi.add(content, PUi.listCard(a), 12);
-        PUi.Setting show = new PUi.Setting(a, "", "Show in the game", null).value("The Cheats and Mods tabs in the quick menu")
+        PUi.Setting show = new PUi.Setting(a, "", a.getString(R.string.cheats_show_in_game), null).value(a.getString(R.string.cheats_show_in_game_value))
                 .toggle(a, PeanutsPrefs.modsTab(a, g.titleId), (b, x) -> { Feel.toggled(b, x); PeanutsPrefs.modsTab(a, g.titleId, x); explainShow(a, x, b); });
         rowLook(show.view, "controller");
         show.view.setOnClickListener(v -> show.toggle.toggle());
         explainOnFocus(show.view, () -> explainShow(a, show.toggle.isChecked(), show.toggle));
         first.addView(show.view);
         if (m.build == null) {
-            PUi.add(content, note(a, "Cheats are made for one build of the game, and this game's build is not known yet. Prepare the game, then add its cheats."), 12);
+            PUi.add(content, note(a, a.getString(R.string.cheats_build_unknown_note)), 12);
             return;
         }
         List<CheatSources.Block> blocks = m.blocks();
         boolean any = false;
         // the app's cheats, then the player's sources by when they were added (those without a file of this build too), then the mods'
-        if (m.appHas) { CheatSources.Block b = m.block(CheatSources.APP); any |= source(a, content, m, b, null, b != null ? b.name : "Comes with the app"); }
+        if (m.appHas) { CheatSources.Block b = m.block(CheatSources.APP); any |= source(a, content, m, b, null, b != null ? a.getString(R.string.cheats_comes_with_app) : a.getString(R.string.cheats_comes_with_app)); }
         for (CheatSources.Source s : m.sources) any |= source(a, content, m, m.block(s.id), s, s.name);
         for (CheatSources.Block b : blocks) if (b.id.startsWith("mod:")) any |= source(a, content, m, b, null, b.name);
         prepare(a, m);
         if (!any) {
             LinearLayout card = PUi.add(content, PUi.listCard(a), 12);
-            PUi.Setting none = new PUi.Setting(a, "", "No cheats yet", Feel.row(v -> CheatImportUi.add(a, g.titleId)))
-                    .value("Add a zip, a text file or a folder with cheats for " + m.versionWords() + " (build " + shortBuild(m.build) + "). Peanuts never downloads any.");
+            PUi.Setting none = new PUi.Setting(a, "", a.getString(R.string.cheats_no_cheats_yet), Feel.row(v -> CheatImportUi.add(a, g.titleId)))
+                    .value(a.getString(R.string.cheats_no_cheats_yet_value, m.versionWords(a), shortBuild(m.build)));
             rowLook(none.view, "folder");
             explainOnFocus(none.view, () -> BottomScreen.explain(a, null));
             card.addView(none.view);
         }
-        PUi.add(content, note(a, "A cheat switches at once in a running game and is kept for the next start. Cheated values are stored when the game saves."), 14);
+        PUi.add(content, note(a, a.getString(R.string.cheats_switch_note)), 14);
     }
 
     /** One source: its card (name, what it has, its chips, credit, masters, Restore Code), then its cheats by group. false when it has nothing to show */
@@ -575,13 +597,13 @@ public final class CheatsPage {
         int n = p == null ? 0 : p.switchable();
 
         LinearLayout card = PUi.add(content, PUi.listCard(a), 16);
-        CharSequence line = p != null ? PUi.joined(count(n, "cheat") + " for " + m.versionWords(), shortBuild(m.build))
-                : pending ? PUi.joined("Cheats for " + m.versionWords(), shortBuild(m.build))
-                : PUi.joined("For another version", shortBuild(otherBuilds.iterator().next()));
+        CharSequence line = p != null ? PUi.joined(a.getString(R.string.cheats_count_for_version, count(a, n, "cheat"), m.versionWords(a)), shortBuild(m.build))
+                : pending ? PUi.joined(a.getString(R.string.cheats_for_version, m.versionWords(a)), shortBuild(m.build))
+                : PUi.joined(a.getString(R.string.cheats_for_another_version), shortBuild(otherBuilds.iterator().next()));
         PUi.Setting head = new PUi.Setting(a, "", name, Feel.row(v -> sourceSheet(a, m, b, s, name, otherBuilds))).value(line);
         rowLook(head.view, mod ? "mods" : "folder");
-        String from = s == null ? (app ? "Comes with the app" : "From a mod") : fromWords(s.from);
-        head.view.addView(chip(a, enabled ? from : "Off", false), chipLp(a));
+        String from = s == null ? (app ? a.getString(R.string.cheats_comes_with_app) : a.getString(R.string.cheats_from_mod)) : fromWords(a, s.from);
+        head.view.addView(chip(a, enabled ? from : a.getString(R.string.kit_page_off), false), chipLp(a));
         explainOnFocus(head.view, () -> explainSource(a, m, b, s, name, enabled, otherBuilds));
         card.addView(head.view);
         if (pending) {   // its check data being made ready for this version (prepare)
@@ -590,22 +612,21 @@ public final class CheatsPage {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(PUi.dp(a, 58), 0, PUi.dp(a, 12), PUi.dp(a, 6));
             card.addView(bar, lp);
-            card.addView(cardLine(a, "Made for " + m.versionOf(b.movedFrom) + ". Looking up each cheat's place in " + m.versionWords() + "."));
+            card.addView(cardLine(a, a.getString(R.string.cheats_made_for_looking, m.versionOf(a, b.movedFrom), m.versionWords(a))));
             return true;
         }
-        if (b != null && b.movedFrom != null) card.addView(cardLine(a, "Made for " + m.versionOf(b.movedFrom) + ". Each was looked up in " + m.versionWords()
-                + ": it runs at its new place only where the code there is the code it was made for."));
-        else if (s != null && CheatSources.toRecord(s, m.build) && looking(m)) card.addView(cardLine(a, "Getting ready for game updates."));
-        if (p != null && !p.credits.isEmpty()) card.addView(cardLine(a, "Credit: " + CheatFile.credit(p)));
-        if (p != null && p.unsupported() > 0) card.addView(cardLine(a, p.unsupported() + " more " + (p.unsupported() == 1 ? "is" : "are") + (b.movedFrom != null ? " off here: listed with the reason." : " not supported here: listed, and off.")));
+        if (b != null && b.movedFrom != null) card.addView(cardLine(a, a.getString(R.string.cheats_made_for_each_looked, m.versionOf(a, b.movedFrom), m.versionWords(a))));
+        else if (s != null && CheatSources.toRecord(s, m.build) && looking(m)) card.addView(cardLine(a, a.getString(R.string.cheats_getting_ready_updates)));
+        if (p != null && !p.credits.isEmpty()) card.addView(cardLine(a, a.getString(R.string.cheats_credit, CheatFile.credit(p))));
+        if (p != null && p.unsupported() > 0) card.addView(cardLine(a, a.getString(b.movedFrom != null ? R.string.cheats_unsupported_off_here : R.string.cheats_unsupported_not_supported, count(a, p.unsupported(), "cheat"))));
         if (p != null && !p.masters.isEmpty() && enabled) {
             List<String> ms = new ArrayList<>();
             for (CheatFile.Cheat c : p.masters) ms.add(c.name);
-            card.addView(cardLine(a, "Always on: " + String.join(", ", ms)));
+            card.addView(cardLine(a, a.getString(R.string.cheats_always_on, String.join(", ", ms))));
         }
-        if (p != null && !p.restores.isEmpty()) card.addView(cardLine(a, "Restore Code is left out: Peanuts puts the original code back by itself."));
-        if (!enabled) { card.addView(cardLine(a, "Off: its cheats are not in the game. Tap to turn it on.")); return true; }
-        if (p == null) { card.addView(cardLine(a, "None of its cheats are for " + m.versionWords() + ". Tap to see its versions.")); return true; }
+        if (p != null && !p.restores.isEmpty()) card.addView(cardLine(a, a.getString(R.string.cheats_restore_left_out)));
+        if (!enabled) { card.addView(cardLine(a, a.getString(R.string.cheats_source_off_note))); return true; }
+        if (p == null) { card.addView(cardLine(a, a.getString(R.string.cheats_none_for_version_tap, m.versionWords(a)))); return true; }
 
         // its cheats by group, in the file's order of the groups ("" first: cheats outside any group)
         Map<String, List<CheatFile.Cheat>> groups = new LinkedHashMap<>();
@@ -618,12 +639,12 @@ public final class CheatsPage {
         return true;
     }
 
-    static String fromWords(String from) {
+    static String fromWords(Context c, String from) {
         switch (from) {
-            case CheatSources.FROM_ZIP: return "From your zip";
-            case CheatSources.FROM_FOLDER: return "From your folder";
-            case CheatSources.FROM_EARLIER: return "Added earlier";
-            default: return "From your file";
+            case CheatSources.FROM_ZIP: return c.getString(R.string.cheats_from_zip);
+            case CheatSources.FROM_FOLDER: return c.getString(R.string.cheats_from_folder);
+            case CheatSources.FROM_EARLIER: return c.getString(R.string.cheats_added_earlier);
+            default: return c.getString(R.string.cheats_from_file);
         }
     }
 
@@ -654,7 +675,7 @@ public final class CheatsPage {
         sw.setContentDescription(c.name);
         row.addView(sw);
         if (!can) row.setAlpha(0.6f);
-        String fromLine = b.movedFrom == null ? from : from + ", made for " + m.versionOf(b.movedFrom);
+        String fromLine = b.movedFrom == null ? a.getString(R.string.library_sentence, from) : a.getString(R.string.cheats_from_made_for, from, m.versionOf(a, b.movedFrom));
         Runnable explain = () -> explainCheat(a, m, c, key, sw.isChecked(), source, fromLine);
         sw.setOnCheckedChangeListener((v, x) -> {
             Feel.toggled(v, x);
@@ -679,15 +700,15 @@ public final class CheatsPage {
         if (m.onCount() == 0) { Feel.refused(a); return; }
         CheatsBridge.on(a, m.g.titleId, new LinkedHashSet<>());
         Feel.accepted(a);
-        dev.peanuts.ui.Toasts.makeText(a, "All cheats are off.", Toast.LENGTH_SHORT).show();
+        dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_all_off_done), Toast.LENGTH_SHORT).show();
         rebuild();
     }
 
     /** A cheat's chips: its kind ("Not possible here" for one of check data that does not run here), its hold buttons, and "Moved" at a new place */
     private static void chips(Context a, LinearLayout chips, CheatSources.Block b, CheatFile.Cheat c) {
-        chips.addView(chip(a, MncfWords.OWN_ONLY.equals(c.reason) ? "Its own version only" : c.reason != null ? "Not possible here" : c.kind.label, false));
-        if (c.holdLabel() != null) { LinearLayout.LayoutParams lp = PUi.wrap(); lp.leftMargin = PUi.dp(a, 6); chips.addView(chip(a, c.holdLabel(), true), lp); }
-        if (b != null && b.movedFrom != null && c.reason == null) { LinearLayout.LayoutParams lp = PUi.wrap(); lp.leftMargin = PUi.dp(a, 6); chips.addView(chip(a, "Moved", false), lp); }
+        chips.addView(chip(a, MncfWords.OWN_ONLY.equals(c.reason) ? a.getString(R.string.cheats_own_version_only) : c.reason != null ? a.getString(R.string.cheats_not_possible_here) : kindText(a, c), false));
+        String hold = holdText(a, c); if (hold != null) { LinearLayout.LayoutParams lp = PUi.wrap(); lp.leftMargin = PUi.dp(a, 6); chips.addView(chip(a, hold, true), lp); }
+        if (b != null && b.movedFrom != null && c.reason == null) { LinearLayout.LayoutParams lp = PUi.wrap(); lp.leftMargin = PUi.dp(a, 6); chips.addView(chip(a, a.getString(R.string.cheats_moved), false), lp); }
     }
 
     /**
@@ -700,19 +721,19 @@ public final class CheatsPage {
         chips(a, chips, b, c);
         box.group(chips);
         box.text(CheatFile.describe(c));
-        box.note("From " + source + (from.startsWith("From ") ? ", " + from.substring(5) : "") + "." + (c.group.isEmpty() ? "" : " In " + c.group + "."));
+        box.note(c.group.isEmpty() ? a.getString(R.string.cheats_details_from, source, from) : a.getString(R.string.kit_download_stop_lead, a.getString(R.string.cheats_details_from, source, from), a.getString(R.string.mods_in_group, c.group)));
         boolean moved = b != null && b.movedFrom != null, own = MncfWords.OWN_ONLY.equals(c.reason);
-        String made = moved ? m.versionOf(b.movedFrom) : null;
-        if (moved && c.reason == null) box.note("Made for " + made + ". Its place was found again in " + m.versionWords() + " by the code around it, and the code there is the code it was made for.");
+        String made = moved ? m.versionOf(a, b.movedFrom) : null;
+        if (moved && c.reason == null) box.note(a.getString(R.string.cheats_made_found_again, made, m.versionWords(a)));
         if (!c.lines.isEmpty()) {
             TextView code = PUi.text(a, String.join("\n", c.lines), 13, R.color.pn_text_2, 400);
             code.setTypeface(Typeface.MONOSPACE);
             code.setTextIsSelectable(true);
             box.group(code);
         }
-        AlertDialog.Builder db = PUi.sheet(a, c.name, box).setPositiveButton("Close", null);
+        AlertDialog.Builder db = PUi.sheet(a, c.name, box).setPositiveButton(a.getString(R.string.game_sheet_close), null);
         if (moved && !c.master && (c.reason == null || own) && !b.id.startsWith("mod:") && !b.id.equals(CheatSources.APP)) {
-            db.setNeutralButton(own ? "Use here too" : "Only for " + made, (x, w) -> {
+            db.setNeutralButton(own ? a.getString(R.string.cheats_use_here_too) : a.getString(R.string.cheats_only_for, made), (x, w) -> {
                 try {
                     CheatSources.ownOnly(m.folder, b.id, c.key, !own);
                     Feel.accepted(a);
@@ -735,49 +756,49 @@ public final class CheatsPage {
         boolean on = s != null ? s.enabled : m.appOn;
         Sheet.Body box = new Sheet.Body(a);
         CheatFile.Parsed p = b == null || b.pending ? null : b.parsed;
-        String what = p == null ? "No cheats for " + m.versionWords() + "." : count(p.switchable(), "cheat") + " for " + m.versionWords() + ", build " + shortBuild(m.build) + ".";
-        box.text(what + (app ? " They come with the app for this game." : " " + fromWords(s.from) + "."));
-        if (p != null && !p.credits.isEmpty()) box.note("Credit: " + CheatFile.credit(p));
-        if (s != null && !s.checks().isEmpty()) box.note("Ready for game updates: Peanuts keeps the code around each cheat's place. After an update, each cheat runs at its new place only where the code there is the code it was made for.");
+        String what = p == null ? a.getString(R.string.cheats_no_cheats_for_version, m.versionWords(a)) : a.getString(R.string.cheats_count_for_version_build, count(a, p.switchable(), "cheat"), m.versionWords(a), shortBuild(m.build));
+        box.text(a.getString(R.string.kit_download_stop_lead, what, app ? a.getString(R.string.library_sentence, a.getString(R.string.cheats_comes_with_app)) : a.getString(R.string.library_sentence, fromWords(a, s.from))));
+        if (p != null && !p.credits.isEmpty()) box.note(a.getString(R.string.cheats_credit, CheatFile.credit(p)));
+        if (s != null && !s.checks().isEmpty()) box.note(a.getString(R.string.cheats_ready_for_updates));
         if (!otherBuilds.isEmpty()) {
-            box.group(PUi.section(a, "For another version"));
+            box.group(PUi.section(a, a.getString(R.string.cheats_for_another_version)));
             for (String bid : otherBuilds) {
                 String v = CheatsBridge.version(m.g.titleId, bid);
                 int n = 0;
                 try { String text = s.text(bid); if (text != null) n = CheatFile.parse(text, -1).switchable(); } catch (IOException ignored) { }
-                box.note(PUi.joined(count(n, "cheat"), v != null ? v : null, "build " + bid));
+                box.note(PUi.joined(count(a, n, "cheat"), v != null ? v : null, a.getString(R.string.settings_fact_pair, a.getString(R.string.library_build), bid)));
             }
-            box.note("They start to work when the game is that version.");
+            box.note(a.getString(R.string.cheats_they_start_when_version));
         }
         AlertDialog[] shown = new AlertDialog[1];
         if (s != null && !s.files().isEmpty()) {
-            PUi.Setting save = new PUi.Setting(a, "", "Save as a ZIP", Feel.row(v -> { shown[0].dismiss(); CheatImportUi.saveZip(a, s); }))
-                    .value("Its files as you added them, in Atmosphère's folders").chevron(a);
+            PUi.Setting save = new PUi.Setting(a, "", a.getString(R.string.cheats_save_as_zip), Feel.row(v -> { shown[0].dismiss(); CheatImportUi.saveZip(a, s); }))
+                    .value(a.getString(R.string.cheats_save_as_zip_value)).chevron(a);
             Icons.tile((TextView) save.view.getChildAt(0), "folder");
             box.row(save.view);
         }
-        AlertDialog.Builder d = PUi.sheet(a, name, box).setNegativeButton("Close", null);
-        d.setPositiveButton(on ? "Turn off" : "Turn on", Feel.confirm((x, w) -> {
+        AlertDialog.Builder d = PUi.sheet(a, name, box).setNegativeButton(a.getString(R.string.game_sheet_close), null);
+        d.setPositiveButton(on ? a.getString(R.string.game_common_turn_off) : a.getString(R.string.game_common_turn_on), Feel.confirm((x, w) -> {
             try {
                 if (s != null) CheatSources.enabled(m.folder, s.id, !on); else CheatSources.appEnabled(m.folder, !on);
             } catch (IOException e) {
                 Feel.refused(a);
-                dev.peanuts.ui.Toasts.makeText(a, "Could not turn " + name + (on ? " off" : " on") + ". Its files are as they were.", Toast.LENGTH_LONG).show();
+                dev.peanuts.ui.Toasts.makeText(a, a.getString(on ? R.string.cheats_could_not_turn_off : R.string.cheats_could_not_turn_on, name), Toast.LENGTH_LONG).show();
                 android.util.Log.w("peanuts", "cheats: switch a source: " + e);
             }
             rebuild();
         }));
-        if (s != null) d.setNeutralButton("Remove", (x, w) -> confirmRemove(a, m, s, p == null ? 0 : p.switchable()));
+        if (s != null) d.setNeutralButton(a.getString(R.string.cheats_remove), (x, w) -> confirmRemove(a, m, s, p == null ? 0 : p.switchable()));
         AlertDialog ad = shown[0] = d.create();
         Feel.dialog(ad);
         ad.show();
     }
 
     private static void confirmRemove(Activity a, Model m, CheatSources.Source s, int n) {
-        PUi.confirmDanger(a, "Remove " + s.name + "?", (n > 0 ? "Its " + count(n, "cheat") + " leave the game from the next start. " : "") + "Its files are deleted from this device. The game and its saves are not changed.",
-                "Remove", () -> {
+        PUi.confirmDanger(a, a.getString(R.string.home_remove_game, s.name), n > 0 ? a.getString(R.string.cheats_remove_message_count, count(a, n, "cheat")) : a.getString(R.string.cheats_remove_message),
+                a.getString(R.string.cheats_remove), () -> {
                     CheatSources.Merged before = m.merged;
-                    if (!CheatSources.remove(m.folder, s.id)) { Feel.refused(a); dev.peanuts.ui.Toasts.makeText(a, "Could not remove " + s.name + ".", Toast.LENGTH_LONG).show(); rebuild(); return; }
+                    if (!CheatSources.remove(m.folder, s.id)) { Feel.refused(a); dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_could_not_remove, s.name), Toast.LENGTH_LONG).show(); rebuild(); return; }
                     keepToggles(a, m, before, s.id);
                     Feel.accepted(a);
                     rebuild();
@@ -860,9 +881,9 @@ public final class CheatsPage {
     private static void explainShow(Activity a, boolean on, android.widget.CompoundButton sw) {
         BottomScreen.Explain e = new BottomScreen.Explain();
         e.icon = "controller";
-        e.title = "Show in the game";
-        e.place = "Mods & Cheats";
-        e.text = "The Cheats and Mods tabs of the quick menu, for this game. Off hides them; the cheats you turned on still run.";
+        e.title = a.getString(R.string.cheats_show_in_game);
+        e.place = a.getString(R.string.game_area_mods_label);
+        e.text = a.getString(R.string.cheats_show_explain);
         e.on = on;
         e.flip = sw::toggle;
         e.key = "mods-show";
@@ -873,11 +894,14 @@ public final class CheatsPage {
         BottomScreen.Explain e = new BottomScreen.Explain();
         e.icon = b != null && b.id.startsWith("mod:") ? "mods" : "folder";
         e.title = name;
-        e.place = "Mods & Cheats";
+        e.place = a.getString(R.string.game_area_mods_label);
         CheatFile.Parsed p = b == null || b.pending ? null : b.parsed;
-        String t = p == null ? "None of its cheats are for " + m.versionWords() + ": " + count(other.size(), "file") + " for another version."
-                : count(p.switchable(), "cheat") + " for " + m.versionWords() + "." + (p.credits.isEmpty() ? "" : " Credit: " + CheatFile.credit(p) + ".");
-        e.text = t + (enabled ? "" : " It is off: its cheats are not in the game.") + (s != null ? " A tap turns it on or off, or removes it." : "");
+        String t = p == null ? a.getString(R.string.cheats_explain_none_for_version, m.versionWords(a), count(a, other.size(), "file"))
+                : p.credits.isEmpty() ? a.getString(R.string.library_sentence, a.getString(R.string.cheats_count_for_version, count(a, p.switchable(), "cheat"), m.versionWords(a)))
+                : a.getString(R.string.kit_download_stop_lead, a.getString(R.string.library_sentence, a.getString(R.string.cheats_count_for_version, count(a, p.switchable(), "cheat"), m.versionWords(a))), a.getString(R.string.library_sentence, a.getString(R.string.cheats_credit, CheatFile.credit(p))));
+        e.text = t;
+        if (!enabled) e.text = a.getString(R.string.kit_download_stop_lead, e.text, a.getString(R.string.cheats_explain_off_suffix));
+        if (s != null) e.text = a.getString(R.string.kit_download_stop_lead, e.text, a.getString(R.string.cheats_explain_tap_suffix));
         e.key = "mods-source:" + (b != null ? b.id : s != null ? s.id : name);
         BottomScreen.explain(a, e);
     }
@@ -885,7 +909,7 @@ public final class CheatsPage {
     private static void explainCheat(Activity a, Model m, CheatFile.Cheat c, String key, boolean on, String source, String from) {
         BottomScreen.Explain e = new BottomScreen.Explain();
         e.key = "mods-cheat:" + key + ":" + on;
-        String fromLine = "From " + source + (from.startsWith("From ") ? ", " + from.substring(5) : "");
+        String fromLine = a.getString(R.string.cheats_details_from, source, from);
         e.view = ctx -> explainView(ctx, c, on, fromLine);
         BottomScreen.explain(a, e);
     }
@@ -900,18 +924,18 @@ public final class CheatsPage {
         name.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(name);
         LinearLayout chips = PUi.row(c);
-        chips.addView(chip(c, ch.kind.label, false));
-        if (ch.holdLabel() != null) chips.addView(chip(c, ch.holdLabel(), true), chipLp(c));
-        if (ch.switchable()) chips.addView(chip(c, on ? "On" : "Works at once", false), chipLp(c));
+        chips.addView(chip(c, kindText(c, ch), false));
+        String hold = holdText(c, ch); if (hold != null) chips.addView(chip(c, hold, true), chipLp(c));
+        if (ch.switchable()) chips.addView(chip(c, on ? c.getString(R.string.settings_state_on) : c.getString(R.string.cheats_works_at_once), false), chipLp(c));
         PUi.add(box, chips, 12);
         TextView d = PUi.text(c, CheatFile.describe(ch), 16, R.color.pn_text, 400);
         d.setLineSpacing(0, 1.2f);
         PUi.add(box, d, 12);
-        PUi.add(box, PUi.text(c, fromLine + ".", 14, R.color.pn_text_2, 400), 10);
+        PUi.add(box, PUi.text(c, fromLine, 14, R.color.pn_text_2, 400), 10);
         LinearLayout keys = PUi.row(c);
-        if (ch.switchable()) keys.addView(key(c, "A", on ? "Turn off" : "Turn on"));
-        keys.addView(key(c, "Y", "Details"));
-        keys.addView(key(c, "X", "All off"));
+        if (ch.switchable()) keys.addView(key(c, "A", on ? c.getString(R.string.game_common_turn_off) : c.getString(R.string.game_common_turn_on)));
+        keys.addView(key(c, "Y", c.getString(R.string.game_common_details)));
+        keys.addView(key(c, "X", c.getString(R.string.mods_all_off)));
         PUi.add(box, keys, 22);
         return box;
     }

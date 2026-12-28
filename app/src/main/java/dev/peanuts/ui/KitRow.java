@@ -48,7 +48,7 @@ final class KitRow extends LinearLayout {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(VERTICAL);
         col.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 8), 0);
-        TextView name = one(PUi.text(a, part ? i.companion ? "Companion" : "Build kit" : i.name, 16, R.color.pn_text, 600));
+        TextView name = one(PUi.text(a, part ? i.companion ? a.getString(R.string.settings_companion) : a.getString(R.string.kit_build_kit) : i.name, 16, R.color.pn_text, 600));
         col.addView(name);
         line = PUi.small(a, "");
         line.setMaxLines(2);
@@ -128,16 +128,16 @@ final class KitRow extends LinearLayout {
         worked = true;
         if (!s.runs()) {
             show(item);
-            line.setText("Not downloaded. " + s.failed);
+            line.setText(a.getString(R.string.kit_versions_not_downloaded, s.failed));
             line.setTextColor(PUi.col(a, R.color.pn_danger));
-            go.setText("Try again");
+            go.setText(a.getString(R.string.kit_page_try_again));
             go.setVisibility(removing || offline ? GONE : VISIBLE);
             sides();
             return;
         }
         String size = dev.peanuts.build.BuildLogBundle.size(Math.max(s.total, item.size));
-        line.setText(s.waiting ? "Next in line" : s.checking ? item.companion ? "Checking and putting it in place" : "Checking the signature"
-                : "Downloading " + s.version + (s.total > 0 ? ", " + dev.peanuts.build.BuildLogBundle.size(s.done) + " of " + size : ""));
+        line.setText(s.waiting ? a.getString(R.string.kit_getting_waiting) : s.checking ? item.companion ? a.getString(R.string.kit_versions_checking_putting) : a.getString(R.string.kit_getting_signature)
+                : s.total > 0 ? a.getString(R.string.kit_row_downloading_progress, s.version, dev.peanuts.build.BuildLogBundle.size(s.done), size) : a.getString(R.string.kit_row_downloading_version, s.version)));
         line.setTextColor(PUi.col(a, s.waiting ? R.color.pn_text_2 : R.color.pn_text));
         bar.setVisibility(s.waiting ? GONE : VISIBLE);
         bar.setProgress(s.permille());
@@ -151,11 +151,11 @@ final class KitRow extends LinearLayout {
 
     void show(KitShelf.Item i) {
         item = i;
-        line.setText(offline && needsNet(i) ? KitShelf.line(i) + ". Needs internet" : KitShelf.line(i));
+        line.setText(offline && needsNet(i) ? a.getString(R.string.kit_row_needs_internet, KitShelf.line(i)) : KitShelf.line(i));
         line.setTextColor(PUi.col(a, offline && needsNet(i) ? R.color.pn_text_2 : KitShelf.ink(i)));
         bar.setVisibility(GONE);
         spin.setVisibility(GONE);
-        String needs = !i.waits() || i.app == null || i.app.isEmpty() ? null : "App " + i.app + " or newer", has = i.have != null ? KitShelf.number(i.have) : i.next;
+        String needs = !i.waits() || i.app == null || i.app.isEmpty() ? null : a.getString(R.string.kit_app_or_newer, i.app), has = i.have != null ? KitShelf.number(i.have) : i.next;
         String tried = i.says == null ? null : i.says.words();
         stage.setText(tried == null ? "" : tried);
         stage.setTextColor(PUi.col(a, ink(i.says)));
@@ -165,11 +165,11 @@ final class KitRow extends LinearLayout {
         app.setVisibility(wide && needs != null ? VISIBLE : GONE);
         version.setText(has == null ? "" : has);
         version.setVisibility(wide && has != null ? VISIBLE : GONE);
-        facts.setText(has == null ? "" : (tried == null ? "Version " : tried + ", version ") + has + (needs == null ? "" : ", " + needs.toLowerCase(java.util.Locale.ROOT)));
+        facts.setText(has == null ? "" : needs == null ? tried == null ? a.getString(R.string.kit_row_version, has) : a.getString(R.string.kit_row_tried_version, tried, has) : tried == null ? a.getString(R.string.kit_row_version_needs, has, i.app) : a.getString(R.string.kit_row_tried_version_needs, tried, has, i.app));
         facts.setVisibility(!wide && has != null ? VISIBLE : GONE);
         open.setFocusable(i.state != KitShelf.State.NONE);
         open.setClickable(i.state != KitShelf.State.NONE);
-        open.setContentDescription(i.name + ". " + line.getText() + (has == null ? "" : ". Version " + has) + (tried == null ? "" : ". " + tried));
+        open.setContentDescription(a.getString(R.string.kit_row_desc, i.name, line.getText(), has == null ? "" : ". " + a.getString(R.string.kit_row_version, has), tried == null ? "" : ". " + tried));
         button(i);
     }
 
@@ -187,13 +187,13 @@ final class KitRow extends LinearLayout {
         String word = null;
         Runnable r = null;
         if (removing) {
-            if (i.removable()) { word = "Remove"; r = () -> KitAsk.remove(a, i, again); }
+            if (i.removable()) { word = a.getString(R.string.kit_ask_remove); r = () -> KitAsk.remove(a, i, again); }
         } else if (i.state != null && (!offline || !needsNet(i))) switch (i.state) {
-            case UPDATE: word = "Update"; r = () -> start(a, i, null); break;
-            case GET: word = i.companion ? "Install" : i.here ? "Use" : "Get"; r = () -> KitAsk.get(a, i, i.says, i.next, () -> start(a, i, null)); break;
-            case SIGNED: word = "Switch"; r = () -> KitAsk.signed(a, i, again); break;
-            case BUILD: if (a instanceof KitsPage) { word = "Build"; r = () -> ((KitsPage) a).build(i.titleId); } break;
-            case APP: word = "Update app"; r = () -> UpdatePage.open(a); break;
+            case UPDATE: word = a.getString(R.string.game_sheet_update); r = () -> start(a, i, null); break;
+            case GET: word = i.companion ? a.getString(R.string.settings_mods_waiting_install) : i.here ? a.getString(R.string.touch_skin_use) : a.getString(R.string.kit_get); r = () -> KitAsk.get(a, i, i.says, i.next, () -> start(a, i, null)); break;
+            case SIGNED: word = a.getString(R.string.kit_ask_switch); r = () -> KitAsk.signed(a, i, again); break;
+            case BUILD: if (a instanceof KitsPage) { word = a.getString(R.string.game_area_build_label); r = () -> ((KitsPage) a).build(i.titleId); } break;
+            case APP: word = a.getString(R.string.kit_update_app); r = () -> UpdatePage.open(a); break;
             default: break;
         }
         Runnable run = r;
@@ -203,7 +203,7 @@ final class KitRow extends LinearLayout {
         go = PUi.button(a, word == null ? "" : word, removing ? PUi.Kind.DANGER : k, Haptics.on(Haptics.Word.CLICK, v -> { if (run != null) run.run(); }));
         go.setTextSize(14);
         go.setVisibility(word == null ? GONE : VISIBLE);
-        go.setContentDescription(word + " " + i.name);
+        go.setContentDescription(word == null ? null : a.getString(R.string.kit_row_button_desc, word, i.name));
         if (stays) { go.setId(generateViewId()); go.setNextFocusRightId(go.getId()); }
         LayoutParams gp = PUi.wrap();
         gp.setMarginStart(PUi.dp(a, 6));
