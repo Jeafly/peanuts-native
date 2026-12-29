@@ -499,7 +499,7 @@ public final class BuildsPage {
         long total = (n == null || n.left < 0 ? 0 : n.left) + Math.max(0, wait);
         List<Long> each = new ArrayList<>();
         for (BuildQueue.Item i : waiting) { long t = estimate(a, i).total; each.add(t); total += t; }
-        if (wait >= 0) head.addView(PUi.small(a, a.getString(R.string.build_page_all_done_about, android.text.format.DateFormat.getTimeFormat(a).format(new java.util.Date(System.currentTimeMillis() + total))), PUi.wrap());
+        if (wait >= 0) head.addView(PUi.small(a, a.getString(R.string.build_page_all_done_about, android.text.format.DateFormat.getTimeFormat(a).format(new java.util.Date(System.currentTimeMillis() + total)))), PUi.wrap());
         card.addView(head);
         for (int k = 0; k < waiting.size(); k++) {
             BuildQueue.Item i = waiting.get(k);
