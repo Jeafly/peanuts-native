@@ -179,7 +179,7 @@ jobs:
           set -euo pipefail
           # 产物: ${RUNNER_TEMP}/stage-work/stage
           # 需要 ANDROID_NDK_HOME（上一步已写入 GITHUB_ENV）、dotnet、curl/cmake/ninja
-          zsh scripts/ondevice-stage.sh "${RUNNER_TEMP}/stage-work" zbic
+          zsh scripts/ondevice-stage.sh "${RUNNER_TEMP}/stage-work" all
           test -d "${RUNNER_TEMP}/stage-work/stage"
 
       - name: Decode keystore
