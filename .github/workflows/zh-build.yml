@@ -114,7 +114,7 @@ jobs:
 
       - name: Install Python dependencies
         if: steps.decide.outputs.need_build == 'true'
-        run: python -m pip install lz4
+        run: python -m pip install lz4 fonttools
       - name: Validate strings and run tests
         if: steps.decide.outputs.need_build == 'true'
         env:
@@ -194,6 +194,17 @@ jobs:
           set -euo pipefail
           printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
           chmod 600 "${RUNNER_TEMP}/release.keystore"
+
+      - name: Fetch release prewarm seeds
+        if: steps.decide.outputs.need_build == 'true'
+        run: |
+          set -euo pipefail
+          version="$(cat VERSION)"
+          mkdir -p "$RUNNER_TEMP/prewarm-seeds"
+          curl -fsSL -o "$RUNNER_TEMP/upstream.apk" "https://github.com/$UPSTREAM_REPO/releases/download/v$version-1/PeanutsNative-$version.apk" || curl -fsSL -o "$RUNNER_TEMP/upstream.apk" "https://github.com/$UPSTREAM_REPO/releases/download/v$version/PeanutsNative-$version.apk"
+          unzip -o -j "$RUNNER_TEMP/upstream.apk" 'assets/profiles/*.seed' -d "$RUNNER_TEMP/prewarm-seeds"
+          ls "$RUNNER_TEMP/prewarm-seeds"
+          echo "PN_PREWARM_SEEDS=$RUNNER_TEMP/prewarm-seeds" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
         if: steps.decide.outputs.need_build == 'true'
