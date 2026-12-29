@@ -326,7 +326,7 @@ final class KitVersions {
             if (!mine) continue;
             ((ProgressBar) v[1]).setProgress(s.permille());
             ((TextView) v[2]).setText(!s.runs() ? a.getString(R.string.kit_versions_not_downloaded, s.failed) : s.waiting ? a.getString(R.string.kit_getting_waiting) : s.checking ? a.getString(R.string.kit_versions_checking_putting)
-                    : s.total > 0 ? a.getString(R.string.kit_getting_download, dev.peanuts.build.BuildLogBundle.size(s.done), dev.peanuts.build.BuildLogBundle.size(s.total)) : a.getString(R.string.kit_page_downloading)));
+                    : (s.total > 0 ? a.getString(R.string.kit_getting_download, dev.peanuts.build.BuildLogBundle.size(s.done), dev.peanuts.build.BuildLogBundle.size(s.total)) : a.getString(R.string.kit_page_downloading)));
         }
     }
 }
