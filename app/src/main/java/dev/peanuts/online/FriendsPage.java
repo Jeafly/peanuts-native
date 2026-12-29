@@ -113,7 +113,7 @@ final class FriendsPage {
         LinearLayout card = PUi.card(a);
         boolean scope = r.outcome == NextendoAccount.Outcome.NOT_GRANTED, signIn = scope || r.outcome == NextendoAccount.Outcome.SIGN_IN_AGAIN;
         if (scope) card.addView(PUi.text(a, NextendoTextUi.get(a, NextendoText.NEEDS_SIGN_IN), 17, R.color.pn_text, 700));
-        String text = scope ? NextendoTextUi.get(a, NextendoText.NEEDS_SIGN_IN_TEXT) : signIn ? NextendoTextUi.get(a, NextendoText.SIGN_IN_RAN_OUT) : NextendoTextUi.trouble(a, r.outcome.name(), r.code(), NextendoText.TROUBLE_LIST);
+        String text = scope ? NextendoTextUi.get(a, NextendoText.NEEDS_SIGN_IN_TEXT) : signIn ? NextendoTextUi.get(a, NextendoText.SIGN_IN_RAN_OUT) : NextendoTextUi.trouble(a, r.outcome.name(), r.code(), NextendoText.KIND_LIST);
         PUi.add(card, PUi.body(a, text), scope ? 6 : 0);
         boolean running = signIn && OnlineAccount.signingIn(uid);   // the sign-in this button started: its Cancel, as on the account's row
         View out = PUi.button(a, running ? NextendoTextUi.get(a, NextendoText.CANCEL) : signIn ? NextendoTextUi.get(a, NextendoText.SIGN_IN_AGAIN) : NextendoTextUi.get(a, NextendoText.TRY_AGAIN), PUi.Kind.PRIMARY, Feel.button(v -> {
@@ -267,7 +267,7 @@ final class FriendsPage {
             String code = friendCode(f.getText().toString());
             if (code == null) { Feel.refused(a); Toasts.makeText(a, NextendoTextUi.get(a, NextendoText.CODE_FORM), Toast.LENGTH_LONG).show(); return; }
             d.dismiss();
-            onConfirm(a, body, NextendoTextUi.sendTitle(a, code), null, NextendoTextUi.get(a, NextendoText.SEND_REQUEST), false, NextendoText.TROUBLE_REQUEST, acct -> NextendoFriends.send(acct, uid, code, new Confirmed(NextendoFriends.SEND, 0, code)), again);
+            onConfirm(a, body, NextendoTextUi.sendTitle(a, code), null, NextendoTextUi.get(a, NextendoText.SEND_REQUEST), false, NextendoText.KIND_REQUEST, acct -> NextendoFriends.send(acct, uid, code, new Confirmed(NextendoFriends.SEND, 0, code)), again);
         })));
         f.setOnEditorActionListener((v, action, e) -> {   // the keyboard's Done (or Enter) is Continue
             boolean enter = e != null && e.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER && e.getAction() == android.view.KeyEvent.ACTION_DOWN;
@@ -291,7 +291,7 @@ final class FriendsPage {
      * change (change below), then reads the lists again with the focus back on the same player
      */
     private static void onConfirm(Activity a, LinearLayout body, String title, String text, String yes, boolean danger, Function<NextendoAccount, NextendoAccount.Answer> change, Runnable again) {
-        onConfirm(a, body, title, text, yes, danger, NextendoText.TROUBLE_CHANGE, change, again);
+        onConfirm(a, body, title, text, yes, danger, NextendoText.KIND_CHANGE, change, again);
     }
 
     private static void onConfirm(Activity a, LinearLayout body, String title, String text, String yes, boolean danger, int kind, Function<NextendoAccount, NextendoAccount.Answer> change, Runnable again) {

@@ -9,7 +9,8 @@ public final class NextendoText {
     private NextendoText() {}
 
     // ---- Display-boundary keys: NextendoTextUi maps these canonical English strings to string resources ----
-    public static final String
+    // Package-private: fragments (trailing/leading spaces) are not player-facing strings on their own.
+    static final String
         CONNECTED_DEFAULT = "Nextendo, connected", CONNECTED_PREFIX = "Nextendo, ",
         CONNECTED_NOTE = " is connected to Nextendo", CONNECTED_NOTE_AS = " as ", CONNECTED_NOTE_DOT = ".",
         ON_NEXTENDO_LINE = " on Nextendo", FLAG_TITLE = "Your flag in games: ", PHONE_FLAG = "The phone's own (",
@@ -32,7 +33,7 @@ public final class NextendoText {
         UNBLOCK_TITLE = "Unblock ", FAVORITE_TITLE_ON = "Make ", FAVORITE_TITLE_OFF = "Remove ",
         REMOVE_TITLE = "Remove ", REMOVE_TEXT = " is no longer your friend on Nextendo, in every game. Either of you can send a new request later.",
         BLOCK_TITLE = "Block ", BLOCK_TEXT = "Blocking ends your friendship with ", YOUR_CODE = "Your friend code: ",
-        PLAYING = "Playing", PLAYING_GAME = "Playing ", NO_ACCOUNT = " has no online account.",
+        PLAYING = "Playing", PLAYING_GAME = "Playing ", PLAYING_AS = "Playing as ", NO_ACCOUNT = " has no online account.",
         VERSION_REQUIRED = "Nextendo plays version ", VERSION_SAME = "Yours is the same.", VERSION_YOURS = "Yours is ",
         INTRO = "'s online mode plays on Nextendo Network, with players worldwide.",
         FLAG_HELP = "Shown next to ", PROFILE_FLAG_TITLE = "Show ", PROFILE_FLAG_DONE = "Your Nextendo profile shows ",
@@ -191,11 +192,11 @@ public final class NextendoText {
     public static String lastPlayed(long days, String date) { return days <= 0 ? LAST_TODAY : days == 1 ? LAST_YESTERDAY : days < 7 ? days + LAST_DAYS_AGO : LAST_ON + date; }
 
     /** trouble's kinds: a list that did not load, a change the player asked for, a friend request */
-    static final int TROUBLE_LIST = 0, TROUBLE_CHANGE = 1, TROUBLE_REQUEST = 2;
+    static final int KIND_LIST = 0, KIND_CHANGE = 1, KIND_REQUEST = 2;
 
     /**
      * Why a friends or profile call did not go through, in the player's words: outcome is NextendoAccount.Outcome's name (this class compiles alone for its
-     * test), code the answer's HTTP status, kind one of TROUBLE_LIST, TROUBLE_CHANGE, TROUBLE_REQUEST
+     * test), code the answer's HTTP status, kind one of KIND_LIST, KIND_CHANGE, KIND_REQUEST
      */
     static String trouble(String outcome, int code, int kind) {
         switch (outcome) {
@@ -205,10 +206,10 @@ public final class NextendoText {
             case "SIGNED_OUT": case "SIGN_IN_AGAIN": return TROUBLE_SIGNED_OUT;
             case "APP_SUSPENDED": return SAY_REFUSED_APP_SUSPENDED;
             default:
-                if (kind == TROUBLE_REQUEST && code == 404) return TROUBLE_CODE_UNKNOWN;
-                if (kind == TROUBLE_REQUEST && code == 400) return TROUBLE_OWN_CODE;
-                if (kind == TROUBLE_REQUEST && code == 409) return TROUBLE_LIST_FULL;
-                return kind == TROUBLE_LIST ? TROUBLE_LIST : TROUBLE_CHANGE;
+                if (kind == KIND_REQUEST && code == 404) return TROUBLE_CODE_UNKNOWN;
+                if (kind == KIND_REQUEST && code == 400) return TROUBLE_OWN_CODE;
+                if (kind == KIND_REQUEST && code == 409) return TROUBLE_LIST_FULL;
+                return kind == KIND_LIST ? TROUBLE_LIST : TROUBLE_CHANGE;
         }
     }
 

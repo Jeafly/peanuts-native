@@ -235,7 +235,7 @@ final class AccountPage {
         if (cc == null || !Nextendo.granted(a, uid, NextendoProfile.SCOPE)) return;
         String name = SignInPage.countryName(cc);
         android.app.AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(NextendoTextUi.profileFlagTitle(a, name)).setMessage(NextendoTextUi.get(a, NextendoText.PROFILE_FLAG_LINE))
-                .setPositiveButton(NextendoTextUi.get(a, NextendoText.SHOW_ON_NEXTENDO), Feel.confirm((x, w) -> FriendsPage.change(a, NextendoText.TROUBLE_CHANGE, acct -> NextendoProfile.country(acct, uid, cc, new Confirmed(NextendoProfile.COUNTRY, 0, cc)), ok -> { if (ok) dev.peanuts.ui.Toasts.makeText(a, NextendoTextUi.profileFlagDone(a, name), android.widget.Toast.LENGTH_SHORT).show(); })))
+                .setPositiveButton(NextendoTextUi.get(a, NextendoText.SHOW_ON_NEXTENDO), Feel.confirm((x, w) -> FriendsPage.change(a, NextendoText.KIND_CHANGE, acct -> NextendoProfile.country(acct, uid, cc, new Confirmed(NextendoProfile.COUNTRY, 0, cc)), ok -> { if (ok) dev.peanuts.ui.Toasts.makeText(a, NextendoTextUi.profileFlagDone(a, name), android.widget.Toast.LENGTH_SHORT).show(); })))
                 .setNegativeButton(NextendoTextUi.get(a, NextendoText.NOT_NOW), null).create();
         Feel.dialog(d);
         d.show();

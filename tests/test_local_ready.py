@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_local_players import body, jar
+from test_local_players import body, jar, r_stub
 
 REPO = Path(__file__).resolve().parents[1]
 APP = REPO / 'app/src'
@@ -85,8 +85,8 @@ class Wiring(unittest.TestCase):
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java') and jar(), 'no JDK or android.jar')
 class Jvm(unittest.TestCase):
     def test_local_game(self):
-        srcs = [TEST] + [LOCAL / f for f in ('LocalGame.java', 'RoomBrowser.java', 'RoomTxt.java', 'RoomCode.java', 'RoomState.java', 'RoomCompat.java')]
         with tempfile.TemporaryDirectory() as d:
+            srcs = [r_stub(d), TEST] + [LOCAL / f for f in ('LocalGame.java', 'RoomBrowser.java', 'RoomTxt.java', 'RoomCode.java', 'RoomState.java', 'RoomCompat.java')]
             c = subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-implicit:none', '-sourcepath', str(APP / 'main/java'), '-cp', str(jar()),
                                 '-d', d] + [str(s) for s in srcs], capture_output=True, text=True)
             self.assertEqual(c.returncode, 0, c.stderr)

@@ -134,8 +134,8 @@ public final class NextendoTextJvmTest {
         check(NextendoText.playedLine(7 * 3600, NextendoText.lastPlayed(1, "x")).equals("7 hours, last played yesterday"), "yesterday");
         check(NextendoText.lastPlayed(30, "Jan 5, 2026").equals("on Jan 5, 2026"), "a date as the phone writes it");
         for (String o : new String[] {"NETWORK", "UNAVAILABLE", "WAITING", "NOT_GRANTED", "SIGNED_OUT", "SIGN_IN_AGAIN", "APP_SUSPENDED", "REFUSED"})
-            for (int c : new int[] {0, 400, 404, 409, 500}) for (int k : new int[] {NextendoText.TROUBLE_LIST, NextendoText.TROUBLE_CHANGE, NextendoText.TROUBLE_REQUEST}) rules(NextendoText.trouble(o, c, k));
-        check(NextendoText.trouble("REFUSED", 404, NextendoText.TROUBLE_REQUEST).contains("friend code") && !NextendoText.trouble("REFUSED", 400, NextendoText.TROUBLE_CHANGE).contains("friend code"),
+            for (int c : new int[] {0, 400, 404, 409, 500}) for (int k : new int[] {NextendoText.KIND_LIST, NextendoText.KIND_CHANGE, NextendoText.KIND_REQUEST}) rules(NextendoText.trouble(o, c, k));
+        check(NextendoText.trouble("REFUSED", 404, NextendoText.KIND_REQUEST).contains("friend code") && !NextendoText.trouble("REFUSED", 400, NextendoText.KIND_CHANGE).contains("friend code"),
                 "the friend code's words only for a request");
         for (String x : new String[] {NextendoText.profileFlagTitle("Germany"), NextendoText.profileFlagDone("Germany")}) rules(x);
         System.out.println("ok");

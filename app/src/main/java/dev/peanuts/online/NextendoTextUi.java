@@ -432,10 +432,10 @@ public final class NextendoTextUi {
             case "SIGNED_OUT": case "SIGN_IN_AGAIN": return c.getString(R.string.online_trouble_signed_out);
             case "APP_SUSPENDED": return c.getString(R.string.online_refused_app_suspended);
             default:
-                if (kind == NextendoText.TROUBLE_REQUEST && code == 404) return c.getString(R.string.online_trouble_code_unknown);
-                if (kind == NextendoText.TROUBLE_REQUEST && code == 400) return c.getString(R.string.online_trouble_own_code);
-                if (kind == NextendoText.TROUBLE_REQUEST && code == 409) return c.getString(R.string.online_trouble_list_full);
-                return c.getString(kind == NextendoText.TROUBLE_LIST ? R.string.online_trouble_list : R.string.online_trouble_change);
+                if (kind == NextendoText.KIND_REQUEST && code == 404) return c.getString(R.string.online_trouble_code_unknown);
+                if (kind == NextendoText.KIND_REQUEST && code == 400) return c.getString(R.string.online_trouble_own_code);
+                if (kind == NextendoText.KIND_REQUEST && code == 409) return c.getString(R.string.online_trouble_list_full);
+                return c.getString(kind == NextendoText.KIND_LIST ? R.string.online_trouble_list : R.string.online_trouble_change);
         }
     }
 
