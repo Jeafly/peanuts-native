@@ -173,6 +173,10 @@ jobs:
           sudo apt-get install -y zsh ninja-build
           rustup target add aarch64-linux-android
 
+      - name: Fetch large tables
+        if: steps.decide.outputs.need_build == 'true'
+        run: python3 scripts/tables.py get
+
       - name: Build pack stage
         if: steps.decide.outputs.need_build == 'true'
         run: |
