@@ -176,10 +176,10 @@ public final class ReadinessActivity extends Activity {
                 // checked on that one when it starts, and that check can differ from this screen's
                 GpuDriver.Info g = GpuDriver.selected(c, p.titleId);
                 String gl = g == null ? c.getString(R.string.home_system_value) : g.label(), ml = d == null ? c.getString(R.string.home_system_value) : d.label();
-                String[] own = texts(c, R.string.readiness_activity_own_gpu_texts);
+                String[] ownTexts = texts(c, R.string.readiness_activity_own_gpu_texts);
                 boolean same = g == null ? d == null : d != null && g.dir.equals(d.dir);
-                l.add(same ? new Readiness.Check(own[0], Readiness.Status.INFO, own[1].replace("{driver}", gl), "driver")
-                        : new Readiness.Check(own[0], Readiness.Status.WARNING, own[2].replace("{driver}", gl).replace("{checked}", ml), "driver"));
+                l.add(same ? new Readiness.Check(ownTexts[0], Readiness.Status.INFO, ownTexts[1].replace("{driver}", gl), "driver")
+                        : new Readiness.Check(ownTexts[0], Readiness.Status.WARNING, ownTexts[2].replace("{driver}", gl).replace("{checked}", ml), "driver"));
             }
             String name = p.titleId;   // a game is named as the user's dump names it (its card), else by its title ID
             for (Game g : added) if (g.titleId.equals(p.titleId)) { name = g.name; break; }

@@ -143,7 +143,7 @@ public final class TouchPage extends Activity {
         LinearLayout show = card(content, getString(R.string.touch_page_section_show));
         PUi.Setting mode = row("eye", getString(R.string.touch_page_section_show), modeLabel(this, TouchControls.mode(this, titleId)), null).chevron(this);
         mode.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(R.string.touch_page_section_show)
-                .setSingleChoiceItems(names(R.string.touch_page_mode_names, TouchControls.MODE_NAMES), TouchControls.mode(this, titleId), (d, w) -> { prefs().edit().putInt(k("mode"), w).commit(); mode.value(modeLabel(w)); d.dismiss(); })
+                .setSingleChoiceItems(names(R.string.touch_page_mode_names, TouchControls.MODE_NAMES), TouchControls.mode(this, titleId), (d, w) -> { prefs().edit().putInt(k("mode"), w).commit(); mode.value(modeLabel(this, w)); d.dismiss(); })
                 .setNegativeButton(R.string.common_cancel, null).show());
         show.addView(mode.view);
         PUi.Setting after = row("clock", getString(R.string.touch_page_hide_after), afterLabel(this, prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER)), null).chevron(this);
@@ -323,7 +323,7 @@ public final class TouchPage extends Activity {
                 super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.round(gameH * s), MeasureSpec.EXACTLY));
             }
         };
-        box.setContentDescription(getString(R.string.touch_page_preview_desc));
+        box.setContentDescription(a.getString(R.string.touch_page_preview_desc));
         box.setBackground(PUi.round(Color.BLACK, PUi.dp(a, 12), 0, 0));
         box.setClipToOutline(true);
         box.addView(preview, new FrameLayout.LayoutParams(gameW, gameH));

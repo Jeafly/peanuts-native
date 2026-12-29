@@ -1409,7 +1409,7 @@ class PnkImporterTests(unittest.TestCase):
         self.assertIn('PnkStore.changedSince(a, titleId, title.packDir) ? a.getString(R.string.library_build_needed) : a.getString(R.string.settings_mods_chip_built)', gs)   # the Build tile
         self.assertIn("if (kitChanged) warning = dev.peanuts.build.PnkStore.KIT_CHANGED;", gs)    # the Rebuild card
         lib = (ROOT / "app/src/main/java/dev/peanuts/ui/Library.java").read_text(encoding="utf-8")
-        self.assertIn('return kitChanged(r) ? a.getString(R.string.library_build_needed) : a.getString(R.string.library_ready);', lib)   # the Home tile's state
+        self.assertIn('return kitChanged(r) ? lib.a.getString(R.string.library_build_needed) : lib.a.getString(R.string.library_ready);', lib)   # the Home tile's state
         self.assertIn("R.string.library_build_needed_kit_changed", lib)              # the cover
         self.assertIn("if (PnkStore.changedSince(c, titleId, pack)) return FIX_BUILD;", KITS_JAVA.read_text(encoding="utf-8"))   # Prepare, Rebuild
         od = (ROOT / "app/src/ondevice/java/dev/peanuts/app/Ondevice.java").read_text(encoding="utf-8")

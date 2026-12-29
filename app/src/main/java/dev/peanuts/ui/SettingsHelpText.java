@@ -15,6 +15,11 @@ public final class SettingsHelpText {
 
     private static final Map<String, Integer> TEXT = new HashMap<>();
     private static final Map<String, Integer> DEFAULT = new HashMap<>();
+
+    private static void put(Map<String, Integer> map, String canonical, int resId) {
+        map.put(canonical, resId);
+    }
+
     static {
         put(TEXT, "A folder the app looks in for your games: NSP, NSZ, XCI and XCZ files, .nup files and dump folders. Everything inside shows on Home. Open it to remove it from the list; its files stay where they are.", R.string.settings_help_game_folder);
         put(TEXT, "A folder with game updates and DLC as NSP or NSZ files, matched to their games by title ID. Open it to remove it from the list; its files stay where they are.", R.string.settings_help_update_and_dlc_folder);

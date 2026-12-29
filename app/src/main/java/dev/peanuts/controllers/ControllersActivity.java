@@ -745,7 +745,7 @@ public final class ControllersActivity extends Activity implements InputManager.
 
     private String wizardPrompt(Context c) {
         if (wizard.done()) return c.getString(R.string.controller_prompt_done);
-        SetupSteps st = wizard.step();
+        SetupSteps.Step st = wizard.step();
         if (st == null) return "";
         int at = wizard.at();
         if (at >= 5 && at <= 8) {
@@ -860,7 +860,7 @@ public final class ControllersActivity extends Activity implements InputManager.
             if (land) { body = PUi.row(this); body.setGravity(Gravity.TOP); PUi.add(content, body, 8); }
             LinearLayout pic = PUi.card(this);
             pic.addView(padView(this, d), padSize((land ? 300 : column()) - 36, 240));
-            pic.addView(hint(this, rowLine(focusedRow, eff, parts, s.layout, kind)));
+            pic.addView(hint(this, rowLine(this, focusedRow, eff, parts, s.layout, kind)));
             if (land) body.addView(pic, new LinearLayout.LayoutParams(PUi.dp(this, 300), ViewGroup.LayoutParams.WRAP_CONTENT));
             else PUi.add(body, pic, 8);
         }
@@ -892,7 +892,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         PUi.add(col, PUi.small(this, capture != null ? getString(R.string.controller_capture_for, PadSetup.switchName(capture))
                 : getString(R.string.controller_a_to_change)), 8);
         if (first != null) { first.setFocusedByDefault(true); if (!first.isInTouchMode()) first.requestFocus(); }
-        second(c -> testHalf(c, d, rowLine(focusedRow, eff, parts, s.layout, kind)));
+        second(c -> testHalf(c, d, rowLine(c, focusedRow, eff, parts, s.layout, kind)));
         showRow(eff, parts, s.layout, kind);
     }
 
@@ -911,7 +911,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         String src = focusedRow == null ? null : PadSetup.sourceOf(eff, focusedRow);
         String part = src == null ? null : parts.get(src);
         for (PadView v : views) v.pulse(part);
-        say(rowLine(c, focusedRow, eff, parts, layout, kind));
+        say(rowLine(this, focusedRow, eff, parts, layout, kind));
     }
 
     private String rowLine(Context c, String sw, Map<String, String> eff, Map<String, String> parts, int layout, String kind) {
@@ -1245,7 +1245,7 @@ public final class ControllersActivity extends Activity implements InputManager.
             v.layout(wizard.at() > SetupSteps.LAYOUT_STEP ? wizard.layout() : PadSetup.UNKNOWN).parts(parts).tilt(shoulders ? SHOULDER_STEPS_TILT : PadView.PAGE_TILT);
             v.pulse(wizard.step().part.isEmpty() ? null : wizard.step().part);
         }
-        wizardPrompt.setText(wizardPrompt(c));
+        wizardPrompt.setText(wizardPrompt(this));
         wizardNote.setText(note());
     }
 

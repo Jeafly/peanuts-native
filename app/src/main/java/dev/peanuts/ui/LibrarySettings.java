@@ -55,7 +55,7 @@ public final class LibrarySettings {
         card.addView(keysRow.view);
         fontsRow = new PUi.Setting(a, "🔤", a.getString(R.string.settings_firmware), Haptics.on(Haptics.Word.TICK, v -> pickFirmwareSource(a))).chevron(a);
         card.addView(fontsRow.view);
-        PUi.add(card, PUi.body(a, KEYS_FIRMWARE_GUIDANCE), 12);
+        PUi.add(card, PUi.body(a, a.getString(R.string.settings_keys_firmware_guidance)), 12);
         rescanRow = new PUi.Setting(a, "🔄", a.getString(R.string.settings_rescan), Haptics.on(Haptics.Word.CLICK, v -> { rescanAsked = true; Library.rescan(a); scanned(); })).value(rescanValue(a)).chevron(a);
         card.addView(rescanRow.view);
         // Builds (SettingsSections): when a new build of the queue may start (BuildService.waitFor); the game that builds goes on either way
@@ -698,7 +698,8 @@ public final class LibrarySettings {
                     long now = android.os.SystemClock.elapsedRealtime();
                     if (now - shown >= 500) {   // from a cloud app a zip of 300 MB takes a while: the row says how far, twice a second
                         shown = now;
-                        UI.post(() -> { if (fontsState != null && fontsState.startsWith("Copying the firmware zip")) { fontsState = "Copying the firmware zip, " + (total >> 20) + (size > 0 ? " of " + (size >> 20) : "") + " MB"; refreshRows(); } });
+                        long done = total;
+                        UI.post(() -> { if (fontsState != null && fontsState.startsWith("Copying the firmware zip")) { fontsState = "Copying the firmware zip, " + (done >> 20) + (size > 0 ? " of " + (size >> 20) : "") + " MB"; refreshRows(); } });
                     }
                 }
             } catch (IOException | RuntimeException e) {   // RuntimeException: a SecurityException or a provider's own failure, off the main thread

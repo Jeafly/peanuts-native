@@ -101,9 +101,9 @@ final class DriverFetch {
             JSONArray as = r.optJSONArray("assets");
             if (as == null) continue;
             for (int j = 0; j < as.length(); j++) {
-                JSONObject a = as.getJSONObject(j);
-                String n = a.optString("name", ""), url = a.optString("browser_download_url", "");
-                if (n.toLowerCase(Locale.ROOT).endsWith(".zip") && url.startsWith("https://")) out.add(new Asset(repo, tag, n, url, a.optLong("size", 0)));
+                JSONObject asset = as.getJSONObject(j);
+                String n = asset.optString("name", ""), url = asset.optString("browser_download_url", "");
+                if (n.toLowerCase(Locale.ROOT).endsWith(".zip") && url.startsWith("https://")) out.add(new Asset(repo, tag, n, url, asset.optLong("size", 0)));
             }
         }
         return out;

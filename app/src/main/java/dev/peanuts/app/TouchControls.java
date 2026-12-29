@@ -153,7 +153,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
     private float downX, downY, startX, startY, lastX, lastY, pinchD0, pinchS0;
     private final RectF[] tool = new RectF[7];   // the editor's buttons along the top (This game / All games only in a game)
     private String[] toolNames() { return new String[] {getResources().getString(R.string.touch_tool_this_game), getResources().getString(R.string.touch_tool_undo), getResources().getString(R.string.touch_tool_grid), getResources().getString(R.string.touch_tool_buttons), getResources().getString(R.string.touch_tool_colors), getResources().getString(R.string.touch_tool_reset), getResources().getString(R.string.touch_tool_done)}; }
-    private static final int TOOL_NAMES = 7;
+    private static final int TOOL_COUNT = 7;
     private static final int T_SCOPE = 0, T_UNDO = 1, T_GRID = 2, T_BUTTONS = 3, T_COLORS = 4, T_RESET = 5;
     // Settings' full-screen editor (no game): Try, the top bar's first button there, lets the controls be pressed as in a game instead of moved
     private boolean trying;
@@ -748,7 +748,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(c);
         box.group(dev.peanuts.ui.Sheet.slider(c, getResources().getString(R.string.touch_step_hold), ms(HOLDS), nearest(HOLDS, p.hold), null, null, v -> p.hold = HOLDS[v]));
         box.group(dev.peanuts.ui.Sheet.slider(c, getResources().getString(R.string.touch_step_wait), ms(PAUSES), nearest(PAUSES, p.pause), null, null, v -> p.pause = PAUSES[v]));
-        box.note(R.string.touch_step_note);
+        box.note(getResources().getString(R.string.touch_step_note));
         Runnable list = () -> macroDialog(steps, done);
         new dev.peanuts.ui.Sheet(c).setTitle(getResources().getString(R.string.touch_step_title, k + 1, ControlsDoc.pressNames(p.presses))).setView(box)
                 .setPositiveButton(R.string.common_ok, (d, w) -> list.run())
@@ -1202,7 +1202,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         ControlsDoc.Control c = editor.get(s);
         String title = name(c);
         dev.peanuts.ui.Sheet.Body body = new dev.peanuts.ui.Sheet.Body(getContext());
-        body.row(dev.peanuts.ui.Sheet.slider(getContext(), R.string.touch_look_opacity, opacityNames(), Float.isNaN(c.opacity) ? 0 : Math.round(c.opacity * 10), getResources().getString(R.string.touch_opacity_as_others), getResources().getString(R.string.touch_opacity_value, 100),
+        body.row(dev.peanuts.ui.Sheet.slider(getContext(), getResources().getString(R.string.touch_look_opacity), opacityNames(), Float.isNaN(c.opacity) ? 0 : Math.round(c.opacity * 10), getResources().getString(R.string.touch_opacity_as_others), getResources().getString(R.string.touch_opacity_value, 100),
                 k -> { if (editor.barOpen()) { editor.setOpacity(s, k == 0 ? Float.NaN : k / 10f); invalidate(); } }));
         body.note(getResources().getString(R.string.touch_look_color, c.color == null ? getResources().getString(R.string.touch_look_color_as_others) : c.color));
         android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(getResources().getString(R.string.touch_look_title, title)).setView(body)
@@ -1619,20 +1619,20 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         if (editor.barOpen()) hintY = drawBar(c, u);
         else {
             float m = 14 * u, gap = 8 * u, bh = 34 * u;
-            int first = gameKey != null || !host ? T_SCOPE : T_UNDO, count = TOOL_NAMES.length - first, per = count;   // This game / All games in a game, Try in Settings' editor
+            int first = gameKey != null || !host ? T_SCOPE : T_UNDO, count = TOOL_COUNT - first, per = count;   // This game / All games in a game, Try in Settings' editor
             if (first > T_SCOPE) tool[T_SCOPE] = null;
             while (per > 1 && per * 64 * u + (per - 1) * gap > w - 2 * m) per = (per + 1) / 2;   // in rows on a narrow screen
             float bw = Math.min(74 * u, (w - 2 * m - (per - 1) * gap) / per), x0 = (w - (per * bw + (per - 1) * gap)) / 2;
-            for (int k = first; k < TOOL_NAMES.length; k++) {
+            for (int k = first; k < TOOL_COUNT; k++) {
                 if (tool[k] == null) tool[k] = new RectF();
                 int at = k - first;
                 float x = x0 + (at % per) * (bw + gap), y = m + (at / per) * (bh + gap);
                 tool[k].set(x, y, x + bw, y + bh);
                 boolean cur = k == T_GRID && editor.grid || k == T_SCOPE && (host ? forGame : trying);
                 String label = k != T_SCOPE ? toolNames()[k] : !host ? getResources().getString(R.string.touch_try) : forGame ? getResources().getString(R.string.touch_tool_this_game) : getResources().getString(R.string.touch_layout_for_all);
-                if (dragI < 0 || !moved) drawButton(c, tool[k], label, k == TOOL_NAMES.length - 1 ? 2 : cur ? 1 : k == T_UNDO && !editor.canUndo() ? 3 : 0, u);
+                if (dragI < 0 || !moved) drawButton(c, tool[k], label, k == TOOL_COUNT - 1 ? 2 : cur ? 1 : k == T_UNDO && !editor.canUndo() ? 3 : 0, u);
             }
-            hintY = tool[TOOL_NAMES.length - 1].bottom + 22 * u;
+            hintY = tool[TOOL_COUNT - 1].bottom + 22 * u;
         }
         text.setTextSize(13 * u);
         text.setShadowLayer(3 * dp, 0, 0, Color.BLACK);   // read over a bright picture too

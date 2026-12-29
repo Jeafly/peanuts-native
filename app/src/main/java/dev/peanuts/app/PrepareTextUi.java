@@ -112,7 +112,7 @@ public final class PrepareTextUi {
         return s(c, R.string.prepare_text_failed_step, PrepareText.lower(step));
     }
 
-    static String failureSummary(Context c, String step, String error, String detail) {
+    public static String failureSummary(Context c, String step, String error, String detail) {
         String summary = error.split("\n", 2)[0].trim();
         return s(c, R.string.prepare_text_xlate_mismatch, summary.isEmpty()
                 ? s(c, R.string.prepare_text_stopped, step) + " " + s(c, R.string.prepare_text_retry_share) : summary, "");

@@ -243,7 +243,7 @@ final class KitFile {
         private static boolean nothingRead() { return KitsUi.fetchedAt() <= 0; }
 
         private void unsigned(PnkImporter.ProbeResult p, String title, String say, String keepOver) {
-            ask("warning", title, a.getString(R.string.kit_getting_line, p.name, p.version)).say(say).card(false, a.getString(R.string.kit_file_what_it_can_do), KitAsk.UNSIGNED).trust()
+            ask("warning", title, a.getString(R.string.kit_getting_line, p.name, p.version)).say(say).card(false, a.getString(R.string.kit_file_what_it_can_do), KitAsk.UNSIGNED(a)).trust()
                     .show(a.getString(R.string.kit_import_use_this_kit), () -> put(p, true, keepOver), null, null, a.getString(R.string.common_cancel), null);
         }
 
@@ -298,7 +298,7 @@ final class KitFile {
                         .show(a.getString(R.string.kit_get_version, v.version), () -> signedInstead(e.name, id, v), a.getString(R.string.kit_file_change_old_file), () -> trust(f, name, v.version), a.getString(R.string.common_cancel), null);
                 else if (nothingRead()) q.say(a.getString(R.string.kit_file_no_internet_try_change))
                         .show(a.getString(R.string.kit_page_try_again), () -> lookAgain(f, id, name), a.getString(R.string.kit_file_change_file), () -> trust(f, name, null), a.getString(R.string.common_cancel), null);
-                else q.say(a.getString(R.string.kit_file_no_signed_change_pnk)).card(false, a.getString(R.string.kit_file_not_signed_then), KitAsk.UNSIGNED).trust()
+                else q.say(a.getString(R.string.kit_file_no_signed_change_pnk)).card(false, a.getString(R.string.kit_file_not_signed_then), KitAsk.UNSIGNED(a)).trust()
                         .note(a.getString(R.string.kit_file_zip_stays_signed_notice)).show(a.getString(R.string.kit_file_change_and_use), () -> convert(f, name, null), null, null, a.getString(R.string.common_cancel), null);
             });
         }
@@ -313,7 +313,7 @@ final class KitFile {
         }
 
         private void trust(File f, String name, String held) {
-            ask("warning", a.getString(R.string.kit_file_change_old_file_question), name).say(a.getString(R.string.kit_file_makes_pnk_zip_stays)).card(false, a.getString(R.string.kit_file_not_signed_then), KitAsk.UNSIGNED).trust()
+            ask("warning", a.getString(R.string.kit_file_change_old_file_question), name).say(a.getString(R.string.kit_file_makes_pnk_zip_stays)).card(false, a.getString(R.string.kit_file_not_signed_then), KitAsk.UNSIGNED(a)).trust()
                     .show(a.getString(R.string.kit_file_change_and_use), () -> convert(f, name, held), null, null, a.getString(R.string.common_cancel), null);
         }
 

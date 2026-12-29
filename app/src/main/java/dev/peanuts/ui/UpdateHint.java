@@ -9,6 +9,7 @@ import android.widget.ImageView;
 import dev.peanuts.app.R;
 import dev.peanuts.update.Offer;
 import dev.peanuts.update.Problem;
+import dev.peanuts.update.ProblemText;
 import dev.peanuts.update.Updates;
 
 /** A newer version of the app on Home (a button in its bar, its word says where the download is) and in Settings (App › Updates › App update) */

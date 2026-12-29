@@ -879,7 +879,7 @@ public final class GamePage {
         Facts f = facts;
         if (f == null) return;
         BottomScreen.Explain e = start("local", LOCAL.icon, LOCAL.label, f.name, LOCAL.line);
-        e.keys = keys(new String[] {"A", a.getString(R.string.game_common_open)}, playKeyIf(), new String[] {"B", a.getString(R.string.game_common_home)});
+        e.keys = keys(new String[] {"A", owner.getString(R.string.game_common_open)}, playKeyIf(), new String[] {"B", owner.getString(R.string.game_common_home)});
         show(e);
     }
 
@@ -1330,7 +1330,7 @@ public final class GamePage {
         for (String k : shown)   // what a player looks at before a start (the others are a tile away): fits the screen
             if (k.equals(GameAreas.GRAPHICS) || k.equals(GameAreas.MODS) || k.equals(GameAreas.SAVES) || k.equals(GameAreas.OPTIONS) || k.equals(GameAreas.CONTROLS))
                 e.rows.add(new CharSequence[] {GameText.areaLabel(owner, k), g.line(k)});
-        e.keys = keys(new String[] {"A", a.getString(R.string.game_common_open)}, playKeyIf(), new String[] {"B", a.getString(R.string.game_common_home)});
+        e.keys = keys(new String[] {"A", owner.getString(R.string.game_common_open)}, playKeyIf(), new String[] {"B", owner.getString(R.string.game_common_home)});
         show(e);
     }
 

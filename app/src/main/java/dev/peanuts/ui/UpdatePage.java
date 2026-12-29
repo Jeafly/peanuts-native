@@ -27,6 +27,7 @@ import dev.peanuts.app.BuildConfig;
 import dev.peanuts.app.R;
 import dev.peanuts.update.Offer;
 import dev.peanuts.update.Problem;
+import dev.peanuts.update.ProblemText;
 import dev.peanuts.update.Updates;
 
 /**

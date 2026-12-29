@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
 
+import dev.peanuts.app.R;
 import dev.peanuts.build.Kits;
 import dev.peanuts.build.PnkStore;
 

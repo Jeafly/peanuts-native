@@ -1131,7 +1131,7 @@ public final class SettingsPage {
             collectExplained(page, found);
             for (View r : found) {
                 Explained x = places.get(r);
-                CharSequence shown = shown(r);
+                CharSequence shown = shown(a, r);
                 e.rows.add(new CharSequence[] {SettingsText.rowTitle(a, x.title), shown != null ? shown : ""});
             }
         }

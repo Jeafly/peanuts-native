@@ -9,7 +9,7 @@ import dev.peanuts.app.R;
  * Problem.java stays Android-free for UpdateJvmTest; this is the boundary where its text becomes localized resources.
  */
 public final class ProblemText {
-    private static final String[] TITLES = {
+    private static final int[] TITLES = {
         R.string.update_problem_no_internet,           // OFFLINE
         R.string.update_problem_no_internet,           // CHECK_OFFLINE
         R.string.update_problem_github_no_answer,      // SLOW
@@ -41,7 +41,7 @@ public final class ProblemText {
         R.string.update_problem_not_installed          // INSTALLER
     };
 
-    private static final String[] TEXTS = {
+    private static final int[] TEXTS = {
         R.string.update_problem_no_internet_resume,    // OFFLINE
         R.string.update_problem_no_internet_check,     // CHECK_OFFLINE
         R.string.update_problem_github_no_answer_text, // SLOW

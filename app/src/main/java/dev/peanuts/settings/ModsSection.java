@@ -561,7 +561,7 @@ public final class ModsSection {
                 ModStore.remove(root, id, folder, (done, total) -> {
                     int pct = total > 0 ? (int) (done * 100 / total) : -1;
                     if (pct == deletePct) return;
-                    deletePct = pct < 0 ? a.getString(R.string.settings_mods_counting_files) : a.getString(R.string.settings_mods_delete_percent, pct);
+                    MAIN.post(() -> { deletePct = pct; deleteText = pct < 0 ? a.getString(R.string.settings_mods_counting_files) : a.getString(R.string.settings_mods_delete_percent, pct); renderCurrent(); });
                 });
             } catch (IOException e) { err = e.getMessage(); }
             if (code) sweepVariants(app, id, gameHome);   // the mod is out of the list by now, also when not all of its files went
@@ -617,14 +617,14 @@ public final class ModsSection {
 
     /** The folder picker's result. a: the activity that got it (the one the pick was started in may have been made again meanwhile) */
     public static void pickedFolder(Activity a, Uri tree) {
-        ModsSection s = startImport();
-        if (s != null) ModImportUi.importFolder(a, tree, ModRuntime.modsRoot(s.home), s.titleId, null, ModdedBuild.buildIds(s.pack), s.gameFiles(), ModsSection::importProgress, (ok, message) -> importDone(a, s, ok, message));
+        ModsSection s = startImport(a);
+        if (s != null) ModImportUi.importFolder(a, tree, ModRuntime.modsRoot(s.home), s.titleId, null, ModdedBuild.buildIds(s.pack), s.gameFiles(), (done, total, name) -> importProgress(a, done, total, name), (ok, message) -> importDone(a, s, ok, message));
     }
 
     /** The zip picker's result; displayName: the picked file's name, the mod's name when its layout has none */
     public static void pickedZip(Activity a, Uri doc, String displayName) {
-        ModsSection s = startImport();
-        if (s != null) ModImportUi.importZip(a, doc, ModRuntime.modsRoot(s.home), s.titleId, displayName, ModdedBuild.buildIds(s.pack), s.gameFiles(), ModsSection::importProgress, (ok, message) -> importDone(a, s, ok, message));
+        ModsSection s = startImport(a);
+        if (s != null) ModImportUi.importZip(a, doc, ModRuntime.modsRoot(s.home), s.titleId, displayName, ModdedBuild.buildIds(s.pack), s.gameFiles(), (done, total, name) -> importProgress(a, done, total, name), (ok, message) -> importDone(a, s, ok, message));
     }
 
     /**
@@ -637,7 +637,7 @@ public final class ModsSection {
         ModsSection s = new ModsSection(a, new SectionUi(a), titleId, gameName, gameDir, packDir);
         if (s.home == null) return a.getString(R.string.settings_mods_no_build_yet, gameName);
         String busy = whyNotAdd();
-        if (busy != null) return busy + a.getString(R.string.settings_mods_nothing_added);
+        if (busy != null) return a.getString(importTitle != null ? R.string.settings_mods_another_installing : R.string.settings_mods_another_deleting) + a.getString(R.string.settings_mods_nothing_added);   // whyNotAdd's canonical words, shown localized
         importTitle = titleId; importText = a.getString(R.string.settings_mods_starting);
         renderCurrent();
         ModImportUi.importZipFile(a, zip, own, ModRuntime.modsRoot(s.home), titleId, displayName, ModdedBuild.buildIds(s.pack), s.gameFiles(),
@@ -655,9 +655,9 @@ public final class ModsSection {
     }
 
     /** Why a mod cannot be added now (one import or delete at a time, as Install mod… waits for them), or null */
-    public static String whyNotAdd() {
-        return importTitle != null ? a.getString(R.string.settings_mods_another_installing)
-                : deleteTitle != null ? a.getString(R.string.settings_mods_another_deleting) : null;
+    public static String whyNotAdd() {   // canonical English (no Context here); installShared shows it through R.string
+        return importTitle != null ? "Another mod is being installed. Add this one when it is done."
+                : deleteTitle != null ? "A mod is being deleted. Add this one when that is done." : null;
     }
 
     /** After installShared's OK: the mod's shaders translated, as after Install mod… (then runs when they are, or at once when none is needed). Main thread */
@@ -667,7 +667,7 @@ public final class ModsSection {
     }
 
     /** The section the pick was for, with its import marked as started; null when there is none (the app was started again while the picker showed) or another import runs */
-    private static ModsSection startImport() {
+    private static ModsSection startImport(Activity a) {
         ModsSection s = pickFor;
         pickFor = null;
         if (s == null || s.home == null || importTitle != null) return null;

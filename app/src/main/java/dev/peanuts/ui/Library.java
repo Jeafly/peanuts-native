@@ -1024,10 +1024,10 @@ public final class Library {
         for (Row r : lib.rows()) {
             if (!r.id().equalsIgnoreCase(titleId)) continue;
             int st = r.status();
-            if (st == READY) return kitChanged(r) ? a.getString(R.string.library_build_needed) : a.getString(R.string.library_ready);
+            if (st == READY) return kitChanged(r) ? lib.a.getString(R.string.library_build_needed) : lib.a.getString(R.string.library_ready);
             if (st != BUILD) return null;
             LibraryScanner.VersionState vs = r.title != null ? r.title.versionState : r.directMissing() ? LibraryScanner.VersionState.FILE_GONE : LibraryScanner.VersionState.UNKNOWN;
-            return vs == LibraryScanner.VersionState.FILE_GONE ? a.getString(R.string.library_file_gone) : vs == LibraryScanner.VersionState.UNSUPPORTED ? a.getString(R.string.library_wrong_version) : a.getString(R.string.library_build_needed);
+            return vs == LibraryScanner.VersionState.FILE_GONE ? lib.a.getString(R.string.library_file_gone) : vs == LibraryScanner.VersionState.UNSUPPORTED ? lib.a.getString(R.string.library_wrong_version) : lib.a.getString(R.string.library_build_needed);
         }
         return null;
     }
@@ -1121,7 +1121,7 @@ public final class Library {
     }
 
     /** "Queued, 3 of 5" ("Queued" when the queue has only it) */
-    private static String queuedWords(BuildQueue.Item i) {
+    private String queuedWords(BuildQueue.Item i) {
         BuildQueue q = BuildPipeline.queueNow();
         String p = q == null ? "" : q.placeText(i);
         return p.isEmpty() ? a.getString(R.string.library_queued) : a.getString(R.string.library_queued_with, p);
@@ -2382,7 +2382,7 @@ public final class Library {
         k.stateColor = k.building ? (k.stopped || k.queueStopped ? R.color.pn_danger : k.queued ? R.color.pn_text_2 : R.color.pn_accent)
                 : st == READY ? R.color.pn_text : st == BUILD ? (fileGone || wrongVersion ? R.color.pn_danger : R.color.pn_accent) : R.color.pn_danger;   // Ready reads by its green check
         // a newer update or new add-ons beside a built game's .nup (issue #120): the cover says so, and a tap asks before it takes them in ("Not now" asks no more for these)
-        k.found = !k.building && st == READY ? found(a, r) : null;
+        k.found = !k.building && st == READY ? found(r) : null;
         k.askFound = k.found != null && !k.found.key().equals(PeanutsPrefs.foundSeen(a, r.id()));
         if (k.found != null) k.state = k.askFound ? PUi.joined(k.state, UpdateFound.what(k.found, updateName(r, k.found))) : a.getString(R.string.library_found_for_later, PUi.joined(k.state, UpdateFound.what(k.found, updateName(r, k.found))));   // as the bottom screen's card
         // a newer build kit changed what this game's build reads (a fix, dev.peanuts.build.Kits): the cover says so, and a tap asks (Play now asks again the next day)
@@ -3303,7 +3303,7 @@ public final class Library {
             if (after != null) after.run();
             if (dlg[0] != null) v.postDelayed(dlg[0]::dismiss, 160);
         });
-        dlg[0] = PUi.sheet(a, R.string.library_home_view_title, wrap).setNegativeButton(R.string.common_cancel, null).show();
+        dlg[0] = PUi.sheet(a, a.getString(R.string.library_home_view_title), wrap).setNegativeButton(R.string.common_cancel, null).show();
     }
 
     /** The answer of BottomScreen.twoScreens may have changed (Bottom screen in Settings, the second screen off or on): Home is drawn again if it changed */
@@ -3627,7 +3627,7 @@ public final class Library {
             k.companion = companionVersion(r); k.played = r.used(); k.play = play(r.id());
             k.primary = tap; k.primaryLabel = a.getString(r.game != null ? R.string.library_play : R.string.library_open); k.primaryIcon = r.game != null ? R.drawable.ic_play : 0;
             if (r.game != null) { k.second = hold; k.secondLabel = a.getString(R.string.library_game_page); k.together = together(r, () -> bottom(r, tap, hold)); }
-            UpdateFound.Found f = found(a, r);   // as on the cover: what was found, and A asks first while it is not "Not now"
+            UpdateFound.Found f = found(r);   // as on the cover: what was found, and A asks first while it is not "Not now"
             if (f != null) {
                 boolean ask = !f.key().equals(PeanutsPrefs.foundSeen(a, r.id()));
                 String what = UpdateFound.what(f, updateName(r, f));

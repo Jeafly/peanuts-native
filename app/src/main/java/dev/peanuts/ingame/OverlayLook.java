@@ -18,6 +18,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import dev.peanuts.app.R;
 import dev.peanuts.overlay.HudSettings;
 import dev.peanuts.ui.MenuFeel;
 import dev.peanuts.ui.Sheet;

@@ -196,18 +196,18 @@ public final class TouchColors extends Activity {
         box.addView(grid);
         EditText hex = new EditText(ctx);
         hex.setSingleLine();
-        hex.setHint(getString(R.string.touch_colors_hex_hint));
+        hex.setHint(ctx.getString(R.string.touch_colors_hex_hint));
         if (now != null) hex.setText(now);
         PUi.add(box, hex, 8);
         dlg[0] = new dev.peanuts.ui.Sheet(ctx).setTitle(title).setView(box)
-                .setPositiveButton(getString(R.string.common_ok), (d, b) -> {
+                .setPositiveButton(ctx.getString(R.string.common_ok), (d, b) -> {
                     String t = hex.getText().toString().trim();
                     if (!t.startsWith("#")) t = "#" + t;
                     if (t.matches("#[0-9A-Fa-f]{6}")) picked.accept(t.toUpperCase(java.util.Locale.ROOT));
-                    else if (!t.equals("#")) new dev.peanuts.ui.Sheet(ctx).setTitle(getString(R.string.touch_colors_not_a_color)).setMessage(getString(R.string.touch_colors_invalid))
-                            .setPositiveButton(getString(R.string.common_ok), null).show();
+                    else if (!t.equals("#")) new dev.peanuts.ui.Sheet(ctx).setTitle(ctx.getString(R.string.touch_colors_not_a_color)).setMessage(ctx.getString(R.string.touch_colors_invalid))
+                            .setPositiveButton(ctx.getString(R.string.common_ok), null).show();
                 })
                 .setNeutralButton(none, (d, b) -> picked.accept(null))
-                .setNegativeButton(getString(R.string.common_cancel), null).show();
+                .setNegativeButton(ctx.getString(R.string.common_cancel), null).show();
     }
 }

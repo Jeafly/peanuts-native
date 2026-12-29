@@ -457,7 +457,7 @@ public final class BuildsPage {
         keyed.add(stop);
         rowOf.put("now", go);
         PUi.add(c, card, 14);
-        explain(card, () -> show(a, start("paused", "pause", a.getString(R.string.build_page_paused), a.getString(R.string.build_page_paused_explain, first.name()), null),
+        explain(card, () -> show(a, start(a, "paused", "pause", a.getString(R.string.build_page_paused), a.getString(R.string.build_page_paused_explain, first.name()), null),
                 keys(new String[] {"A", a.getString(R.string.common_resume)}, new String[] {"B", a.getString(R.string.game_common_home)})));
     }
 
@@ -486,7 +486,7 @@ public final class BuildsPage {
         }
         rowOf.put("now", first);
         PUi.add(c, card, 14);
-        explain(card, () -> show(a, start("wait", "hourglass", a.getString(R.string.build_page_wait), BuildQueue.waitText(w), null), keys(new String[] {"B", a.getString(R.string.game_common_home)})));
+        explain(card, () -> show(a, start(a, "wait", "hourglass", a.getString(R.string.build_page_wait), BuildQueue.waitText(w), null), keys(new String[] {"B", a.getString(R.string.game_common_home)})));
     }
 
     /** The games that wait, in their order: each with its place and time; A or a tap: Build next, Move up, Move down, Remove from queue, Game page */
@@ -531,7 +531,7 @@ public final class BuildsPage {
             PUi.add(card, r, k == 0 ? 8 : 2);
             String before = k == 0 ? (n != null ? n.name : null) : waiting.get(k - 1).name();
             long t = each.get(k);
-            explain(r, () -> show(a, start("queue:" + i.id, "hourglass", i.name(), (before == null ? a.getString(R.string.build_page_explain_first) : a.getString(R.string.build_page_explain_after, before))
+            explain(r, () -> show(a, start(a, "queue:" + i.id, "hourglass", i.name(), (before == null ? a.getString(R.string.build_page_explain_first) : a.getString(R.string.build_page_explain_after, before))
                     + a.getString(R.string.build_page_explain_takes, aboutShort(a, t)), place.isEmpty() ? null : a.getString(R.string.build_page_queued_place, place)),
                     keys(new String[] {"A", a.getString(R.string.build_page_move_next)}, new String[] {"Y", a.getString(R.string.build_page_remove_from_queue)}, new String[] {"B", a.getString(R.string.game_common_home)}, new String[] {"L", ""}, new String[] {"R", a.getString(R.string.common_tabs)})));
         }
@@ -712,7 +712,7 @@ public final class BuildsPage {
         rowOf.put(key, row);
         if (focusOn != null && focusOn.equalsIgnoreCase(r.titleId) && !rowOf.containsKey(r.titleId.toUpperCase(Locale.ROOT))) rowOf.put(r.titleId.toUpperCase(Locale.ROOT), row);
         box.addView(row);
-        explain(row, () -> show(a, start("history:" + key, r.ready() ? "check" : "warning", r.name(), r.ready() ? line + "." : BuildSteps.cause(a, r.code, r.message),
+        explain(row, () -> show(a, start(a, "history:" + key, r.ready() ? "check" : "warning", r.name(), r.ready() ? line + "." : BuildSteps.cause(a, r.code, r.message),
                 null), keys(new String[] {"A", r.ready() ? a.getString(R.string.library_game_page) : a.getString(open ? R.string.build_page_menu_close : R.string.build_page_history_question)}, new String[] {"B", a.getString(R.string.game_common_home)}, new String[] {"L", ""}, new String[] {"R", a.getString(R.string.common_tabs)})));
         if (open) {
             LinearLayout more = new LinearLayout(a);
@@ -849,7 +849,7 @@ public final class BuildsPage {
         int waiting = BuildPipeline.queue(a).waiting().size();
         String text = n != null ? a.getString(R.string.build_page_explain_page_running, n.name, waiting == 0 ? "." : waiting == 1 ? a.getString(R.string.build_page_explain_page_one_wait) : a.getString(R.string.build_page_explain_page_many_wait, waiting))
                 : waiting > 0 ? a.getString(waiting == 1 ? R.string.build_page_explain_page_wait_one : R.string.build_page_explain_page_wait_many, waiting) : a.getString(R.string.build_page_explain_page_empty);
-        show(a, start("page", "build", a.getString(R.string.build_page_title), text, null), keys(new String[] {"B", a.getString(R.string.game_common_home)}, new String[] {"L", ""}, new String[] {"R", a.getString(R.string.common_tabs)}));
+        show(a, start(a, "page", "build", a.getString(R.string.build_page_title), text, null), keys(new String[] {"B", a.getString(R.string.game_common_home)}, new String[] {"L", ""}, new String[] {"R", a.getString(R.string.common_tabs)}));
     }
 
     private static void explainRunning(Activity a) {
@@ -857,13 +857,13 @@ public final class BuildsPage {
         if (n == null) { explainPage(); return; }
         String step = n.stage >= 0 ? BuildSteps.name(a, n.stage) : a.getString(R.string.build_page_explain_starting);
         String left = BuildTime.leftWords(n.left);
-        BottomScreen.Explain e = start("running", "build", n.mods ? a.getString(R.string.build_page_with_mods, n.name) : n.name, n.mods ? n.detail
+        BottomScreen.Explain e = start(a, "running", "build", n.mods ? a.getString(R.string.build_page_with_mods, n.name) : n.name, n.mods ? n.detail
                 : step + (n.stagePercent >= 0 ? a.getString(R.string.build_page_explain_step_percent, n.stagePercent) : "") + ". " + (left.isEmpty() ? "" : left + ". ")
                 + a.getString(R.string.build_page_explain_before_queue), a.getString(R.string.build_pages_percent, n.percent));
         show(a, e, keys(new String[] {"A", a.getString(R.string.library_game_page)}, new String[] {"Y", a.getString(R.string.common_stop)}, new String[] {"B", a.getString(R.string.game_common_home)}, new String[] {"L", ""}, new String[] {"R", a.getString(R.string.common_tabs)}));
     }
 
-    private static BottomScreen.Explain start(Object key, String icon, String title, String text, CharSequence value) {
+    private static BottomScreen.Explain start(Activity a, Object key, String icon, String title, String text, CharSequence value) {
         BottomScreen.Explain e = new BottomScreen.Explain();
         e.key = "builds:" + key;
         e.icon = icon;

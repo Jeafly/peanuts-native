@@ -3,6 +3,7 @@ package dev.peanuts.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -530,7 +531,7 @@ public final class MainActivity extends Activity {
         int level = dev.peanuts.overlay.HudSettings.level(this);
         overlayRow.value(getString(dev.peanuts.overlay.HudSettings.LEVELS[level]) + (level == dev.peanuts.overlay.HudSettings.CUSTOM ? getString(R.string.home_overlay_lines, dev.peanuts.overlay.HudSettings.countInt(this)) : ""));
         resRow.value(resLabel());
-        capRow.value(capLabel(Prefs.fpsCap(this)));
+        capRow.value(capLabel(this, Prefs.fpsCap(this)));
         upsRow.value(GameUpscaler.modeName(this, GameUpscaler.mode(this)));
         sharpRow.value(GameSettings.sharpName(this, GameUpscaler.sharp(this)));
         sharpRow.view.setVisibility(GameUpscaler.mode(this) == GameUpscaler.MODE_FSR ? View.VISIBLE : View.GONE);
@@ -1888,7 +1889,7 @@ public final class MainActivity extends Activity {
     void error(String msg) { new dev.peanuts.ui.Sheet(this).setMessage(msg).setPositiveButton(getString(R.string.common_ok), null).show(); }
 
     /** Display names for PadPanel.OPEN_NAMES, whose canonical values stay English */
-    private static String[] padPanelDisplayNames() {
+    private String[] padPanelDisplayNames() {
         return new String[] {getString(R.string.overlay_pad_panel_both), getString(R.string.overlay_pad_panel_home),
                 getString(R.string.overlay_pad_panel_pair), getString(R.string.overlay_pad_panel_off)};
     }

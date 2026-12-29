@@ -21,7 +21,7 @@ class Busy(unittest.TestCase):
         copy = self.src[self.src.index('private static void pickedFirmwareZip('):self.src.index('private static String displayName(')]
         self.assertIn('long size = sizeOf(a, u);', copy)
         self.assertIn('if (now - shown >= 500) {', copy, 'twice a second, not for every MB')
-        self.assertIn('"Copying the firmware zip, " + (total >> 20) + (size > 0 ? " of " + (size >> 20) : "") + " MB"', copy)
+        self.assertIn('"Copying the firmware zip, " + (done >> 20) + (size > 0 ? " of " + (size >> 20) : "") + " MB"', copy)
         self.assertIn('fontsState.startsWith("Copying the firmware zip")', copy, 'a late line never covers what came after the copy')
         self.assertIn('OpenableColumns.SIZE', self.src[self.src.index('private static long sizeOf('):])
 

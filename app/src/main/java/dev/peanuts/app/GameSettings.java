@@ -189,17 +189,17 @@ final class GameSettings {
         boolean simple = Prefs.simpleRes(a, id);   // a game with Resolution presets and the tester rows off (Settings › Help): Resolution's choices alone, no Advanced, Upscaler or Dynamic resolution
         if (!rps.isEmpty()) {   // a profile with res_preset rows: one Resolution (window and 3D scene together, ResPresets); Advanced shows the two settings apart
             String rc = Prefs.resolutionChoice(a, id);
-            picture.add(track(recRows, Recommend.RES_PRESET, prepared(new Ui.Setting(a, "🖼️", a.getString(R.string.home_resolution), v -> presets(a, g, again)), presetValue(a, g, rps, rc, simple)).note(presetNote(a)).chevron(a)));
+            picture.add(track(recRows, Recommend.RES_PRESET, prepared(a, new Ui.Setting(a, "🖼️", a.getString(R.string.home_resolution), v -> presets(a, g, again)), presetValue(a, g, rps, rc, simple)).note(presetNote(a)).chevron(a)));
             if (ResPresets.ADVANCED.equals(rc) && !simple) {
                 if (prof.hasResolution()) picture.add(new Ui.Setting(a, "🪟", a.getString(R.string.game_settings_window), v -> resolution(a, g, again)).value(windowLabel(a, id)).chevron(a).sub());
                 if (!SceneRes.presets(prof).isEmpty())
-                    picture.add(prepared(new Ui.Setting(a, "🎬", a.getString(R.string.game_area_3d_scene), v -> scene(a, g, again)), sceneValue(a, g, SceneRes.presets(prof))).chevron(a).sub());
+                    picture.add(prepared(a, new Ui.Setting(a, "🎬", a.getString(R.string.game_area_3d_scene), v -> scene(a, g, again)), sceneValue(a, g, SceneRes.presets(prof))).chevron(a).sub());
             }
         } else {
             if (prof != null && prof.hasResolution())   // only where it does something: a profile with window_fn or graphics_scale rows
                 picture.add(new Ui.Setting(a, "🖼️", a.getString(R.string.home_resolution), v -> resolution(a, g, again)).value(windowLabel(a, id)).chevron(a));
             if (!SceneRes.presets(prof).isEmpty())   // a profile with scene_scale rows but no presets: the 3D scene below the window by the game's own palette (SceneRes)
-                picture.add(prepared(new Ui.Setting(a, "🎬", a.getString(R.string.game_area_3d_scene), v -> scene(a, g, again)), sceneValue(a, g, SceneRes.presets(prof))).chevron(a));
+                picture.add(prepared(a, new Ui.Setting(a, "🎬", a.getString(R.string.game_area_3d_scene), v -> scene(a, g, again)), sceneValue(a, g, SceneRes.presets(prof))).chevron(a));
         }
         { Ui.Setting cm = ScreenMode.row(a, g, again); if (cm != null) picture.add(cm); }   // Console mode (Docked / Handheld)
         { Ui.Setting rs = ResScale.row(a, g, again); if (rs != null) picture.add(rs); }   // Resolution scale (the host's DM_RES_SCALE)
@@ -480,7 +480,7 @@ final class GameSettings {
     }
 
     /** A row whose value may end in "· needs Prepare again" (presetValue, sceneValue): the value alone, and why on a line of its own: the 3D scene sizes are made from the game's files at Prepare */
-    private static Ui.Setting prepared(Ui.Setting s, String v) {
+    private static Ui.Setting prepared(MainActivity a, Ui.Setting s, String v) {
         String tail = " \u00b7 needs Prepare again";
         boolean need = v.endsWith(tail);
         s.value(need ? v.substring(0, v.length() - tail.length()) : v);
@@ -591,7 +591,7 @@ final class GameSettings {
         int v = Prefs.fpsCap(a, id);
         Profile p = Profile.of(id);
         if (v < 0 && p != null && p.fpsTarget > 0) return p.fpsTarget + " fps";   // the profile's own target, which the game starts at (fps cap audit B3)
-        return MainActivity.capLabel(v);
+        return MainActivity.capLabel(a, v);
     }
 
     /** Registers a row of a recommended setting: refresh gives it its tag and its "Recommended: …" line */
@@ -940,14 +940,14 @@ final class GameSettings {
         Profile tp = Profile.of(g.titleId);
         int dflt = FrameRateCaps.targetDefault(tp, Prefs.of(a).contains("fps_cap") ? Prefs.fpsCap(a) : null);
         // the profile's own target when the main screen's cap was never set (fps cap audit B3: EA SPORTS FC 27 starts at its 30)
-        labels[0] = rc != null || dflt >= 0 || tp == null ? firstLabel(a, rc != null ? MainActivity.capLabel(rc) : null, MainActivity.capLabel(Prefs.fpsCap(a))) : "Default (this game's: " + tp.fpsTarget + " fps)";
-        labels[1] = MainActivity.capLabel(-1);
+        labels[0] = rc != null || dflt >= 0 || tp == null ? firstLabel(a, rc != null ? MainActivity.capLabel(a, rc) : null, MainActivity.capLabel(a, Prefs.fpsCap(a))) : "Default (this game's: " + tp.fpsTarget + " fps)";
+        labels[1] = MainActivity.capLabel(a, -1);
         int checked = 0;
         boolean own = Prefs.ownFpsCap(a, g.titleId);
         int cur = Prefs.fpsCap(a, g.titleId);
         if (own && cur < 0) checked = 1;
         for (int k = 0; k < n; k++) {
-            labels[k + 2] = (choices[k] == 0 ? "Game owned" : MainActivity.capLabel(choices[k]));   // frame rate caps (0.1.8)
+            labels[k + 2] = (choices[k] == 0 ? a.getString(R.string.game_settings_game_owned) : MainActivity.capLabel(a, choices[k]));   // frame rate caps (0.1.8)
             enabled[k + 2] = FrameRateCaps.contains(offered, choices[k]);
             if (!enabled[k + 2]) labels[k + 2] += FrameRateCaps.contains(FrameRateCaps.targetCaps(tp, FrameRateCaps.ALL_RATES), choices[k]) ? why : ", unavailable for this game";   // 90, 120 and a rate fps_modes leaves out: never
             if (own && choices[k] == cur) checked = k + 2;
