@@ -137,7 +137,7 @@ final class KitRow extends LinearLayout {
         }
         String size = dev.peanuts.build.BuildLogBundle.size(Math.max(s.total, item.size));
         line.setText(s.waiting ? a.getString(R.string.kit_getting_waiting) : s.checking ? (item.companion ? a.getString(R.string.kit_versions_checking_putting) : a.getString(R.string.kit_getting_signature))
-                : s.total > 0 ? a.getString(R.string.kit_row_downloading_progress, s.version, dev.peanuts.build.BuildLogBundle.size(s.done), size) : a.getString(R.string.kit_row_downloading_version, s.version)));
+                : (s.total > 0 ? a.getString(R.string.kit_row_downloading_progress, s.version, dev.peanuts.build.BuildLogBundle.size(s.done), size) : a.getString(R.string.kit_row_downloading_version, s.version)));
         line.setTextColor(PUi.col(a, s.waiting ? R.color.pn_text_2 : R.color.pn_text));
         bar.setVisibility(s.waiting ? GONE : VISIBLE);
         bar.setProgress(s.permille());
