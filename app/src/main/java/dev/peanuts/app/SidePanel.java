@@ -672,7 +672,7 @@ final class SidePanel extends FrameLayout {
         String[] names = dlss ? GameSettings.dlssSharpNames(act) : GameSettings.sharpNames(act);
         int max = names.length - 1, s = dlss ? GameUpscaler.dlssSharp(act, g) : GameUpscaler.sharpIndex(GameUpscaler.sharp(act, g));
         dev.peanuts.ingame.Row[] row = new dev.peanuts.ingame.Row[1];
-        java.util.function.IntConsumer look = i -> row[0].hot(i == max).help(act.getString(R.string.ingame_sharp_max) : act.getString(R.string.ingame_sharp_after));
+        java.util.function.IntConsumer look = i -> row[0].hot(i == max).help(i == max ? act.getString(R.string.ingame_sharp_max) : act.getString(R.string.ingame_sharp_after));
         row[0] = k.notches(ID_SHARP, "sharpness", act.getString(R.string.ingame_sharpness), "", names, s, i -> i == max ? GameSettings.maxLabel(act) : names[i], i -> {
             if (dlss) GameUpscaler.dlssSharp(act, g, i); else GameUpscaler.sharp(act, g, GameUpscaler.SHARPS[i]);
             look.accept(i);
